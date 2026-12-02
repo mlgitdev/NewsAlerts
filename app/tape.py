@@ -74,6 +74,9 @@ class TapeWorker(threading.Thread):
         self._save_lock = threading.RLock()
         self.events: list[dict] = self._load_history()
         self._session = None
+        self._seeded = False
+        self._last_save_ts = 0.0
+        self._dirty = False
 
     def _load_history(self) -> list[dict]:
         try:
@@ -84,8 +87,8 @@ class TapeWorker(threading.Thread):
             if not isinstance(data, list):
                 return []
             c = self.cfg.get()
-            retention_days = float(c.get("tape", {}).get("retention_days", 4))
-            retention_sec = max(retention_days, 4.0) * 86400  # at least 4 days
+            retention_days = max(float(c.get("tape", {}).get("retention_days", 4)), 1.0)
+            retention_sec = retention_days * 86400
             now = time.time()
             cutoff = now - retention_sec
             valid = [e for e in data if isinstance(e, dict) and float(e.get("ts", 0)) >= cutoff]
@@ -102,9 +105,9 @@ class TapeWorker(threading.Thread):
             with self._save_lock:
                 APP_DIR.mkdir(parents=True, exist_ok=True)
                 c = self.cfg.get()
-                retention_days = float(c.get("tape", {}).get("retention_days", 4))
-                retention_sec = max(retention_days, 4.0) * 86400
-                max_events = max(int(c.get("tape", {}).get("max_events", 5000)), 5000)
+                retention_days = max(float(c.get("tape", {}).get("retention_days", 4)), 1.0)
+                retention_sec = retention_days * 86400
+                max_events = max(int(c.get("tape", {}).get("max_events", 5000)), 100)
                 now = time.time()
                 cutoff = now - retention_sec
 
@@ -113,6 +116,8 @@ class TapeWorker(threading.Thread):
                 with open(tmp, "w", encoding="utf-8") as f:
                     json.dump(events_to_save, f, separators=(",", ":"))
                 tmp.replace(self._history_file)
+                self._last_save_ts = now
+                self._dirty = False
         except Exception as e:
             log.warning("Failed to save tape history to %s: %s", self._history_file, e)
 
@@ -146,10 +151,13 @@ class TapeWorker(threading.Thread):
         tc = c["tape"]
         u = tc["universe"]
         session = S.current_session()
-        if session != self._session:  # new session: reset HOD tracking
+        if session != self._session:  # new session: reset HOD tracking & re-seed silently
             self.state.clear()
             self._session = session
+            self._seeded = False
         if S.market_state() == "closed":
+            if self._dirty and (time.time() - self._last_save_ts >= 10.0):
+                self._save_history()
             return
         f = lambda k: S.tv_field(k, session)  # noqa: E731
         p_min = u.get("price_min", 1)
@@ -167,20 +175,27 @@ class TapeWorker(threading.Thread):
         now = time.time()
         enabled = set(tc["enabled"])
         cooldown = float(tc["cooldown_sec"])
+        was_seeded = self._seeded
         new_events = []
         for r in rows:
             ev = self._process(r, session, now, tc["strategies"], cooldown)
-            new_events.extend(ev)
+            if was_seeded:
+                new_events.extend(ev)
+        if not was_seeded:
+            self._seeded = True
+            return
         if new_events:
             with self._save_lock:
-                retention_days = float(tc.get("retention_days", 4))
-                retention_sec = max(retention_days, 4.0) * 86400
-                max_events = max(int(tc.get("max_events", 5000)), 5000)
+                retention_days = max(float(tc.get("retention_days", 4)), 1.0)
+                retention_sec = retention_days * 86400
+                max_events = max(int(tc.get("max_events", 5000)), 100)
                 cutoff = now - retention_sec
 
                 combined = new_events + self.events
                 self.events = [e for e in combined if float(e.get("ts", 0)) >= cutoff][:max_events]
-                self._save_history()
+                self._dirty = True
+                if (now - self._last_save_ts >= 10.0) or len(new_events) >= 20:
+                    self._save_history()
 
             self.emit("tape", new_events)
             filter_banned = bool(c.get("filter_banned", False))
@@ -195,6 +210,8 @@ class TapeWorker(threading.Thread):
             tg_on = c["alerts"].get("telegram_enabled", True) and c["alerts"].get("telegram_tape_enabled", True)
             if self.telegram and tg_on:
                 tg_cd = float(c["alerts"].get("telegram_tape_cooldown_sec", 60))
+                if len(self._tg_last_alert) > 2000:
+                    self._tg_last_alert = {k: v for k, v in self._tg_last_alert.items() if now - v < max(tg_cd * 2, 600)}
                 for ev in unbanned_events:
                     if ev.get("strategy") in enabled:
                         sym = str(ev.get("symbol") or ev.get("ticker", ""))
@@ -202,6 +219,8 @@ class TapeWorker(threading.Thread):
                         if now - last_t >= tg_cd:
                             self._tg_last_alert[sym] = now
                             self.telegram.send_tape_alert(ev, session=session)
+        elif self._dirty and (now - self._last_save_ts >= 10.0):
+            self._save_history()
 
     def _process(self, r: dict, session: str, now: float, strategies: list, cooldown: float) -> list:
         lg = S.logical_row(r, session)

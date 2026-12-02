@@ -20,18 +20,27 @@
       const body = U.$("#settings-body");
       const tabs = U.$$("#settings-tabs button");
       const show = (name) => {
-        tabs.forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-        body.replaceChildren(Settings["tab_" + name](c));
+        const resolved = typeof Settings["tab_" + name] === "function" ? name : "general";
+        tabs.forEach((b) => b.classList.toggle("active", b.dataset.tab === resolved));
+        body.replaceChildren(Settings["tab_" + resolved](c));
       };
       tabs.forEach((b) => (b.onclick = () => show(b.dataset.tab)));
       show(initialTab || "general");
       bg.classList.add("show");
-      U.$("#settings-save").onclick = () => {
-        App.config = c; App.saveConfig(true); Settings.applyUi(); bg.classList.remove("show");
+      const syncAllUi = () => {
+        Settings.applyUi();
+        if (App.updateMuteBtn) App.updateMuteBtn();
+        if (App.updateTelegramBtn) App.updateTelegramBtn();
+        if (App.renderVolume && App.config?.alerts?.volume !== undefined) App.renderVolume(App.config.alerts.volume);
         if (App.updateFilterBannedButton) App.updateFilterBannedButton();
         Screener.renderBar(); Screener.renderTable(); Tape.renderAll(); News.syncTools();
         if (window.News && News.renderHead) News.renderHead();
         if (window.News && News.onConfigChanged) News.onConfigChanged();
+      };
+      Settings._syncAllUi = syncAllUi;
+      U.$("#settings-save").onclick = () => {
+        App.config = c; App.saveConfig(true); bg.classList.remove("show");
+        syncAllUi();
       };
       U.$("#settings-cancel").onclick = () => Settings.close();
       U.$("#settings-close").onclick = () => Settings.close();
@@ -499,6 +508,7 @@
       }
       const DEFAULTS = {
         mute: "m",
+        toggle_telegram: "Ctrl+Shift+T",
         popout_tape: "t",
         pause_tape: "Space",
         settings: "s",
@@ -593,7 +603,7 @@
 
         keyBtn.onblur = () => {
           keyBtn.classList.remove("recording");
-          keyBtn.value = c.hotkeys[item.key] || DEFAULTS[item.key];
+          keyBtn.value = c.hotkeys[item.key] || DEFAULTS[item.key] || "";
         };
 
         keyBtn.onkeydown = (e) => {
@@ -602,9 +612,17 @@
 
           if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
 
-          let captured = e.key;
-          if (captured === " ") captured = "Space";
-          else if (captured.length === 1) captured = captured.toUpperCase();
+          const mods = [];
+          if (e.ctrlKey) mods.push("Ctrl");
+          if (e.altKey) mods.push("Alt");
+          if (e.shiftKey) mods.push("Shift");
+          if (e.metaKey) mods.push("Meta");
+
+          let keyPart = e.key;
+          if (keyPart === " ") keyPart = "Space";
+          else if (keyPart.length === 1) keyPart = keyPart.toUpperCase();
+
+          const captured = mods.length ? `${mods.join("+")}+${keyPart}` : keyPart;
 
           c.hotkeys[item.key] = captured;
           keyBtn.value = captured;
@@ -678,27 +696,53 @@
       );
 
       // Card 1: Full Configuration Backup
+      const includeSecretsCb = U.el("input", { type: "checkbox", id: "backup-include-secrets", style: "cursor:pointer;" });
+      const includeSecretsLbl = U.el("label", {
+        for: "backup-include-secrets",
+        style: "display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-bottom:8px;cursor:pointer;"
+      }, includeSecretsCb, "Include API keys, Telegram tokens & TV cookies (sensitive)");
+
+      const sanitizeBackupConfig = (rawCfg) => {
+        const clean = JSON.parse(JSON.stringify(rawCfg));
+        if (clean.tv) {
+          clean.tv.sessionid = "";
+          clean.tv.sessionid_sign = "";
+        }
+        if (clean.borrow) {
+          clean.borrow.alpaca_key_id = "";
+          clean.borrow.alpaca_secret_key = "";
+        }
+        if (clean.alerts) {
+          clean.alerts.telegram_bot_token = "";
+          clean.alerts.telegram_chat_id = "";
+        }
+        return clean;
+      };
+
       const fullCard = U.el("div", { class: "backup-card" },
         U.el("div", { class: "backup-card-head" },
           U.el("div", { class: "backup-card-title" }, "💾 Full Application Backup"),
           U.el("div", { class: "backup-card-badge" }, "Complete State")
         ),
         U.el("div", { class: "backup-card-desc" },
-          "Exports all screeners, sound alert configs, tape universe thresholds, hotkeys, and strategies into a single restore file."),
+          "Exports all screeners, sound alert configs, tape universe thresholds, hotkeys, and strategies into a single restore file (credentials stripped by default)."),
+        includeSecretsLbl,
         U.el("div", { class: "backup-card-actions" },
           U.el("button", {
             class: "btn sm primary",
             onclick: () => {
               const dt = new Date().toISOString().slice(0, 10);
+              const exportCfg = includeSecretsCb.checked ? c : sanitizeBackupConfig(c);
               const payload = {
                 app: "NewsAlerts",
                 type: "full_backup",
-                version: App.version || "2.7.0",
+                version: App.version || "2.12.1",
+                credentials_included: !!includeSecretsCb.checked,
                 exported_at: new Date().toISOString(),
-                config: c,
+                config: exportCfg,
               };
               Settings.exportJson(`newsalerts_backup_${dt}.json`, payload);
-              U.toast("alert", "✓ Backup Exported", `Saved full configuration backup as newsalerts_backup_${dt}.json`);
+              U.toast("alert", "✓ Backup Exported", `Saved configuration backup as newsalerts_backup_${dt}.json`);
             }
           }, "💾 Export Full Backup (.json)"),
           U.el("button", {
@@ -718,11 +762,7 @@
                 Object.assign(c, cfg);
                 App.config = c;
                 App.saveConfig(true);
-                Settings.applyUi();
-                Screener.renderBar();
-                Screener.renderTable();
-                Tape.renderAll();
-                News.syncTools();
+                if (Settings._syncAllUi) Settings._syncAllUi();
                 U.toast("alert", "✓ Backup Restored", `Successfully imported configuration from ${filename}.`);
                 // Re-render current tab
                 const body = U.$("#settings-body");
@@ -790,11 +830,7 @@
                 if (fresh) {
                   Object.assign(c, fresh);
                   App.config = fresh;
-                  Settings.applyUi();
-                  Screener.renderBar();
-                  Screener.renderTable();
-                  Tape.renderAll();
-                  News.syncTools();
+                  if (Settings._syncAllUi) Settings._syncAllUi();
                   U.toast("alert", "↺ Factory Reset", "Terminal configuration successfully restored to factory defaults.");
                   const body = U.$("#settings-body");
                   if (body) body.replaceChildren(Settings.tab_backup(c));
@@ -879,10 +915,14 @@
       fileInput.accept = ".json,application/json";
       fileInput.style.display = "none";
       document.body.appendChild(fileInput);
+      const cleanup = () => {
+        if (fileInput.parentNode) fileInput.parentNode.removeChild(fileInput);
+      };
+      fileInput.addEventListener("cancel", cleanup);
       fileInput.onchange = (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) {
-          document.body.removeChild(fileInput);
+          cleanup();
           return;
         }
         const reader = new FileReader();
@@ -893,12 +933,12 @@
           } catch (err) {
             callback(err, null, file.name);
           } finally {
-            document.body.removeChild(fileInput);
+            cleanup();
           }
         };
         reader.onerror = (err) => {
           callback(err, null, file.name);
-          document.body.removeChild(fileInput);
+          cleanup();
         };
         reader.readAsText(file);
       };

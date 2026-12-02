@@ -73,12 +73,17 @@
 
       if (opts.popout) {
         document.addEventListener("keydown", (e) => {
-          if (e.ctrlKey || e.altKey || e.metaKey) return;
           if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
           const hk = App.config?.hotkeys || {};
-          const pauseKey = (hk.pause_tape || "Space").toLowerCase();
-          const normKey = (e.key === " " ? "Space" : e.key).toLowerCase();
-          if (normKey === pauseKey || e.key === " ") {
+          const pauseSpec = (hk.pause_tape !== undefined && hk.pause_tape !== "") ? hk.pause_tape : "Space";
+          const parts = String(pauseSpec).split("+").map((p) => p.trim().toLowerCase()).filter(Boolean);
+          const wantCtrl = parts.includes("ctrl") || parts.includes("control");
+          const wantAlt = parts.includes("alt") || parts.includes("option");
+          const wantShift = parts.includes("shift");
+          const wantMeta = parts.includes("meta") || parts.includes("cmd") || parts.includes("command");
+          const wantKey = parts.filter((p) => !["ctrl", "control", "alt", "option", "shift", "meta", "cmd", "command"].includes(p)).pop();
+          const normKey = (e.key === " " ? "space" : e.key.toLowerCase());
+          if (wantKey && normKey === wantKey && !!e.ctrlKey === wantCtrl && !!e.altKey === wantAlt && !!e.shiftKey === wantShift && !!e.metaKey === wantMeta) {
             e.preventDefault();
             Tape.setPaused(!Tape.paused);
           }

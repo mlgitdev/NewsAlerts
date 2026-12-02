@@ -5,6 +5,10 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 block_cipher = None
 
+# Read application version dynamically from root VERSION (SSOT)
+_ver_file = Path('VERSION')
+app_version = _ver_file.read_text(encoding='utf-8').strip() if _ver_file.is_file() else '2.12.1'
+
 # Collect tzdata for zoneinfo on Windows
 tzdata_datas = collect_data_files('tzdata')
 
@@ -117,8 +121,8 @@ if sys.platform == 'darwin':
             'CFBundleName': 'NewsAlerts',
             'CFBundleDisplayName': 'NewsAlerts',
             'CFBundleIdentifier': 'com.mlgitdev.newsalerts',
-            'CFBundleVersion': '2.9.0',
-            'CFBundleShortVersionString': '2.9.0',
+            'CFBundleVersion': app_version,
+            'CFBundleShortVersionString': app_version,
             'NSHighResolutionCapable': True,
             'LSMinimumSystemVersion': '12.0',
         },

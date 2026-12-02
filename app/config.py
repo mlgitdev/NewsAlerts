@@ -6,7 +6,7 @@ import json
 import os
 import sys
 import threading
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 def get_app_dir() -> Path:
     """Resolve and ensure the application data directory exists across all operating systems.
@@ -73,6 +73,19 @@ MEDIA = (
 )
 
 
+def _default_sound_path(win_name: str, mac_name: str, linux_candidates: tuple[str, ...]) -> str:
+    """Resolve an OS-native default alert sound path without mixing path separators."""
+    if sys.platform == "win32":
+        return str(Path(MEDIA) / win_name)
+    if sys.platform == "darwin":
+        return str(PurePosixPath(MEDIA) / mac_name)
+    for rel in linux_candidates:
+        candidate = Path(MEDIA) / rel
+        if candidate.is_file():
+            return str(candidate)
+    return ""
+
+
 def find_secrets_file() -> Path | None:
     """Find keys.toml / secrets.toml in standard locations:
     1. %APPDATA%\\NewsAlerts\\keys.toml or secrets.toml
@@ -128,6 +141,7 @@ DEFAULT_STRATEGIES = [
 
 DEFAULT_HOTKEYS = {
     "mute": "m",
+    "toggle_telegram": "Ctrl+Shift+T",
     "popout_tape": "t",
     "pause_tape": "Space",
     "settings": "s",
@@ -150,11 +164,23 @@ DEFAULT_CONFIG = {
         "mute": False,
         "volume": 80,
         "quiet_when_focused": False,
-        "sound_new_symbol": MEDIA + r"\Windows Notify System Generic.wav",
+        "sound_new_symbol": _default_sound_path(
+            "Windows Notify System Generic.wav",
+            "Glass.aiff",
+            ("freedesktop/stereo/message-new-instant.oga", "freedesktop/stereo/bell.oga", "alsa/Front_Center.wav"),
+        ),
         "news_sound_enabled": True,
-        "sound_news": MEDIA + r"\Windows Ding.wav",
+        "sound_news": _default_sound_path(
+            "Windows Ding.wav",
+            "Ping.aiff",
+            ("freedesktop/stereo/message.oga", "freedesktop/stereo/complete.oga", "alsa/Front_Center.wav"),
+        ),
         "tape_sound_enabled": False,
-        "sound_tape": MEDIA + r"\Windows Navigation Start.wav",
+        "sound_tape": _default_sound_path(
+            "Windows Navigation Start.wav",
+            "Pop.aiff",
+            ("freedesktop/stereo/audio-volume-change.oga", "freedesktop/stereo/bell.oga", "alsa/Front_Center.wav"),
+        ),
         "telegram_enabled": True,
         "telegram_tape_enabled": True,
         "telegram_tape_cooldown_sec": 60,
@@ -215,7 +241,7 @@ def _merge(base: dict, override: dict) -> dict:
         if isinstance(v, dict) and isinstance(out.get(k), dict):
             out[k] = _merge(out[k], v)
         else:
-            out[k] = v
+            out[k] = copy.deepcopy(v)
     # Ensure any new default tape strategies are added to existing configs, respecting user deletions
     if "tape" in out and isinstance(out["tape"], dict) and "strategies" in out["tape"]:
         deleted = set(out["tape"].get("deleted_strategies", []))

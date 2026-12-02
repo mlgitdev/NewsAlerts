@@ -6,9 +6,10 @@ import logging
 from pathlib import Path
 from socketserver import ThreadingMixIn
 import threading
+from urllib.parse import urlparse
 from wsgiref.simple_server import WSGIServer, make_server
 
-from bottle import Bottle, request, response, static_file
+from bottle import Bottle, abort, request, response, static_file
 
 log = logging.getLogger(__name__)
 
@@ -24,6 +25,24 @@ def make_app(api, web_dir: Path) -> Bottle:
     def json_resp(data):
         response.content_type = "application/json; charset=utf-8"
         return json.dumps(data)
+
+    def _is_local_origin(val: str) -> bool:
+        try:
+            host = (urlparse(val).hostname or "").lower()
+            return host in ("127.0.0.1", "localhost", "::1")
+        except Exception:
+            return False
+
+    @app.hook("before_request")
+    def guard_local_csrf():
+        if request.method == "POST" and request.path.startswith("/api/"):
+            origin = request.get_header("Origin")
+            if origin and not _is_local_origin(origin):
+                abort(403, "Forbidden: cross-origin API request blocked")
+            if not origin:
+                referer = request.get_header("Referer")
+                if referer and not _is_local_origin(referer):
+                    abort(403, "Forbidden: cross-origin API request blocked")
 
     @app.hook("after_request")
     def no_cache():
@@ -337,6 +356,30 @@ def make_app(api, web_dir: Path) -> Bottle:
         except Exception as e:
             log.exception("Error in /api/toggle_filter_banned: %s", e)
             return json_resp({"ok": False, "error": str(e)})
+
+    @app.route("/api/open_app_dir", method=["POST"])
+    def open_app_dir():
+        try:
+            return json_resp(api.open_app_dir())
+        except Exception as e:
+            log.exception("Error in /api/open_app_dir: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
+    @app.route("/api/reset_config", method=["POST"])
+    def reset_config():
+        try:
+            return json_resp(api.reset_config())
+        except Exception as e:
+            log.exception("Error in /api/reset_config: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
+    @app.route("/api/version", method=["GET"])
+    def get_version():
+        try:
+            return json_resp(api.get_version())
+        except Exception as e:
+            log.exception("Error in /api/version: %s", e)
+            return json_resp({"error": str(e)})
 
     return app
 

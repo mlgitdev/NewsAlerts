@@ -2,9 +2,11 @@ import collections
 import json
 import logging
 import threading
+import urllib.parse
 import webbrowser
 
 from . import sessions as S
+from .borrow import ALPACA_LIVE_API, ALPACA_PAPER_API, alpaca_trading_base
 from .news import NewsService
 from .sounds import list_sounds
 from .version import get_version, get_version_info
@@ -52,6 +54,7 @@ class Api:
     # Attributes prefixed with "_" are not exposed to JS by pywebview.
     def __init__(self, app) -> None:
         self._app = app
+        self._focused = True
 
     # ----------------------------------------------------------------- state
     def get_state(self):
@@ -107,6 +110,7 @@ class Api:
             paused=False
         )
         a.sounds.muted = is_paused
+        a.sounds.suppressed = bool(self._focused) and bool(ac.get("quiet_when_focused", False))
         if "volume" in ac:
             a.sounds.set_volume(int(ac["volume"]))
         a.screener.poke()
@@ -136,7 +140,11 @@ class Api:
         try:
             import requests
             headers = {"APCA-API-KEY-ID": kid, "APCA-API-SECRET-KEY": sec}
-            r = requests.get("https://paper-api.alpaca.markets/v2/account", headers=headers, timeout=6)
+            base = alpaca_trading_base(kid)
+            r = requests.get(f"{base}/v2/account", headers=headers, timeout=6)
+            if r.status_code in (401, 403):
+                alt_base = ALPACA_LIVE_API if base == ALPACA_PAPER_API else ALPACA_PAPER_API
+                r = requests.get(f"{alt_base}/v2/account", headers=headers, timeout=6)
             if r.status_code == 200:
                 acc = r.json()
                 bp = acc.get("buying_power", "0")
@@ -152,7 +160,8 @@ class Api:
 
     def set_focused(self, focused: bool):
         a = self._app
-        a.sounds.suppressed = bool(focused) and bool(a.cfg["alerts"]["quiet_when_focused"])
+        self._focused = bool(focused)
+        a.sounds.suppressed = self._focused and bool(a.cfg["alerts"]["quiet_when_focused"])
         return True
 
     # ------------------------------------------------------------------ news
@@ -170,7 +179,15 @@ class Api:
         return self._app.news.story(story_id)
 
     def get_bamsec(self, ticker: str, force: bool = False):
-        cfg = getattr(self._app, "config", {}).get("news", {})
+        raw_cfg = None
+        if hasattr(self._app, "cfg") and hasattr(self._app.cfg, "get"):
+            cand = self._app.cfg.get()
+            if isinstance(cand, dict):
+                raw_cfg = cand
+        if raw_cfg is None:
+            cand = getattr(self._app, "config", None)
+            raw_cfg = cand if isinstance(cand, dict) else {}
+        cfg = raw_cfg.get("news", {})
         if not cfg.get("bamsec_enabled", True):
             return {"ticker": ticker, "company": ticker, "bamsec_url": "", "categories": {}, "all_filings": [], "total": 0, "disabled": True}
         if hasattr(self._app, "bamsec"):
@@ -223,12 +240,14 @@ class Api:
         return False
 
     def open_url(self, url: str):
-        if url.startswith("http"):
-            webbrowser.open(url)
+        raw = str(url or "").strip()
+        if raw.lower().startswith(("http://", "https://")):
+            webbrowser.open(raw)
         return True
 
     def open_chart(self, ticker: str):
-        webbrowser.open(f"https://www.tradingview.com/chart/?symbol={ticker}")
+        safe_ticker = urllib.parse.quote(str(ticker or "").strip(), safe=":")
+        webbrowser.open(f"https://www.tradingview.com/chart/?symbol={safe_ticker}")
         return True
 
     def open_app_dir(self):

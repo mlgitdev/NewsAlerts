@@ -36,14 +36,9 @@ class TVClient:
     def __init__(self, sessionid: str = "", sessionid_sign: str = "",
                  on_auth_change: Callable[[dict], None] | None = None) -> None:
         self._lock = threading.Lock()
+        self._local = threading.local()
+        self._cookie_ver = 0
         self.on_auth_change = on_auth_change
-        self._s = requests.Session()
-        self._s.headers.update({
-            "User-Agent": UA,
-            "Origin": "https://www.tradingview.com",
-            "Referer": "https://www.tradingview.com/",
-            "Accept": "application/json",
-        })
         self._backoff_until = 0.0
         self.sessionid = ""
         self.sessionid_sign = ""
@@ -56,6 +51,36 @@ class TVClient:
         }
         self.set_cookies(sessionid, sessionid_sign)
 
+    def _session(self) -> requests.Session:
+        """Return a thread-local requests.Session synchronized with current cookies."""
+        with self._lock:
+            ver = self._cookie_ver
+            sid = self.sessionid
+            ssign = self.sessionid_sign
+        sess = getattr(self._local, "session", None)
+        sess_ver = getattr(self._local, "cookie_ver", -1)
+        if sess is None:
+            sess = requests.Session()
+            sess.headers.update({
+                "User-Agent": UA,
+                "Origin": "https://www.tradingview.com",
+                "Referer": "https://www.tradingview.com/",
+                "Accept": "application/json",
+            })
+            self._local.session = sess
+        if sess_ver != ver:
+            sess.cookies.clear()
+            if sid:
+                sess.cookies.set("sessionid", sid, domain=".tradingview.com")
+            if ssign:
+                sess.cookies.set("sessionid_sign", ssign, domain=".tradingview.com")
+            self._local.cookie_ver = ver
+        return sess
+
+    @property
+    def _s(self) -> requests.Session:
+        return self._session()
+
     def set_cookies(self, sessionid: str, sessionid_sign: str = "") -> None:
         s_id = (sessionid or "").strip()
         s_sign = (sessionid_sign or "").strip()
@@ -64,11 +89,9 @@ class TVClient:
                 return
             self.sessionid = s_id
             self.sessionid_sign = s_sign
-            self._s.cookies.clear()
-            if self.sessionid:
-                self._s.cookies.set("sessionid", self.sessionid, domain=".tradingview.com")
-            if self.sessionid_sign:
-                self._s.cookies.set("sessionid_sign", self.sessionid_sign, domain=".tradingview.com")
+            self._cookie_ver += 1
+        # Eagerly sync caller thread session
+        self._session()
         threading.Thread(target=self.check_auth, daemon=True, name="tv-auth-check").start()
 
     def _set_auth_info(self, info: dict) -> dict:

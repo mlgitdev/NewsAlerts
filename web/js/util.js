@@ -92,6 +92,8 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled }),
     }).then((r) => r.json()),
+    open_app_dir: () => fetch("/api/open_app_dir", { method: "POST" }).then((r) => r.json()),
+    reset_config: () => fetch("/api/reset_config", { method: "POST" }).then((r) => r.json()),
   };
 
 
@@ -122,8 +124,70 @@
       };
       if (immediate) go(); else App._saveT = setTimeout(go, 250);
     },
+    async handleAddToWatchlist(btn, symbol) {
+      if (!symbol || !btn) return;
+      if (btn.classList.contains("adding") || btn.classList.contains("flicker-green") || btn.classList.contains("flicker-red")) {
+        return;
+      }
+      const select = U.$("#watchlist-select");
+      const activeId = select ? select.value : (App.config?.watchlist?.active_id || "");
+      const origText = btn.textContent;
+      btn.classList.add("adding");
+
+      try {
+        const res = await App.api().add_to_watchlist(activeId, symbol);
+        btn.classList.remove("adding");
+
+        if (res && res.ok) {
+          btn.classList.add("flicker-green");
+          btn.textContent = "✓";
+          if (select && select.options[select.selectedIndex] && !res.already_exists) {
+            const opt = select.options[select.selectedIndex];
+            const m = opt.textContent.match(/^(.*?)\s*\((\d+)\)$/);
+            if (m) {
+              opt.textContent = `${m[1]} (${parseInt(m[2], 10) + 1})`;
+            }
+          }
+          setTimeout(() => {
+            btn.classList.remove("flicker-green");
+            btn.textContent = origText;
+          }, 3000);
+        } else {
+          btn.classList.add("flicker-red");
+          btn.textContent = "✕";
+          setTimeout(() => {
+            btn.classList.remove("flicker-red");
+            btn.textContent = origText;
+          }, 3000);
+          U.toast(
+            "err",
+            "⚠️ Failed to Add to Watchlist",
+            res?.message || res?.error || "Could not add symbol to TradingView watchlist. Please check session cookies.",
+            null,
+            5000
+          );
+        }
+      } catch (err) {
+        btn.classList.remove("adding");
+        btn.classList.add("flicker-red");
+        btn.textContent = "✕";
+        setTimeout(() => {
+          btn.classList.remove("flicker-red");
+          btn.textContent = origText;
+        }, 3000);
+        U.toast(
+          "err",
+          "⚠️ Failed to Add to Watchlist",
+          String(err.message || err),
+          null,
+          5000
+        );
+      }
+    },
   };
   window.App = App;
+
+  const _popCleanups = [];
 
   const U = {
     $: (s, el = document) => el.querySelector(s),
@@ -219,7 +283,13 @@
       } else box.textContent = (symbol || "?")[0];
       return box;
     },
-    closePops() { U.$$(".pop").forEach((p) => p.remove()); },
+    closePops() {
+      while (_popCleanups.length) {
+        const fn = _popCleanups.pop();
+        try { fn(); } catch (e) {}
+      }
+      U.$$(".pop").forEach((p) => p.remove());
+    },
     pop(anchor, content, opts = {}) {
       U.closePops();
       const p = U.el("div", { class: "pop" });
@@ -231,11 +301,22 @@
       if (y + p.offsetHeight > innerHeight - 8) y = Math.max(8, r.top - p.offsetHeight - 6);
       x = Math.min(Math.max(8, x), innerWidth - p.offsetWidth - 8);
       p.style.left = x + "px"; p.style.top = y + "px";
-      setTimeout(() => {
-        const close = (e) => {
-          if (!p.contains(e.target)) { p.remove(); document.removeEventListener("mousedown", close); opts.onClose && opts.onClose(); }
-        };
-        document.addEventListener("mousedown", close);
+      let closed = false;
+      const close = (e) => {
+        if (!closed && !p.contains(e.target)) {
+          closed = true;
+          p.remove();
+          document.removeEventListener("mousedown", close);
+          opts.onClose && opts.onClose();
+        }
+      };
+      const timer = setTimeout(() => {
+        if (!closed) document.addEventListener("mousedown", close);
+      }, 0);
+      _popCleanups.push(() => {
+        closed = true;
+        clearTimeout(timer);
+        document.removeEventListener("mousedown", close);
       });
       return p;
     },

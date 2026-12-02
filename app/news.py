@@ -1,6 +1,7 @@
 """News providers, caching and story rendering."""
 from __future__ import annotations
 
+from collections import OrderedDict
 from datetime import datetime
 import html
 import logging
@@ -59,10 +60,11 @@ class TradingViewNews(NewsProvider):
 class AlpacaNews(NewsProvider):
     """Fetches real-time Benzinga headlines and stories via Alpaca News API."""
 
-    def __init__(self, key_id: str = "", secret_key: str = "") -> None:
+    def __init__(self, key_id: str = "", secret_key: str = "", max_stories: int = 500) -> None:
         self.key_id = key_id.strip()
         self.secret_key = secret_key.strip()
-        self._stories: dict[str, dict] = {}
+        self._max_stories = max_stories
+        self._stories: OrderedDict[str, dict] = OrderedDict()
         self._lock = threading.Lock()
 
     def update_credentials(self, key_id: str, secret_key: str) -> None:
@@ -111,6 +113,9 @@ class AlpacaNews(NewsProvider):
 
                 with self._lock:
                     self._stories[sid] = {"html": body_html, "source_url": link}
+                    self._stories.move_to_end(sid)
+                    while len(self._stories) > self._max_stories:
+                        self._stories.popitem(last=False)
 
                 out.append({
                     "id": sid,
@@ -187,8 +192,11 @@ def ast_to_html(node) -> str:
     if t == "root":
         return inner
     if t == "url":
-        url = html.escape(params.get("url", ""), quote=True)
-        text = html.escape(params.get("linkText") or params.get("url", ""))
+        raw_url = str(params.get("url", "")).strip()
+        text = html.escape(params.get("linkText") or raw_url)
+        if not raw_url.lower().startswith(("http://", "https://")):
+            return text
+        url = html.escape(raw_url, quote=True)
         return f'<a href="{url}" data-ext="1">{text}</a>'
     if t == "symbol":
         sym = html.escape(params.get("symbol", ""))
@@ -204,21 +212,28 @@ def ast_to_html(node) -> str:
 class NewsService:
     """Caches headlines per ticker (TTL) and answers 'has fresh news?' queries."""
 
-    def __init__(self, provider: NewsProvider, ttl: float = 45.0) -> None:
+    def __init__(self, provider: NewsProvider, ttl: float = 45.0, max_cache: int = 300, max_stories: int = 300) -> None:
         self.p = provider
         self.ttl = ttl
-        self._cache: dict[str, tuple[float, list[dict]]] = {}
-        self._stories: dict[str, dict] = {}
+        self._max_cache = max_cache
+        self._max_stories = max_stories
+        self._cache: OrderedDict[str, tuple[float, list[dict]]] = OrderedDict()
+        self._stories: OrderedDict[str, dict] = OrderedDict()
         self._lock = threading.Lock()
 
     def get(self, ticker: str, force: bool = False) -> list[dict]:
         with self._lock:
             hit = self._cache.get(ticker)
+            if hit is not None:
+                self._cache.move_to_end(ticker)
         if hit and not force and time.time() - hit[0] < self.ttl:
             return hit[1]
         items = self.p.headlines(ticker)
         with self._lock:
             self._cache[ticker] = (time.time(), items)
+            self._cache.move_to_end(ticker)
+            while len(self._cache) > self._max_cache:
+                self._cache.popitem(last=False)
         return items
 
     def cached(self, ticker: str) -> list[dict] | None:
@@ -229,10 +244,15 @@ class NewsService:
     def story(self, story_id: str) -> dict:
         with self._lock:
             if story_id in self._stories:
+                self._stories.move_to_end(story_id)
                 return self._stories[story_id]
         s = self.p.story(story_id)
-        with self._lock:
-            self._stories[story_id] = s
+        if s and (s.get("html") or s.get("source_url")):
+            with self._lock:
+                self._stories[story_id] = s
+                self._stories.move_to_end(story_id)
+                while len(self._stories) > self._max_stories:
+                    self._stories.popitem(last=False)
         return s
 
     @staticmethod

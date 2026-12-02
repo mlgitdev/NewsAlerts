@@ -68,21 +68,32 @@ class _ScreenState:
 class NewsPrefetcher(threading.Thread):
     """Background fetch of headlines so rows can show a 📰 flag."""
 
-    def __init__(self, news: NewsService, ttl: float = 120.0) -> None:
+    def __init__(self, news: NewsService, ttl: float = 120.0, max_tracked: int = 1000) -> None:
         super().__init__(daemon=True, name="news-prefetch")
         self.news = news
         self.ttl = ttl
-        self.q: "queue.Queue[tuple[str, Callable | None]]" = queue.Queue()
+        self._max_tracked = max_tracked
+        self._lock = threading.Lock()
+        self._seq = 0
+        self.q: "queue.PriorityQueue[tuple[int, int, str, Callable | None]]" = queue.PriorityQueue()
         self._fetched: dict[str, float] = {}
 
     def want(self, ticker: str, cb: Callable | None = None, priority: bool = False) -> None:
-        if priority or time.time() - self._fetched.get(ticker, 0) > self.ttl:
-            self._fetched[ticker] = time.time()
-            self.q.put((ticker, cb))
+        now = time.time()
+        with self._lock:
+            if not priority and now - self._fetched.get(ticker, 0) <= self.ttl:
+                return
+            self._fetched[ticker] = now
+            if len(self._fetched) > self._max_tracked:
+                cutoff = now - self.ttl
+                self._fetched = {k: v for k, v in self._fetched.items() if v >= cutoff}
+            self._seq += 1
+            prio = 0 if priority else 1
+            self.q.put((prio, self._seq, ticker, cb))
 
     def run(self) -> None:
         while True:
-            ticker, cb = self.q.get()
+            _prio, _seq, ticker, cb = self.q.get()
             try:
                 items = self.news.get(ticker, force=True)
                 if cb:

@@ -9,7 +9,7 @@ NewsAlerts is built for rapid keyboard-driven workflow. Use these hotkeys to nav
 | Shortcut | Action | Description |
 | :---: | :--- | :--- |
 | **`M`** | **Mute In-App Audio** | Instantly toggles local terminal audio alert chimes on or off. |
-| **Configurable** | **Toggle Telegram Alerts** | Toggles mobile & desktop Telegram push notifications on or off. |
+| **`Ctrl+Shift+T`** | **Toggle Telegram Alerts** | Toggles mobile & desktop Telegram push notifications on or off. |
 | **`T`** | **Pop-Out Tape** | Opens the detached, floating running tape window. |
 | **`Space`** | **Pause / Resume** | Pauses or resumes real-time tape and screener stream updates. |
 | **`S`** | **Open Settings** | Launches the modal settings window for feeds, audio, and strategies. |
@@ -28,7 +28,7 @@ Starting in **v2.5.0**, hotkeys are fully customizable to user preference:
 1. Open **Settings** (press `S` or click the gear icon in the topbar).
 2. Click the **Hotkeys** tab.
 3. Click any shortcut key badge. The badge will glow green with `Press key...`.
-4. Press the key you wish to assign (letters, numbers, `Space`, `Enter`, `Escape`, etc.).
+4. Press the key or modifier combination you wish to assign (letters, numbers, `Space`, `Enter`, `Escape`, or combos like `Ctrl+Shift+T`).
 5. The shortcut is instantly bound and a confirmation toast appears.
 6. Click **Save Settings** in the modal footer to persist your bindings to `config.json`.
 7. Need to revert? Click **↺ Reset Defaults** at the top of the tab anytime.
