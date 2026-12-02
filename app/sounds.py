@@ -85,12 +85,20 @@ class SoundPlayer:
             elif sys.platform.startswith("linux"):
                 player = shutil.which("paplay") or shutil.which("aplay") or shutil.which("canberra-gtk-play")
                 if os.path.isfile(path) and player:
-                    cmd = [player, path] if "canberra" not in player else [player, "-f", path]
+                    if "paplay" in player:
+                        pa_vol = int((self.volume / 100.0) * 65536)
+                        cmd = [player, f"--volume={pa_vol}", path]
+                    elif "canberra" in player:
+                        cmd = [player, "-f", path]
+                    else:
+                        cmd = [player, path]
                     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     return True
-            # Fallback beep
-            sys.stdout.write("\a")
-            sys.stdout.flush()
-            return True
+            # Fallback beep (guard sys.stdout for frozen windowed builds where stdout is None)
+            if sys.stdout is not None:
+                sys.stdout.write("\a")
+                sys.stdout.flush()
+                return True
+            return False
         except Exception:
             return False

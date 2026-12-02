@@ -579,10 +579,6 @@
         placeholder: "Filter filings (e.g. shelf, dividend)...",
         value: News.bamsecSearchTerm || ""
       });
-      searchInput.oninput = () => {
-        News.bamsecSearchTerm = searchInput.value.toLowerCase().trim();
-        News.renderBamsecFullView();
-      };
 
       const extBtn = U.el("button", {
         class: "btn-bamsec-link",
@@ -602,7 +598,6 @@
       const ownCount = all.filter((f) => f.group === "ownership").length;
       const finCount = all.filter((f) => f.group === "financial").length;
 
-      const currentFilter = News.bamsecFilter || "all";
       const pillFilters = [
         ["all", `All (${total})`],
         ["news", `News 8-K/6-K (${newsCount})`],
@@ -611,41 +606,63 @@
         ["financial", `Financials (${finCount})`],
       ];
 
-      const pillsWrap = U.el("div", { class: "bamsec-pills" },
-        pillFilters.map(([fVal, fLabel]) => {
-          const p = U.el("button", {
+      const pillsWrap = U.el("div", { class: "bamsec-pills" });
+      const resultsWrap = U.el("div", { class: "bamsec-results-body" });
+
+      const renderResults = () => {
+        const currentFilter = News.bamsecFilter || "all";
+        pillsWrap.replaceChildren(
+          ...pillFilters.map(([fVal, fLabel]) => U.el("button", {
             class: "bamsec-pill" + (currentFilter === fVal ? " active" : ""),
             onclick: () => {
               News.bamsecFilter = fVal;
-              News.renderBamsecFullView();
+              renderResults();
             }
-          }, fLabel);
-          return p;
-        })
-      );
+          }, fLabel))
+        );
 
-      const term = News.bamsecSearchTerm || "";
-      let matched = all;
-      if (currentFilter !== "all") {
-        matched = matched.filter((f) => f.group === currentFilter);
-      }
-      if (term) {
-        matched = matched.filter((f) => (
-          f.title.toLowerCase().includes(term) ||
-          f.form.toLowerCase().includes(term) ||
-          (f.category && f.category.toLowerCase().includes(term))
-        ));
-      }
+        const term = (News.bamsecSearchTerm || "").toLowerCase().trim();
+        let matched = all;
+        if (currentFilter !== "all") {
+          matched = matched.filter((f) => f.group === currentFilter);
+        }
+        if (term) {
+          matched = matched.filter((f) => (
+            f.title.toLowerCase().includes(term) ||
+            f.form.toLowerCase().includes(term) ||
+            (f.category && f.category.toLowerCase().includes(term))
+          ));
+        }
 
-      const sections = [];
-      const cats = data.categories || {};
-      const catNames = Object.keys(cats);
+        const sections = [];
+        const cats = data.categories || {};
+        const catNames = Object.keys(cats);
 
-      if (catNames.length && currentFilter === "all" && !term) {
-        for (const cName of catNames) {
-          const cItems = cats[cName] || [];
-          if (!cItems.length) continue;
-          const cRows = cItems.map((f) => U.el("div", {
+        if (catNames.length && currentFilter === "all" && !term) {
+          for (const cName of catNames) {
+            const cItems = cats[cName] || [];
+            if (!cItems.length) continue;
+            const cRows = cItems.map((f) => U.el("div", {
+              class: "bamsec-filing-row",
+              title: `[${f.form}] ${f.title} (${f.date}) — Click to view on BamSEC`,
+              onclick: () => App.api().open_url(f.url)
+            },
+              U.el("span", { class: `tag-form ${f.group}` }, f.form),
+              U.el("span", { class: "bamsec-filing-title" }, f.title),
+              U.el("span", { class: "bamsec-filing-date" }, f.date),
+              U.el("span", { class: "bamsec-filing-link" }, "↗")
+            ));
+
+            sections.push(U.el("div", { class: "bamsec-cat-section" },
+              U.el("div", { class: "bamsec-cat-head" },
+                U.el("span", {}, cName),
+                U.el("span", { class: "muted num" }, `${cItems.length}`)
+              ),
+              U.el("div", {}, ...cRows)
+            ));
+          }
+        } else {
+          const rows = matched.map((f) => U.el("div", {
             class: "bamsec-filing-row",
             title: `[${f.form}] ${f.title} (${f.date}) — Click to view on BamSEC`,
             onclick: () => App.api().open_url(f.url)
@@ -657,31 +674,20 @@
           ));
 
           sections.push(U.el("div", { class: "bamsec-cat-section" },
-            U.el("div", { class: "bamsec-cat-head" },
-              U.el("span", {}, cName),
-              U.el("span", { class: "muted num" }, `${cItems.length}`)
-            ),
-            U.el("div", {}, ...cRows)
+            rows.length ? rows : U.el("div", { class: "muted", style: "padding:12px 4px;font-size:12px" }, "No matching filings found.")
           ));
         }
-      } else {
-        const rows = matched.map((f) => U.el("div", {
-          class: "bamsec-filing-row",
-          title: `[${f.form}] ${f.title} (${f.date}) — Click to view on BamSEC`,
-          onclick: () => App.api().open_url(f.url)
-        },
-          U.el("span", { class: `tag-form ${f.group}` }, f.form),
-          U.el("span", { class: "bamsec-filing-title" }, f.title),
-          U.el("span", { class: "bamsec-filing-date" }, f.date),
-          U.el("span", { class: "bamsec-filing-link" }, "↗")
-        ));
 
-        sections.push(U.el("div", { class: "bamsec-cat-section" },
-          rows.length ? rows : U.el("div", { class: "muted", style: "padding:12px 4px;font-size:12px" }, "No matching filings found.")
-        ));
-      }
+        resultsWrap.replaceChildren(...sections);
+      };
 
-      News.fullView.replaceChildren(fullHead, pillsWrap, ...sections);
+      searchInput.oninput = () => {
+        News.bamsecSearchTerm = searchInput.value;
+        renderResults();
+      };
+
+      renderResults();
+      News.fullView.replaceChildren(fullHead, pillsWrap, resultsWrap);
     },
 
     toggleDrawer(forceOpen) {

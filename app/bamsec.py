@@ -1,6 +1,7 @@
 """BamSEC SEC filings provider, parser, and caching service."""
 from __future__ import annotations
 
+from collections import OrderedDict
 import html
 import logging
 import re
@@ -44,10 +45,11 @@ def form_group(form: str) -> str:
 class BamSECService:
     """Fetches, parses, and caches SEC filings directly from BamSEC."""
 
-    def __init__(self, ttl: float = 120.0, timeout: float = 7.0) -> None:
+    def __init__(self, ttl: float = 120.0, timeout: float = 7.0, max_cache: int = 200) -> None:
         self.ttl = ttl
         self.timeout = timeout
-        self._cache: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._max_cache = max_cache
+        self._cache: OrderedDict[str, tuple[float, float, dict[str, Any]]] = OrderedDict()
         self._lock = threading.Lock()
 
     def get_filings(self, ticker: str, force: bool = False) -> dict[str, Any]:
@@ -67,8 +69,9 @@ class BamSECService:
         now = time.time()
         with self._lock:
             hit = self._cache.get(sym)
-            if hit and not force and (now - hit[0] < self.ttl):
-                return hit[1]
+            if hit and not force and (now - hit[0] < hit[1]):
+                self._cache.move_to_end(sym)
+                return hit[2]
 
         url = f"https://www.bamsec.com/search?q={sym}"
         headers = {
@@ -89,13 +92,21 @@ class BamSECService:
                     "total": 0,
                     "error": f"BamSEC returned HTTP {r.status_code}",
                 }
-                with self._lock:
-                    self._cache[sym] = (now, res)
+                # Do not cache transient 429 / 5xx errors; use short 15s negative TTL for 4xx not-found
+                if r.status_code not in (429,) and r.status_code < 500:
+                    with self._lock:
+                        self._cache[sym] = (now, min(15.0, self.ttl), res)
+                        self._cache.move_to_end(sym)
+                        while len(self._cache) > self._max_cache:
+                            self._cache.popitem(last=False)
                 return res
 
             parsed = self.parse_html(sym, r.text, r.url)
             with self._lock:
-                self._cache[sym] = (now, parsed)
+                self._cache[sym] = (now, self.ttl, parsed)
+                self._cache.move_to_end(sym)
+                while len(self._cache) > self._max_cache:
+                    self._cache.popitem(last=False)
             return parsed
 
         except Exception as e:

@@ -43,6 +43,17 @@ LABEL_MAP = {
     STATUS_NA: "N/A",
 }
 
+ALPACA_PAPER_API = "https://paper-api.alpaca.markets"
+ALPACA_LIVE_API = "https://api.alpaca.markets"
+
+
+def alpaca_trading_base(key_id: str) -> str:
+    """Select Paper vs Live Alpaca trading API endpoint based on key prefix (PK=paper, AK=live)."""
+    kid = (key_id or "").strip().upper()
+    if kid.startswith("PK"):
+        return ALPACA_PAPER_API
+    return ALPACA_LIVE_API
+
 
 def load_alpaca_secrets() -> tuple[str, str]:
     p = find_secrets_file()
@@ -86,11 +97,15 @@ class BorrowService:
                 secret_key = secret_key or s
             kid = (key_id or "").strip()
             sec = (secret_key or "").strip()
-            if kid == self.key_id and sec == self.secret_key and mode == self.mode and len(self._cache) > 0:
+            changed = (kid != self.key_id or sec != self.secret_key or mode != self.mode)
+            if not changed and len(self._cache) > 0:
                 return
             self.key_id = kid
             self.secret_key = sec
             self.mode = mode
+            if changed:
+                self._cache.clear()
+                self._details.clear()
             if self.key_id and self.secret_key and self.mode in ("auto", "alpaca"):
                 threading.Thread(target=self._sync_bulk_assets, daemon=True, name="alpaca-bulk-assets").start()
 
@@ -131,15 +146,26 @@ class BorrowService:
     def _sync_bulk_assets(self) -> None:
         """Fetch all active US equity assets from Alpaca to pre-populate locate data in memory."""
         try:
-            url = "https://paper-api.alpaca.markets/v2/assets?status=active&asset_class=us_equity"
+            with self._lock:
+                kid = self.key_id
+                sec = self.secret_key
+            if not (kid and sec):
+                return
+            base = alpaca_trading_base(kid)
+            url = f"{base}/v2/assets?status=active&asset_class=us_equity"
             headers = {
-                "APCA-API-KEY-ID": self.key_id,
-                "APCA-API-SECRET-KEY": self.secret_key,
+                "APCA-API-KEY-ID": kid,
+                "APCA-API-SECRET-KEY": sec,
             }
             r = requests.get(url, headers=headers, timeout=15)
+            if r.status_code in (401, 403):
+                alt_base = ALPACA_LIVE_API if base == ALPACA_PAPER_API else ALPACA_PAPER_API
+                r = requests.get(f"{alt_base}/v2/assets?status=active&asset_class=us_equity", headers=headers, timeout=15)
             if r.status_code == 200:
                 assets = r.json()
                 with self._lock:
+                    if self.mode not in ("auto", "alpaca"):
+                        return
                     for a in assets:
                         sym = str(a.get("symbol", "")).upper()
                         st, details = self._classify_alpaca_asset(a)
@@ -225,15 +251,22 @@ class BorrowService:
         return {"status": STATUS_EASY, "label": LABEL_MAP[STATUS_EASY], "source": "heuristic"}
 
     def _query_alpaca(self, sym: str) -> dict | None:
-        if not (self.key_id and self.secret_key):
+        with self._lock:
+            kid = self.key_id
+            sec = self.secret_key
+        if not (kid and sec):
             return None
-        url = f"https://paper-api.alpaca.markets/v2/assets/{sym}"
+        base = alpaca_trading_base(kid)
+        url = f"{base}/v2/assets/{sym}"
         headers = {
-            "APCA-API-KEY-ID": self.key_id,
-            "APCA-API-SECRET-KEY": self.secret_key,
+            "APCA-API-KEY-ID": kid,
+            "APCA-API-SECRET-KEY": sec,
         }
         try:
             r = requests.get(url, headers=headers, timeout=5)
+            if r.status_code in (401, 403):
+                alt_base = ALPACA_LIVE_API if base == ALPACA_PAPER_API else ALPACA_PAPER_API
+                r = requests.get(f"{alt_base}/v2/assets/{sym}", headers=headers, timeout=5)
             if r.status_code == 200:
                 d = r.json()
                 st, details = self._classify_alpaca_asset(d)
@@ -251,14 +284,21 @@ class BorrowService:
         while True:
             sym, float_shares, cb = self.q.get()
             try:
+                with self._lock:
+                    mode = self.mode
+                    has_keys = bool(self.key_id and self.secret_key)
                 result = None
-                if self.key_id and self.secret_key and self.mode in ("auto", "alpaca"):
+                if has_keys and mode in ("auto", "alpaca"):
                     result = self._query_alpaca(sym)
                 if not result:
-                    result = self._estimate(sym, float_shares)
+                    if mode == "alpaca":
+                        result = {"status": STATUS_NA, "label": LABEL_MAP[STATUS_NA], "source": "alpaca"}
+                    else:
+                        result = self._estimate(sym, float_shares)
 
                 with self._lock:
-                    self._cache[sym] = result
+                    if self.mode == mode:
+                        self._cache[sym] = result
 
                 if cb:
                     cb(sym, result)

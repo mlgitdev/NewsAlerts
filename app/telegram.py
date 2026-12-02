@@ -12,6 +12,7 @@ from pathlib import Path
 import queue
 import threading
 import time
+import urllib.parse
 
 import requests
 
@@ -89,8 +90,9 @@ class TelegramService:
             return bool(self.bot_token and self.chat_id)
 
     def send_raw(self, text: str) -> None:
-        if not self.enabled or self.paused:
-            return
+        with self._lock:
+            if not self.enabled or self.paused:
+                return
         self._queue.put(text)
 
     def send_test_message(self, bot_token: str = "", chat_id: str = "") -> tuple[bool, str]:
@@ -118,8 +120,9 @@ class TelegramService:
             return False, f"Request failed: {e}"
 
     def send_new_symbol_alert(self, screen_name: str, session: str, row: dict, latest_news: str = "") -> None:
-        if not self.enabled or self.paused:
-            return
+        with self._lock:
+            if not self.enabled or self.paused:
+                return
 
         sym = html.escape(str(row.get("symbol") or row.get("ticker", "")))
         desc = html.escape(str(row.get("desc") or ""))
@@ -148,10 +151,10 @@ class TelegramService:
 
         borrow = row.get("borrow") or {}
         bst = borrow.get("status", "na")
-        borrow_str = BORROW_EMOJI.get(bst, f"🟠 {borrow.get('label', 'N/A')}")
+        borrow_str = BORROW_EMOJI.get(bst, f"🟠 {html.escape(str(borrow.get('label', 'N/A')))}")
 
         sess_label = {"pre": "Pre-Market", "regular": "Regular Hours", "post": "Post-Market"}.get(session, session.upper())
-        ticker = row.get("ticker", sym)
+        ticker = str(row.get("ticker") or row.get("symbol") or "")
 
         lines = [
             f"🚨 <b>New Symbol Alert: {sym}</b> ({sess_label})",
@@ -169,17 +172,19 @@ class TelegramService:
         if latest_news:
             lines.append(f"\n📰 <b>News:</b> {html.escape(latest_news)}")
 
-        chart_url = f"https://www.tradingview.com/chart/?symbol={ticker}"
+        safe_tkr = urllib.parse.quote(ticker, safe=":")
+        chart_url = html.escape(f"https://www.tradingview.com/chart/?symbol={safe_tkr}", quote=True)
         lines.append(f"\n🔗 <a href=\"{chart_url}\">Open TradingView Chart</a>")
 
         self.send_raw("\n".join(lines))
 
     def send_tape_alert(self, event: dict, session: str = "") -> None:
-        if not self.enabled or self.paused:
-            return
+        with self._lock:
+            if not self.enabled or self.paused:
+                return
 
         sym = html.escape(str(event.get("symbol") or event.get("ticker", "")))
-        ticker = event.get("ticker", sym)
+        ticker = str(event.get("ticker") or event.get("symbol") or "")
         strat = html.escape(str(event.get("strategy") or "Momentum Alert"))
         fam = str(event.get("family") or "low")
         price = event.get("price")
@@ -190,7 +195,7 @@ class TelegramService:
         relvol5 = event.get("relvol5")
         borrow = event.get("borrow") or {}
         bst = borrow.get("status", "na")
-        borrow_str = BORROW_EMOJI.get(bst, f"🟠 {borrow.get('label', 'N/A')}")
+        borrow_str = BORROW_EMOJI.get(bst, f"🟠 {html.escape(str(borrow.get('label', 'N/A')))}")
         pos52 = event.get("pos52")
 
         price_str = f"${price:.2f}" if price is not None else "—"
@@ -225,7 +230,8 @@ class TelegramService:
         if pos52 is not None:
             lines.append(f"📈 <b>52w Range:</b> {pos52:.1f}%")
 
-        chart_url = f"https://www.tradingview.com/chart/?symbol={ticker}"
+        safe_tkr = urllib.parse.quote(ticker, safe=":")
+        chart_url = html.escape(f"https://www.tradingview.com/chart/?symbol={safe_tkr}", quote=True)
         lines.append(f"\n🔗 <a href=\"{chart_url}\">Open TradingView Chart</a>")
 
         self.send_raw("\n".join(lines))
@@ -234,15 +240,34 @@ class TelegramService:
         while True:
             text = self._queue.get()
             with self._lock:
+                active = self.enabled and not self.paused
                 token = self.bot_token
                 cid = self.chat_id
-            if token and cid:
-                try:
-                    requests.post(
-                        f"https://api.telegram.org/bot{token}/sendMessage",
-                        json={"chat_id": cid, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True},
-                        timeout=8,
-                    )
-                except Exception as e:
-                    log.warning("Telegram send failed: %s", e)
+            if not active or not (token and cid):
+                continue
+            try:
+                r = requests.post(
+                    f"https://api.telegram.org/bot{token}/sendMessage",
+                    json={"chat_id": cid, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True},
+                    timeout=8,
+                )
+                if r.status_code == 429:
+                    retry_after = 5.0
+                    try:
+                        retry_after = min(30.0, float(r.json().get("parameters", {}).get("retry_after", 5)))
+                    except Exception:
+                        pass
+                    log.warning("Telegram rate limited (HTTP 429); backing off %.1fs", retry_after)
+                    time.sleep(retry_after)
+                elif r.status_code != 200:
+                    log.warning("Telegram send returned HTTP %s: %s", r.status_code, r.text[:200])
+                else:
+                    try:
+                        data = r.json()
+                        if not data.get("ok", True):
+                            log.warning("Telegram API error: %s", data.get("description", r.text[:200]))
+                    except Exception:
+                        pass
+            except Exception as e:
+                log.warning("Telegram send failed: %s", e)
             time.sleep(0.3)

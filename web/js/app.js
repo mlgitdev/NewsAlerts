@@ -42,7 +42,7 @@
     }
     const tvBadge = U.$("#tv-status-badge");
     if (tvBadge) {
-      tvBadge.onclick = () => Settings.open("tv");
+      tvBadge.onclick = () => Settings.open("general");
     }
     setTapePopped(state.tape_popped);
 
@@ -185,10 +185,11 @@
 
     clearTimeout(_volDebounceTimer);
     if (save) {
+      App._lastSave = Date.now();
       App.api().set_volume(vol).catch(() => {});
-      App.saveConfig(true);
     } else {
       _volDebounceTimer = setTimeout(() => {
+        App._lastSave = Date.now();
         App.api().set_volume(vol).catch(() => {});
       }, 40);
     }
@@ -279,6 +280,7 @@
 
   App.updateMuteBtn = updateMuteBtn;
   App.updateTelegramBtn = updateTelegramBtn;
+  App.renderVolume = renderVolume;
 
   function onConfig(c) {
     App.config = c;
@@ -504,11 +506,41 @@
     });
   }
 
+  function parseHotkeySpec(spec) {
+    const raw = String(spec || "").trim();
+    if (!raw) return null;
+    const parts = raw.split("+").map((p) => p.trim()).filter(Boolean);
+    if (!parts.length) return null;
+    let ctrl = false, alt = false, shift = false, meta = false;
+    let key = "";
+    for (const part of parts) {
+      const lo = part.toLowerCase();
+      if (lo === "ctrl" || lo === "control") ctrl = true;
+      else if (lo === "alt" || lo === "option") alt = true;
+      else if (lo === "shift") shift = true;
+      else if (lo === "meta" || lo === "cmd" || lo === "command") meta = true;
+      else key = part === " " ? "Space" : part;
+    }
+    if (!key) return null;
+    return { ctrl, alt, shift, meta, key: key.toLowerCase() };
+  }
+
+  function matchesHotkeyEvent(e, spec) {
+    const parsed = parseHotkeySpec(spec);
+    if (!parsed) return false;
+    const normKey = (e.key === " " ? "Space" : e.key).toLowerCase();
+    if (normKey !== parsed.key) return false;
+    if (!!e.ctrlKey !== parsed.ctrl) return false;
+    if (!!e.altKey !== parsed.alt) return false;
+    if (!!e.metaKey !== parsed.meta) return false;
+    if (!!e.shiftKey !== parsed.shift) return false;
+    return true;
+  }
+
+  App.matchesHotkeyEvent = matchesHotkeyEvent;
+
   function initHotkeys() {
     document.addEventListener("keydown", (e) => {
-      // Do not intercept if modifier keys like Ctrl / Alt / Meta are held
-      if (e.ctrlKey || e.altKey || e.metaKey) return;
-
       const tag = document.activeElement ? document.activeElement.tagName : "";
       const isEditable = /INPUT|SELECT|TEXTAREA/.test(tag) || (document.activeElement && document.activeElement.isContentEditable);
 
@@ -516,13 +548,11 @@
       const matchKey = (action, defaultKey) => {
         const configured = (hk[action] !== undefined && hk[action] !== "") ? hk[action] : defaultKey;
         if (!configured) return false;
-        const normKey = e.key === " " ? "Space" : e.key;
-        const normCfg = configured === " " ? "Space" : configured;
-        return normKey.toLowerCase() === normCfg.toLowerCase();
+        return matchesHotkeyEvent(e, configured);
       };
 
-      // ESCAPE key / configured close_modal: always allow Esc to close modal/drawer/story or unfocus active input
-      if (matchKey("close_modal", "Escape") || e.key === "Escape") {
+      // ESCAPE key / configured close_modal: always allow close_modal to close modal/drawer/story or unfocus active input
+      if (matchKey("close_modal", "Escape")) {
         if (isEditable) {
           document.activeElement.blur();
           e.preventDefault();
@@ -577,7 +607,7 @@
       }
 
       // Telegram Alerts Toggle
-      if (matchKey("toggle_telegram", "")) {
+      if (matchKey("toggle_telegram", "Ctrl+Shift+T")) {
         e.preventDefault();
         toggleTelegram();
         const isEnabled = App.config?.alerts?.telegram_enabled !== false;
@@ -600,7 +630,7 @@
       }
 
       // Space / configured pause_tape: Pause / Resume tape stream
-      if (matchKey("pause_tape", "Space") || e.key === " ") {
+      if (matchKey("pause_tape", "Space")) {
         e.preventDefault();
         Tape.setPaused(!Tape.paused);
         U.toast(
@@ -636,7 +666,7 @@
       }
 
       // Focus / expand first catalyst story
-      if (matchKey("focus_story", "Enter") || e.key === "Enter") {
+      if (matchKey("focus_story", "Enter")) {
         if (window.News && News.openFirstStory && News.openFirstStory()) {
           e.preventDefault();
         }
@@ -690,7 +720,7 @@
             badge.textContent = "Local";
             badge.className = "watchlist-status-badge local";
             badge.title = "TradingView session not active — using local watchlist (Click for Settings)";
-            badge.onclick = () => Settings.open("tv");
+            badge.onclick = () => Settings.open("general");
           }
         }
       } catch (e) {

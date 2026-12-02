@@ -18,17 +18,22 @@ STAGING_DIR="dmg-staging"
 APP_DIR="${STAGING_DIR}/NewsAlerts.app"
 
 rm -rf "$STAGING_DIR" NewsAlerts-macOS-arm64.dmg
-mkdir -p "${APP_DIR}/Contents/MacOS"
-mkdir -p "${APP_DIR}/Contents/Resources"
+# Prefer standalone PyInstaller bundle when available; otherwise stage runtime resources
+if [ -d "dist/NewsAlerts.app" ]; then
+    echo "[+] Packaging standalone PyInstaller bundle dist/NewsAlerts.app..."
+    cp -R "dist/NewsAlerts.app" "${APP_DIR}"
+else
+    mkdir -p "${APP_DIR}/Contents/MacOS"
+    mkdir -p "${APP_DIR}/Contents/Resources"
 
-# Copy assets and runtime dependencies
-if [ -f "assets/icon.icns" ]; then
-    cp assets/icon.icns "${APP_DIR}/Contents/Resources/icon.icns"
-fi
-cp -r app web assets requirements.txt run_app.py "${APP_DIR}/Contents/Resources/"
+    # Copy assets, VERSION SSOT, and runtime dependencies
+    if [ -f "assets/icon.icns" ]; then
+        cp assets/icon.icns "${APP_DIR}/Contents/Resources/icon.icns"
+    fi
+    cp -r app web assets requirements.txt run_app.py VERSION "${APP_DIR}/Contents/Resources/"
 
-# Generate Info.plist
-cat << EOF > "${APP_DIR}/Contents/Info.plist"
+    # Generate Info.plist
+    cat << EOF > "${APP_DIR}/Contents/Info.plist"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -55,14 +60,18 @@ cat << EOF > "${APP_DIR}/Contents/Info.plist"
 </plist>
 EOF
 
-# Generate executable binary launcher script
-cat << 'EOF' > "${APP_DIR}/Contents/MacOS/NewsAlerts"
+    # Generate executable binary launcher script (prefer bundled venv if present)
+    cat << 'EOF' > "${APP_DIR}/Contents/MacOS/NewsAlerts"
 #!/usr/bin/env bash
 DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"
 cd "$DIR"
+if [ -x "$DIR/.venv/bin/python" ]; then
+    exec "$DIR/.venv/bin/python" "$DIR/run_app.py" "$@"
+fi
 exec python3 "$DIR/run_app.py" "$@"
 EOF
-chmod +x "${APP_DIR}/Contents/MacOS/NewsAlerts"
+    chmod +x "${APP_DIR}/Contents/MacOS/NewsAlerts"
+fi
 
 # Symlink /Applications for drag-and-drop installer
 ln -s /Applications "${STAGING_DIR}/Applications"
