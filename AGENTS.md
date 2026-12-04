@@ -127,11 +127,11 @@ The architectural and technical Single Source of Truth for NewsAlerts is [`docs/
 1. **Verify Requirements First**:
    - Before writing code, changing UI layout, or creating new endpoints/services, the Agent **MUST verify requirements and established contracts in [`docs/SPEC.md`](docs/SPEC.md)** first.
    - Do not make assumptions on how a feature should behave or how data should be formatted when the specification defines it.
-2. **Synchronize Specification with Features**:
-   - Whenever an added feature, API route, data structure, layout mode, or configuration parameter is implemented, the Agent **MUST update [`docs/SPEC.md`](docs/SPEC.md)** to reflect the delivered capability.
-   - A feature implementation is strictly considered **incomplete** if `docs/SPEC.md` does not document its architecture, behavior, and data contracts.
+2. **Synchronize Specification with Features & Relevant Fixes ([`spec-sync`](.agents/skills/spec-sync/SKILL.md))**:
+   - Whenever an added feature, API route, data structure, layout mode, configuration parameter, **or relevant bug fix** (changing observable behavior, defaults, security, feed filtering, or cross-platform contracts) is implemented, the Agent **MUST run the [`spec-sync`](.agents/skills/spec-sync/SKILL.md) skill** and update [`docs/SPEC.md`](docs/SPEC.md) to reflect the delivered code and remove any stale statements.
+   - An implementation is strictly considered **incomplete** if `docs/SPEC.md` does not accurately document its architecture, behavior, and data contracts.
 3. **Architecture Section Parity**:
-   - Any new backend module (e.g. `app/bamsec.py`) or frontend asset must be added to Section 11 (*Architecture*) of `docs/SPEC.md`.
+   - Any new or removed backend module (e.g. `app/power.py`, `app/server.py`), frontend asset, or automation script must be reflected in Section 11 (*Architecture*) of `docs/SPEC.md`.
 
 ---
 
@@ -233,8 +233,8 @@ Agents MUST execute the following verification steps prior to opening a PR:
    Verify standalone binary integrity, PE magic headers, and absence of secret files.
 5. **Wiki & Footer Version Audit**:
    Verify that any new features or behaviors are documented in `docs/wiki/` and that `docs/wiki/_Footer.md` version matches root `VERSION`.
-6. **Specification Parity Audit**:
-   Verify that [`docs/SPEC.md`](docs/SPEC.md) accurately documents any new features, API endpoints, configuration keys, or UI panels introduced in the branch.
+6. **Specification Parity Audit ([`spec-sync`](.agents/skills/spec-sync/SKILL.md))**:
+   Run `.agents/skills/spec-sync/SKILL.md` to verify that [`docs/SPEC.md`](docs/SPEC.md) accurately documents any new features, relevant bug fixes, API endpoints, configuration defaults, UI panels, or architecture modules introduced in the branch (with zero stale claims left behind).
 
 ---
 
@@ -277,6 +277,7 @@ Adapted selectively from [DocSpring/docspring-agent-playbook](https://github.com
 5. **Repository Workflow Skills (`.agents/skills/`)**:
    - [`issue`](.agents/skills/issue/SKILL.md): Mandatory Issue-First lifecycle, worktree correlation, PR linking, and release cataloging.
    - [`story-kickoff`](.agents/skills/story-kickoff/SKILL.md): Pre-code investigation against real code & `docs/SPEC.md`, blast-radius mapping, test-first planning, and ★ user decision marking.
+   - [`spec-sync`](.agents/skills/spec-sync/SKILL.md): Specification parity audit keeping `docs/SPEC.md` synchronized with every feature, architectural update, and relevant bug fix.
    - [`ui-qa-pass`](.agents/skills/ui-qa-pass/SKILL.md): Isolated `NEWSALERTS_DIR` local HTTP server + integrated browser QA matrix across wide/narrow viewports and reload persistence.
    - [`fix-ci`](.agents/skills/fix-ci/SKILL.md): Full-pipeline CI waiter (`wait_for_ci.py`), batched multi-OS failure fixes, review thread handling, and post-merge `main` release verification.
 

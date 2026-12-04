@@ -1,17 +1,15 @@
-# NewsAlerts — Momentum Screener, Tape & News (Windows desktop)
+# NewsAlerts — Momentum Screener, Tape & News (Windows · macOS · Linux)
 
 <p align="center">
   <img src="../assets/hero.jpg" alt="NewsAlerts Hero Banner" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 10px 30px rgba(0,0,0,0.5);" />
 </p>
 
 ## 1. Goal
-A lightweight Windows desktop app that replicates the TradingView stock screener workflow
-(small-float momentum), and adds what TradingView lacks:
+A lightweight cross-platform desktop trading terminal (`Windows x64`, `macOS arm64`, `Linux x64`) that replicates the TradingView stock screener workflow (small-float momentum), and adds what TradingView lacks:
 
-1. **A bell** when a new symbol enters the screener table.
-2. **Zero-lag news wire** (Benzinga-first) showing *immediate* breaking headlines (eliminating the typical 5–15 minute delay seen on standard charting platforms).
-3. **A running tape** (Warrior-Trading style "Small Cap – High of Day Momentum") driven by
-   predefined, toggleable strategies.
+1. **A bell & push alerts** when a new symbol enters a screener tab (with multi-tab presets and independent in-app audio & Telegram toggles).
+2. **Zero-lag news wire & SEC EDGAR filings** (Benzinga-first wire + BamSEC filings) showing *immediate* breaking headlines and dilution alerts (eliminating the typical 5–15 minute delay seen on standard charting platforms).
+3. **A running tape** (Warrior-Trading style "Small Cap – High of Day Momentum") driven by predefined and custom toggleable strategies with 4-day disk persistence.
 
 ### 1.1 Institutional Capability & Interface Showcase
 
@@ -29,6 +27,7 @@ A lightweight Windows desktop app that replicates the TradingView stock screener
         <p><b>Sub-second low-float scanner built for intraday velocity</b></p>
         <ul>
           <li><b>Live Inbound Badges</b>: Instant visual <code>NEW</code> badge the exact second a ticker enters criteria.</li>
+          <li><b>Multi-Tab Presets</b>: Inline <code>+</code> add, <code>⧉</code> duplicate, and right-side <code>×</code> close buttons on every tab without right-clicking.</li>
           <li><b>Dynamic Momentum Filtering</b>: Real-time scan criteria on Float, Price, % Change, and Relative Volume.</li>
           <li><b>Live Shortability Indicators</b>: Broker-grade <code>NO BORROW</code>, <code>HTB</code>, and <code>ETB</code> badges on every row.</li>
         </ul>
@@ -231,34 +230,39 @@ A lightweight Windows desktop app that replicates the TradingView stock screener
 ## 2. Tech stack
 | Layer | Choice | Why |
 |---|---|---|
-| Backend | Python 3.11 (native Windows, no container) | Already installed, simple |
-| Window | `pywebview` (WebView2 / Edge) | Native window, ~no footprint, no Node/Electron |
-| Frontend | Vanilla HTML/CSS/JS | No build step |
-| HTTP | `requests` | Scanner + news calls |
-| Sounds | `winsound` + `C:\Windows\Media\*.wav` | Native Windows sounds, zero deps |
-| Time | `zoneinfo` + `tzdata` | Session detection in America/New_York |
-| Config | JSON in `<APP_DIR>/config.json` | Cross-platform persistence (Windows `%APPDATA%`, macOS `Application Support`, Linux `$XDG_CONFIG_HOME` or `$HOME/.newsalerts`) |
+| Backend | Python 3.11 (Windows x64, macOS arm64, Linux x64) | Native execution, zero Node/Electron runtime |
+| Window | `pywebview` (Edge WebView2 / Safari WebKit / WebKit2GTK) | Native OS webview, minimal footprint |
+| Local Server | `bottle` + `ThreadingWSGIServer` (`app/server.py`) | Thread-safe localhost HTTP API & static UI with CSRF Origin/Referer guard |
+| Frontend | Vanilla HTML5 / CSS3 / ES6+ JS | Zero build step, instant reload, strict dark terminal theme |
+| HTTP | `requests` (thread-local sessions in `TVClient`) | Concurrent scanner, news, Alpaca, Telegram, and BamSEC calls |
+| Sounds | Windows `winsound` + WinMM `waveOutSetVolume` · macOS `afplay` · Linux `paplay`/`aplay`/`canberra-gtk-play` | Native cross-platform async throttled audio, zero heavy deps |
+| Power | `app/power.py` (`SetThreadExecutionState` + `SendInput` / `caffeinate` / `systemd-inhibit`) | Cross-platform keep-awake (prevent sleep, screen lock, monitors off) |
+| Time | `zoneinfo` + `tzdata` | Session detection in `America/New_York` |
+| Versioning | Root `VERSION` SSOT (`app/version.py`) | Dynamic SemVer 2.0.0 propagation to UI badges, PyInstaller, DMG & Inno Setup |
+| Config | Atomic JSON in `<APP_DIR>/config.json` (+ optional `keys.toml`) | Cross-platform persistence (`NEWSALERTS_DIR`, `$HOME/.newsalerts`, `%APPDATA%\NewsAlerts`, `~/Library/Application Support/NewsAlerts`, `~/.config/NewsAlerts`) |
 
-Run: `run.bat` → creates venv on first run → `python -m app.main`.
+Run: `make env && make run` (or Windows `.\build.ps1 -Task run` / `python -m app.main`).
 
 ## 3. Data sources
-### 3.1 Screener — TradingView scanner (US Market Only)
+### 3.1 Screener — TradingView scanner (US-Listed Equities)
 - `POST https://scanner.tradingview.com/america/scan` (the endpoint the TV web screener uses).
-- **US Only**: Hard-filtered to US common equities:
-  `country = "United States"`, `type = "stock"`, `exchange in ["AMEX", "NASDAQ", "NYSE"]`, `is_primary = true`.
-  Excludes ADRs, foreign shares, OTC, and funds.
+- **US-Listed Common Equities**: Filtered to primary US-listed stocks across `AMEX`, `NASDAQ`, and `NYSE`:
+  `type = "stock"`, `exchange in ["AMEX", "NASDAQ", "NYSE"]`, `is_primary = true` (omits any `country` headquarters restriction so US-listed foreign-incorporated equities like `SAIQ` are included; excludes OTC and funds).
+- **Thread-Safe Sessions**: `TVClient` uses version-synchronized thread-local `requests.Session` instances (`threading.local()`) so concurrent Screener, Tape, News, and Watchlist workers never race on `CookieJar` mutations.
 - Auth: user pastes `sessionid` (+ optional `sessionid_sign`) cookie from tradingview.com in
-  Settings → real-time data for subscribers. Without it data is 15-min delayed.
-- **TradingView Connection Status Badge**: Positioned in the main window top-right corner directly to the left of the session & market status pill:
+  **Settings → General & TV Login** → real-time data for subscribers. Without it data is 15-min delayed.
+- **TradingView Connection Status Badge**: Positioned in the topbar to the left of the session & market status pill:
   - `[▲ TradingView — Connected]` (🟢 **Green**): Session cookies are active and verified against TradingView; displays verified username and subscription tier on hover.
-  - `[▲ TradingView — Disconnected]` (🔴 **Red**): Session cookies are missing, invalid, or expired. Clicking opens Settings directly to the TradingView credentials tab.
-- The app reads the `update_mode` field and shows a **REALTIME / DELAYED** badge in the status bar.
+  - `[▲ TradingView — Disconnected]` (🔴 **Red**): Session cookies are missing, invalid, or expired. Clicking opens **Settings → General & TV Login**.
+- The app reads the `update_mode` field and shows a **RT / 15m** badge in the status bar.
 - Default poll interval: **3 s** (configurable 1–30 s). Backoff on HTTP 429/5xx.
 
-### 3.2 News — TradingView news feed (includes Benzinga)
+### 3.2 News — Combined Wire Feed (Alpaca + TradingView / Benzinga)
+- `CombinedNews` merges `AlpacaNews` (when Alpaca keys are active) with `TradingViewNews` (Benzinga, Dow Jones, Reuters, GlobeNewswire, PR Newswire).
 - Headlines: `GET https://news-headlines.tradingview.com/v2/headlines?symbol=EXCH:TICKER&lang=en`
 - Story body: `GET https://news-headlines.tradingview.com/v2/story?id=<id>&lang=en`
-  (AST → rendered HTML in-app; "Open in browser" button for the original link).
+  (AST → rendered HTML in-app with strict `http://`/`https://` link-scheme validation in `ast_to_html()` and `open_url()`; "Open in browser" button for the original link).
+- Caching & Prefetch: Bounded LRU caches (`OrderedDict`) prevent unbounded memory growth, empty stories are never permanently cached, and `NewsPrefetcher` uses a `PriorityQueue` so newly alerted screener symbols fetch headlines first.
 - Provider filter: **Benzinga only** / All providers (default: All, Benzinga highlighted).
 - Recency filter: default **last 12 h** (options: 1 h, 2 h, 4 h, 8 h, 12 h, 24 h, 3 d, 7 d). Designed for weekend and off-hours review where catalyst news broke 2–7 days prior.
 - Pluggable `NewsProvider` interface so an official Benzinga API key can be added later.
@@ -269,7 +273,7 @@ Displays a color-coded status badge directly next to each symbol in both the Scr
 - **Hard to Borrow (HTB)**: 🟡 **Yellow** (`hard yellow`) — Limited supply / locate fee required
 - **No Borrow Available**: 🟢 **Green** (`no borrow is green`) — No shares available to short / highest squeeze potential
 - **N/A / Unknown**: 🟠 **Orange** (`na data orange`) — Data unavailable or symbol unlisted for locate
-- **Data Source**: Integrated with Alpaca Broker API (auto-selecting `paper-api.alpaca.markets` for `PK...` paper keys and `api.alpaca.markets` for live keys, with fallback) for real-time broker locates (`borrow_status: hard_to_borrow` -> HTB Yellow, `easy_to_borrow` -> ETB Red), with an intelligent float-based heuristic fallback when in `auto`/`heuristic` mode (float < 500K = No Borrow, 500K–50M = HTB, > 50M = ETB). Switching modes or credentials automatically invalidates cached borrow entries.
+- **Data Source**: Integrated with Alpaca Broker API (auto-selecting `paper-api.alpaca.markets` for `PK...` paper keys and `api.alpaca.markets` for live `AK...` keys, with 401/403 endpoint fallback) for real-time broker locates (`borrow_status: hard_to_borrow` -> HTB Yellow, `easy_to_borrow` -> ETB Red), with a float-based heuristic fallback in `auto`/`heuristic` mode (float < 500K = No Borrow, 500K–50M = HTB, > 50M = ETB). Strict `mode="alpaca"` never silently falls back to heuristics; switching modes or credentials invalidates cached borrow entries.
 
 ### 3.4 TradingView Cloud Watchlist Integration & 1-Click Quick-Add
 Seamless cloud watchlist synchronization with user TradingView accounts:
@@ -277,18 +281,18 @@ Seamless cloud watchlist synchronization with user TradingView accounts:
 <p align="center">
   <img src="img/watchlist_sync.png" alt="TradingView Cloud Watchlist Synchronization & Quick-Add" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   <br>
-  <small><em>Live Watchlist Synchronization (v2.8.0): Clicking the <code>+</code> button next to NCPL triggers a 3-second green flickering glow (<code>✓</code>) and instantly appends the symbol to the active TradingView cloud watchlist (shown live in TradingView Desktop on the right).</em></small>
+  <small><em>Live Watchlist Synchronization: Clicking the <code>+</code> button next to a ticker triggers a 3-second green flickering glow (<code>✓</code>) and instantly appends the symbol to the active TradingView cloud watchlist (synchronized live with TradingView Desktop).</em></small>
 </p>
 
 - **Watchlist Selector Bar**:
-  - Located directly above the News pane (`#news-pane`) for rapid watchlist switching during active trading.
+  - Located directly above the News pane (`#watchlist-bar`) for rapid watchlist switching during active trading.
   - Dropdown populated with user TradingView cloud watchlists (`https://www.tradingview.com/api/v1/symbols_list/custom/`), displaying list title and symbol counts.
-  - Sync button (`🔄`) to refresh remote lists on demand without restarting the terminal.
-  - Live status badge indicating cloud connection (`TV Cloud`) or local fallback mode (`Local`).
+  - Sync button (`🔄`) for on-demand refresh plus automatic 5-minute background watchlist auto-refresh (`300s`).
+  - Live status badge indicating cloud connection (`TV Cloud`) or local fallback mode (`Local`, clicking opens **Settings → General & TV Login**).
 - **1-Click Quick-Add (`+`) Buttons**:
-  - Positioned adjacent to stock symbols in:
+  - Shared via `App.handleAddToWatchlist` in `web/js/util.js` so quick-add works identically in:
     1. Screener table (symbol column)
-    2. Momentum Tape rows (symbol column)
+    2. Embedded Momentum Tape rows AND detached pop-out `web/tape.html` window
     3. News pane header (inspected symbol)
   - Automatic exchange qualification: bare tickers (e.g. `SMCI`) are resolved to institutional `EXCHANGE:TICKER` standard (e.g. `NASDAQ:SMCI`) prior to submission.
 - **Visual Feedback & Error Feedback**:
@@ -317,28 +321,30 @@ Non-session fields: `float_shares_outstanding`, `market_cap_basic`, `sector`,
 
 ## 5. Window layout
 ```
-┌──────────────────────────────────────────────────────────────────────────┐
-│ [Screen tabs: 2-10 small floats ▾ | + ]   Session [Auto▾]  🔔  ⚙  ● RT  │
-│ Filter chips: [Float 300K–25M ×] [Price 1–20 ×] [Chg% >10 ×] [Vol >50K ×]│
-│              [Rel vol ≥ … ×] [+ add filter]                               │
-├───────────────────────────────────────────────┬──────────────────────────┤
-│ SCREENER TABLE                                │ [📋 Watchlist: Momentum (24)▾ 🔄] [TV Cloud]
-│ Sym | Name | Price | Chg% | S.Price | S.Chg% |│ NEWS  (SMCI 37.55 [+] ETB ⧉)
-│ Float | S.Vol | Vol | RelVol@t | RelVol |     │ [🔍 Inspect US symbol... ]
-│ MktCap | Sector | 📰 | First seen             │ [Benzinga only · last 12h]
-│ [SMCI +] [NVDA +] [AAPL +]                    │ • 19:11 Super Micro AI...
-├───────────────────────────────────────────────┴──────────────────────────┤
-│ TAPE — Small Cap High of Day Momentum   [🔔 Strategies 11/13] [⏸] [🗑] [⧉]│
-│ Time | Sym | Price | Vol | Float | RelVol | RelVol5m% | Chg% | Gap |...   │
-│ 19:15 [SMCI +] 37.55  2.1M  12.4M   4.5x ...                             │
-└──────────────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ ‹ [Brand vX.Y.Z] [2-10 small floats 34 ⧉ × | +] [Auto|Pre|Reg|Post] [🚫 Banned]       │
+│   [▲ TV Connected] [● RT·PRE] [🔊 ▲ 80%] [🔓] [🔔] [✈️] [📋] [⚙]                     › │
+│ Filter chips: [Float 300K–25M ×] [Price 1–20 ×] [Chg% >10 ×] [Vol >50K ×] [+ Add]      │
+├───────────────────────────────────────────────┬────────────────────────────────────────┤
+│ SCREENER TABLE                                │ [📋 Watchlist: Momentum (24)▾ 🔄] [TV] │
+│ Sym | Name | Price | Chg% | S.Price | S.Chg% |│ NEWS (EVRL 1.73 [+] HTB 35 SEC BamSEC) │
+│ Float | S.Vol | Vol | RelVol@t | RelVol |     │ [🔍 Inspect US symbol... ] [Inspect]   │
+│ MktCap | Sector | 📰 | First seen             │ [Wire News | BamSEC Filings (35)]      │
+│ [CCTG + 🚫 HTB] [QXL + 🚫 HTB]               │ • 7:30 am Breaking catalyst headline... │
+├───────────────────────────────────────────────┴────────────────────────────────────────┤
+│ TAPE — Small Cap High of Day Momentum             [🔔 Strategies 11/13] [⏸] [🗑] [⧉]  │
+│ Time | Sym | Price | Vol | Float | RelVol | RelVol5m% | Chg% | Gap | 52w | Strategy   │
+│ 5:43 am [EVRL + 🚫 HTB] 1.89  42.7M   —      ...   +311.59%  Squeeze Up 5% in 5min     │
+└─────────────────────────────────────────────────────────────────────── [● vX.Y.Z] ────┘
 ```
-- Panes are resizable (drag splitters); sizes persisted.
-- **Responsive Scrollable Topbar (`#topbar`, `#topbar-track`)**: When the window is narrower than the topbar contents (or when multiple screener tabs are open), left (`#topbar-scroll-left`) and right (`#topbar-scroll-right`) chevron arrow buttons automatically appear on both sides of the topbar. Clicking either arrow scrolls smoothly horizontally, mouse-wheel scrolling over the topbar scrolls horizontally, and boundary arrows automatically disable at the scroll ends. Both arrows hide automatically when the window is wide enough to fit all controls.
+- Native window defaults to `1600×950` with `min_size=(640, 520)` (`app/main.py`) so traders can dock NewsAlerts side-by-side with broker or charting windows.
+- Panes are resizable (drag splitters); sizes persisted (`ui.news_width`, `ui.tape_height`).
+- **Responsive Scrollable Topbar (`#topbar`, `#topbar-track`)**: When the window is narrower than the topbar contents (or when multiple screener tabs are open), left (`#topbar-scroll-left`) and right (`#topbar-scroll-right`) chevron arrow buttons automatically appear on both sides of the topbar. Clicking either arrow scrolls smoothly horizontally, mouse-wheel scrolling over the topbar scrolls horizontally, and boundary arrows automatically disable at the scroll ends. Both arrows hide automatically when the window is wide enough to fit all controls (with `ResizeObserver` / `MutationObserver` hysteresis preventing boundary flicker).
+- **Dynamic Semantic Version Badges**: Rendered dynamically from root `VERSION` (`app/version.py` -> `/api/state`) in the topbar brand header (`#brand-version`), bottom-right corner badge (`#corner-version-badge`, clickable to open `Settings → About`), pop-out `web/tape.html`, and `Settings → About`.
 - Watchlist Selector Bar (`#watchlist-bar`) positioned directly above the News pane.
 - News pane features custom US equity symbol inspection (`#news-sym-input`) and quick watchlist chips.
 - Tape header features instant quick-filter popout (`Strategies 11/13`) with color bullets and select/unselect all.
-- Tape can pop out into its own window (second pywebview window).
+- Tape can pop out into its own window (second `pywebview` window serving `web/tape.html` with full watchlist `+` parity).
 - Dark theme matching TradingView look.
 
 ## 6. Screener
@@ -415,31 +421,32 @@ The right-hand pane combines real-time catalyst PR headlines with deep SEC EDGAR
 - **Architecture & Scraper (`app/bamsec.py`)**:
   - `BamSECService` executes high-speed retrieval of company SEC filings directly from BamSEC (`https://www.bamsec.com/search?q={ticker}`).
   - Built using standard library regex HTML extraction (`re`, `html.unescape`) with zero heavy third-party parsing overhead.
-  - Multi-threaded, thread-safe TTL cache (120s) preventing redundant external requests across rapid tab/symbol switching.
+  - Multi-threaded, thread-safe bounded LRU TTL cache (120s) preventing redundant external requests across rapid tab/symbol switching while **never** caching transient HTTP 429/5xx error responses.
 - **Backend API Contract (`GET /api/bamsec?ticker={ticker}&force={0|1}`)**:
+  - Reads opt-out state from `self._app.cfg.get()["news"]["bamsec_enabled"]` (returning `"disabled": true` and halting external requests when disabled).
   - Returns structured JSON payload:
     ```json
     {
-      "ticker": "NCPL",
-      "filings": [
+      "ticker": "EVRL",
+      "company": "Everli Global Holdings",
+      "bamsec_url": "https://www.bamsec.com/companies/...",
+      "categories": {
+        "news": [...],
+        "offerings": [...],
+        "ownership": [...],
+        "financials": [...],
+        "other": [...]
+      },
+      "all_filings": [
         {
           "form": "F-3",
           "title": "Shelf registration",
           "date": "10/20/26",
           "url": "https://www.bamsec.com/filing/...",
-          "group": "offering"
+          "category": "offerings"
         }
       ],
-      "category_counts": {
-        "all": 42,
-        "news": 7,
-        "offering": 5,
-        "ownership": 7,
-        "financial": 4
-      },
-      "url": "https://www.bamsec.com/search?q=NCPL",
-      "count": 42,
-      "updated_at": 1729000000.0
+      "total": 35
     }
     ```
 - **Category Classification & Institutional Form Badges**:
@@ -450,7 +457,7 @@ The right-hand pane combines real-time catalyst PR headlines with deep SEC EDGAR
   - **Proxies & Other (`DEF 14A`, `POS AM`, etc.)**: Shareholder meetings and general SEC filings (Slate badge).
 - **Dual Display Modes (Configurable in Settings &rarr; General)**:
   1. **Collapsible Accordion Drawer (`drawer`)**: Docked at the top of the Wire News view with quick filing summary counts (`News`, `Dilution`, `Insiders`) and expand/collapse toggle. State saved in `news.bamsec_drawer_open`.
-  2. **Dedicated Sub-Tabs View (`tabs`)**: Full-height tabbed navigation switching between `📰 Wire News` and `📑 BamSEC Filings` with real-time text search and filter pills.
+  2. **Dedicated Sub-Tabs View (`tabs`)**: Full-height tabbed navigation switching between `📰 Wire News` and `📑 BamSEC Filings` with real-time text search (scoped re-rendering inside `.bamsec-results-body` so typing never loses input focus) and category filter pills.
 - **Navigation & Focus Rule**:
   - Selecting any ticker from the Screener or Tape automatically resets active sub-tab view back to `📰 Wire News` (or keeps drawer open if in drawer mode), ensuring traders never miss immediate catalyst news.
 - **On-The-Fly Layout Toggle**:
@@ -467,15 +474,14 @@ The right-hand pane combines real-time catalyst PR headlines with deep SEC EDGAR
 
 ## 8. Tape (running momentum events)
 ### 8.1 Universe & engine
-- Separate scanner query (every 2 s): US stocks, price 1–50, session chg% > 3, session vol > 20K,
-  top 300 by chg%. (Editable in Settings.)
+- Separate scanner query (every 2 s): US-listed stocks, default `price 1–500`, `session chg% > 1`, `session vol > 20K`, `limit 400` by chg%. (All editable in Settings → Tape Strategies.)
 - Engine keeps a rolling in-memory history per symbol: `(ts, price, volume, high)` for 30 min.
 - **Event** = a symbol matching ≥1 enabled strategy AND one of:
   - makes a **new high of day** (session-aware high) vs the previous poll, or
-  - triggers a squeeze condition (§8.2), with per-symbol/per-strategy cooldown (default 30 s). **Monotonic Window Progression**: During an active time window (e.g. 5 min / 10 min), subsequent triggers for the same symbol & strategy require strictly higher prices (`price > last_alert_price`). If the price falls or is flat vs the previous trigger, alerts are suppressed; once the time window resets (`now - last_alert_time >= window_min * 60`), a new squeeze cycle can begin.
+  - triggers a squeeze condition (§8.2), with per-symbol/per-strategy cooldown (default 30 s). **Monotonic Window Progression**: During an active time window (e.g. 5 min / 10 min), subsequent triggers for the same symbol & strategy require strictly higher prices (`price > last_alert_price`). Server-side `change|5` velocity checks are isolated to regular trading hours. If the price falls or is flat vs the previous trigger, alerts are suppressed; once the time window resets (`now - last_alert_time >= window_min * 60`), a new squeeze cycle can begin.
 - **Persistent Storage & Off-Hours Review**: Tape alerts are automatically saved to `<APP_DIR>/tape_history.json` via debounced atomic writes and respect user-configured `retention_days` (default 4 days, minimum 1 day) and `max_events` (default 5,000, minimum 100). On startup or session transition, the first poll silently seeds initial universe state before emitting live alerts. When the app restarts, reloads, or opens during off-hours / weekends, all historical alerts are immediately loaded into the tape for retrospective review.
 - **Timestamp Formatting**: Displays `H:MM:SS am/pm` for alerts triggered today, and `MMM DD H:MM am/pm` for older alerts, with full ET date/time and relative age tooltips.
-- Newest events on top; up to 3,000 scrollable rows; ⏸ pause freezes scrolling and shows "New events ↑"; 🗑️ clear button removes history.
+- Newest events on top; bounded by `max_events` (default 5,000); ⏸ pause freezes scrolling and shows "New events ↑"; 🗑️ clear button removes history (`POST /api/clear_tape`).
 
 ### 8.2 Predefined strategies (toggle list like the Warrior screenshot)
 | Strategy | Rule (defaults, all editable in Settings) |
@@ -519,18 +525,22 @@ volume cell darker the larger the volume, float cell green when < 20M.
 Optional tape sound (default off — the tape is noisy).
 
 ### 8.5 Telegram Push Alerts for Tape Momentum
-- **Real-Time Push Notifications**: When momentum tickers print on the Tape (e.g. `NCPL` popping up on HOD / low-float runner), an instant Telegram push alert is dispatched to the user's configured chat.
-- **Rich Message Format**: Includes Symbol, Strategy name, Session, Price, Change %, Volume, Float, Relative Volume (daily + 5m%), Short Borrow Status (`HTB` / `ETB` / `NO BORROW` / `N/A`), 52w range position, and a direct TradingView chart link.
+- **Real-Time Push Notifications**: When momentum tickers print on the Tape (e.g. `EVRL` or `NCPL` popping up on HOD / low-float runner), an instant Telegram push alert is dispatched asynchronously via `TelegramService`.
+- **Rich Message Format**: Includes Symbol, Strategy name, Session, Price, Change %, Volume, Float, Relative Volume (daily + 5m%), Short Borrow Status (`HTB` / `ETB` / `NO BORROW` / `N/A`), 52w range position, and an HTML-escaped / URL-encoded direct TradingView chart link.
+- **Reliability & Queue Safeguards**: Re-checks `enabled`/`paused` under lock inside `_worker()` so queued alerts are dropped immediately when Telegram is paused; logs non-200 / `ok=False` responses and honors HTTP 429 `retry_after` backoff.
 - **Per-Symbol Cooldown**: A per-ticker cooldown (default 60s, configurable in Settings) prevents rapid duplicate push notifications when a runner repeatedly prints new HODs in seconds.
 
 ## 9. Sounds & Dual Alert Controls Architecture
-- **System Sounds**: Lists all `.wav` files in `C:\Windows\Media` (Windows Notify, Ding, chimes, Alarm01–10, etc.).
-- **Separate Sound Pickers**: **New screener symbol**, **New news**, **Tape event**; ▶ test button each.
-- **Async Throttled Playback**: Played async via `winsound.PlaySound(path, SND_FILENAME | SND_ASYNC)`; throttled to 1 per 1.5 s.
+- **Cross-Platform System Sounds (`app/sounds.py`, `app/config.py`)**: Discovers native OS system sounds using `pathlib.Path` without hardcoded Windows separators:
+  - **Windows**: `C:\Windows\Media\*.wav` via `winsound.PlaySound(..., SND_FILENAME | SND_ASYNC)` + WinMM `waveOutSetVolume` per-process volume scaling.
+  - **macOS**: `/System/Library/Sounds/*.aiff` via `afplay -v <scale>`.
+  - **Linux**: `/usr/share/sounds` (`.oga`/`.wav`) via `paplay --volume`, `aplay`, or `canberra-gtk-play`.
+  - Windowed frozen fallback guards `sys.stdout` when `None`.
+- **Separate Sound Pickers**: **New screener symbol**, **New news**, **Tape event**; ▶ test button each (`POST /api/play_sound`).
+- **Async Throttled Playback**: Non-blocking async threads throttled to 1 per 1.5 s.
 - **Alert Sound Volume Control**:
   - Interactive topbar widget featuring a speaker icon (high / low / mute), an interactive **visual rising triangle bar** filled from left to right with vibrant green (`#00e676`) representing current volume, and a percentage label (0% - 100%).
-  - Clicking or dragging across the triangle instantly adjusts the volume.
-  - Per-process waveform audio volume synchronized seamlessly via Windows WinMM `waveOutSetVolume` without external dependencies.
+  - Clicking or dragging across the triangle updates volume via `POST /api/set_volume` (single atomic persist without redundant `/api/config` calls).
   - Clicking the speaker icon quickly toggles mute / restores prior volume level.
 - **Dual Independent Alert Toggles**:
   - **In-App Audio Alerts Bell (`#btn-mute`)**:
@@ -546,10 +556,15 @@ Optional tape sound (default off — the tape is noisy).
     - Directly synchronized with Settings &rarr; Alerts &rarr; *Enable Telegram Alerts*.
     - Designed specifically for active desk workflows: traders sitting in front of the terminal can silence mobile Telegram notifications with 1 click while preserving local audio alert chimes.
 
-## 10. Settings & Integrations
-TradingView `sessionid`/`sessionid_sign` & real-time connection status · poll intervals · re-entry window · alert volume (0%–100%) · unified pause alerts toggle · news recency & provider · sounds · tape universe & strategy thresholds · interactive Strategy Builder (`+ Add Strategy`, triggers, family, deletion) · Backup / Import & Export tab (Full config backup `.json`, Strategies `.json` export/import, factory reset) · Alpaca keys for short borrow locates · Telegram Bot Token, Chat ID, and independent toggles for Screener alerts and Tape momentum alerts (with per-symbol cooldown) · customizable keyboard shortcuts & hotkeys with interactive re-binding and institutional defaults · always-on-top · font size.
+## 10. Settings, Integrations & Local HTTP API
+Settings modal (`#settings`, 9 tabs): **General & TV Login** · **Short Borrow** · **Sound Alerts** · **News** · **Tape Strategies** · **🚫 Banned Stocks** · **Hotkeys** · **Backup & Sync** · **About**.
+- **Live In-Flight Credential Testing**: Both Alpaca (`POST /api/test_alpaca`) and Telegram (`POST /api/test_telegram`) support live testing directly with unsaved form values before saving Settings.
+- **Reactive Topbar Sync**: Saving Settings, importing a Backup `.json`, or restoring Factory Defaults synchronously updates topbar Mute, Telegram, Volume, Prevent Lock, and Banned badge controls without restarting.
 - **Storage Transparency & Direct Directory Access**: Settings → About and Settings → Backup & Sync display the active resolved OS directory (`APP_DIR`) on disk alongside a one-click `📂 Open App Data Folder` button (`POST /api/open_app_dir`, spawning Windows Explorer, macOS Finder, or Linux file manager) and `↺ Restore Factory Defaults` (`POST /api/reset_config`). Full Backup `.json` exports sanitize credentials by default unless explicitly opted in.
-- **Local HTTP API Security & Concurrency**: Mutating `POST /api/*` routes enforce localhost `Origin`/`Referer` verification (blocking cross-site CSRF with HTTP 403). `TVClient` uses thread-local `requests.Session` instances synced atomically to cookie updates, news/BamSEC caches use bounded LRU eviction, and `NewsPrefetcher` prioritizes newly alerted tickers via `PriorityQueue`.
+- **Local HTTP API Security & Concurrency**: Mutating `POST /api/*` routes enforce localhost `Origin`/`Referer` verification (`guard_local_csrf` in `app/server.py`, blocking cross-site CSRF with HTTP 403). All responses disable caching (`Cache-Control: no-cache, no-store, must-revalidate`).
+- **Local HTTP API Routes (`app/server.py` ↔ `web/js/util.js`)**:
+  - **GET**: `/api/state`, `/api/events?after=<id>`, `/api/version`, `/api/tv_watchlists`, `/api/news`, `/api/story`, `/api/quote`, `/api/bamsec`.
+  - **POST (CSRF-guarded)**: `/api/config`, `/api/reset_config`, `/api/open_app_dir`, `/api/set_power`, `/api/set_volume`, `/api/set_focused`, `/api/set_on_top`, `/api/play_sound`, `/api/play_alert`, `/api/open_url`, `/api/open_chart`, `/api/pop_tape`, `/api/refresh`, `/api/clear_tape`, `/api/select_symbol`, `/api/tv_watchlist/select`, `/api/tv_watchlist/add`, `/api/ban_symbol`, `/api/unban_symbol`, `/api/toggle_filter_banned`, `/api/test_telegram`, `/api/test_alpaca`.
 - **Keyboard Shortcuts & Modifier Combos**: Hotkeys support both single keys (`m`, `t`, `Space`, `s`, `r`, `Escape`, `Enter`, `1`–`5`) and modifier combinations (default `toggle_telegram: "Ctrl+Shift+T"`), honoring user remappings cleanly.
 - **Credential Storage Architecture**: Credentials entered in the GUI are stored in `<APP_DIR>/config.json` with password masking and atomic writes. Alternatively, a standalone `<APP_DIR>/keys.toml` file can be used for separated secret management (which takes priority when present).
 - **Broker Closing-Only & Banned Stock Filter**:
@@ -570,28 +585,37 @@ TradingView `sessionid`/`sessionid_sign` & real-time connection status · poll i
 
 ## 11. Architecture
 ```
+VERSION            – Single Source of Truth (SemVer 2.0.0)
+run_app.py         – PyInstaller entry wrapper launching app.main
 app/
-  main.py        – starts pywebview windows, wires API + workers
-  api.py         – JS↔Python bridge (pywebview js_api)
-  bamsec.py      – BamSEC SEC EDGAR filings scraper, category parser, and TTL cache
-  config.py      – load/save %APPDATA%\NewsAlerts\config.json, defaults
-  sessions.py    – ET clock, session detection, field mapping
-  tv_client.py   – scanner + news HTTP client (cookie, retries, backoff)
-  screener.py    – screen poller, query builder, diff / new-symbol detection
-  tape.py        – tape universe poller, rolling history, strategy engine, telegram push
-  news.py        – NewsProvider interface, TradingView provider, Alpaca provider, cache, AST→HTML
-  power.py       – cross-platform keep-awake manager (prevent sleep, screen lock, monitors off)
-  borrow.py      – short borrow locate service (Alpaca + TV + heuristics fallback)
-  telegram.py    – Telegram Bot API integration for Screener & Tape push notifications
-  sounds.py      – list Windows sounds, throttled async playback
+  main.py          – starts pywebview windows (min_size 640×520), wires API, PowerManager & workers
+  server.py        – local Bottle WSGI server (ThreadingWSGIServer), static assets & CSRF-guarded /api/* routes
+  api.py           – thread-safe Bus event journal & Api service facade backing /api/*
+  config.py        – cross-platform APP_DIR resolution, atomic config.json load/save, DEFAULT_CONFIG & keys.toml lookup
+  version.py       – reads root VERSION dynamically (source + PyInstaller _MEIPASS), SemVer parser
+  sessions.py      – ET clock, session detection (Pre/Regular/Post), TradingView field mapping
+  tv_client.py     – thread-local requests.Session scanner, auth status, news & cloud watchlist client
+  screener.py      – multi-tab screen poller, query builder, diff/new-symbol detection, stale-tab pruning, PriorityQueue NewsPrefetcher
+  tape.py          – tape universe poller, silent startup seeding, rolling history, strategy engine, debounced disk persistence, telegram push
+  news.py          – NewsProvider interface, TradingViewNews, AlpacaNews, CombinedNews, bounded LRU cache, safe AST→HTML
+  bamsec.py        – BamSEC SEC EDGAR filings scraper, category parser, and bounded LRU TTL cache
+  borrow.py        – short borrow locate service (Alpaca paper/live auto-routing + heuristic fallback)
+  telegram.py      – async Telegram Bot API worker with queue lock checks, HTML escaping & 429 retry_after backoff
+  sounds.py        – cross-platform sound discovery, volume scaling, throttled async playback
+  power.py         – cross-platform keep-awake manager (prevent lock, sleep, monitors off) on a dedicated thread
 web/
   index.html, tape.html
   css/app.css
-  js/app.js, screener.js, news.js, tape.js, settings.js, util.js
+  js/util.js, app.js, screener.js, news.js, tape.js, settings.js
+scripts/
+  verify-packages.py     – deterministic Package Verification Gate (PE/ELF/Mach-O headers, size, secret scan)
+  sync_wiki.py           – GitHub Wiki synchronization & _Footer.md VERSION lockstep
+  make_social_preview.py – deterministic hero pitch brochure generator (social_preview.png, hero.jpg)
+  package_macos_dmg.sh   – macOS .app / DMG packager reading VERSION dynamically
+  worktree.ps1 / .sh     – isolated git worktree automation
 ```
-- Workers are daemon threads; they push updates to the UI with
-  `window.evaluate_js("App.onScreener(<json>)")` etc.
-- UI calls Python through `window.pywebview.api.*` (get/save config, select symbol, test sound…).
+- Background workers (`ScreenerWorker`, `TapeWorker`, `NewsPrefetcher`, `TelegramService`, `PowerManager`) run as daemon threads and publish updates into `Bus` (`app/api.py`), which both the main window and pop-out tape window poll via `GET /api/events?after=<id>` (`350ms` interval) — eliminating COM/WebView cross-thread deadlocks.
+- Frontend modules invoke backend actions over localhost HTTP via the shared `_api` client in `web/js/util.js` (`fetch("/api/...")`), protected by `guard_local_csrf` in `app/server.py`.
 
 ## 12. Dual Distribution Architecture & Release Packaging
 NewsAlerts v2.9.0 introduces a **Dual Distribution Model** supporting both zero-install portable execution and high-performance per-user installation with near-instant startup.
@@ -661,9 +685,9 @@ NewsAlerts v2.9.0 introduces a **Dual Distribution Model** supporting both zero-
 
 
 ## 13. Non-goals (v1)
-Order entry, charts, historical backtests, non-US markets, Docker packaging for end-user execution.
+Order entry, embedded interactive candlestick charts, historical backtests, non-US exchanges (OTC/foreign exchanges outside AMEX/NASDAQ/NYSE), Docker packaging for end-user execution.
 
 ## 14. Future
-Official Benzinga API provider · Windows toast notifications · mini chart on symbol click · per-symbol notes / watchlist.
+Official Benzinga API provider · native OS toast notifications · mini chart on symbol click · per-symbol trade notes.
 
 
