@@ -33,6 +33,13 @@ The **Momentum Screener** is the core scanning engine of NewsAlerts. It continuo
   <small><em>Settings & Data Sources: Banned & Closing-Only Stocks manager with interactive chips, manual symbol add input, active filter toggle, and clear all.</em></small>
 </p>
 
+- **Multi-Tab Screener Management (`+`, `⧉`, `×`)**:
+  Spin up and manage multiple concurrent scan presets right from the topbar without right-clicking:
+  - Click **`+`** to add a fresh screener tab with starter momentum filters.
+  - Click **`⧉`** on any tab to duplicate its filters, sort order, session, and alert toggle right next to it.
+  - Click **`×`** on the right side of any tab to close/delete it immediately (at least one tab always stays open).
+  - Double-click a tab name to rename inline, or right-click for the full tab context menu.
+
 - **Configurable Screening Criteria**:
   Adjust screening filters in real time via the Settings modal (`S` hotkey):
   - **Minimum & Maximum Price**: Target low-priced small caps (e.g., $1.00 to $20.00).
