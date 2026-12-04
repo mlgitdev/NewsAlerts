@@ -328,7 +328,12 @@ Non-session fields: `float_shares_outstanding`, `market_cap_basic`, `sector`,
 ### 6.1 Screens (presets)
 - Multiple named screens (tabs); each has its own filters, sort, session, columns and alert settings.
 - Shipped default: **"2-10 small floats"** = Float 300K–25M, Price 1–20, Chg% > 10, Vol > 50K
-  (session-aware). Rename / duplicate / delete supported.
+  (session-aware).
+- **Direct Inline Tab Management (Zero Right-Click Required)**:
+  - **`+` Add New Tab (`#tab-add`)**: Creates a fresh screener tab with default starter filters, unique auto-incremented name (`Screener 2`, `Screener 3`, …), and scrolls it smoothly into view.
+  - **`⧉` Inline Duplicate (`.tab-dup`)**: Clones any tab (filters, sort, session, alert flag) right next to the source tab with deduplicated naming (`<name> copy`, `<name> copy 2`, …).
+  - **`×` Inline Close / Delete (`.tab-close`)**: Placed on the right side of each screener tab when more than one tab exists so traders can close/delete tabs directly without right-clicking. Closing an inactive tab preserves the active screener's live table; closing the active tab switches smoothly to an adjacent tab.
+  - **Context Menu & Inline Rename**: Double-clicking a tab renames it inline; right-clicking still opens the full menu (Rename, Duplicate, Toggle Alerts, Delete). Backend `ScreenerWorker.tick()` automatically prunes cached state for deleted tabs.
 
 ### 6.2 Filters (all editable)
 Each filter is a chip; click to edit min/max, × to remove, "+" to add.

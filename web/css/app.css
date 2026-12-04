@@ -147,6 +147,17 @@ button, input, select { font: inherit; color: inherit; }
 .tab .bell.on { opacity: 1; filter: drop-shadow(0 0 4px rgba(245,176,66,.6)); }
 .tab .count { font-size: 11px; color: var(--muted); }
 .tab input { background: transparent; border: none; outline: none; width: 140px; }
+.tab .tab-action {
+  width: 18px; height: 18px; padding: 0; border: none; border-radius: 4px;
+  background: transparent; color: var(--muted); cursor: pointer;
+  display: inline-grid; place-items: center; font-size: 12px; line-height: 1;
+  opacity: 0.65; transition: background .12s, color .12s, opacity .12s;
+}
+.tab:hover .tab-action, .tab.active .tab-action { opacity: 0.9; }
+.tab .tab-dup:hover { background: rgba(59, 130, 246, 0.18); color: var(--text); opacity: 1; }
+.tab .tab-close { font-size: 14px; font-weight: 600; }
+.tab .tab-close:hover { background: rgba(246, 70, 93, 0.2); color: var(--down); opacity: 1; }
+.tab.tab-add { background: transparent; font-weight: 700; padding: 6px 10px; }
 
 .seg { display: flex; background: var(--bg-2); border: 1px solid var(--border); border-radius: 9px; padding: 2px; }
 .seg button {

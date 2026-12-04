@@ -154,6 +154,9 @@ class ScreenerWorker(threading.Thread):
 
     def tick(self) -> None:
         c = self.cfg.get()
+        valid_ids = {s["id"] for s in c["screens"]}
+        for stale_id in [sid for sid in self._states if sid not in valid_ids]:
+            del self._states[stale_id]
         active_id = c.get("active_screen")
         screens = [s for s in c["screens"] if s.get("alert") or s["id"] == active_id]
         for screen in screens:

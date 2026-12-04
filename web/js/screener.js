@@ -118,53 +118,175 @@
     // ------------------------------------------------------------ top bar
     renderBar() { Screener.renderTabs(); Screener.renderSeg(); Screener.renderChips(); },
 
+    nextTabId() {
+      const used = new Set((App.config.screens || []).map((x) => x.id));
+      let id = "s" + Date.now();
+      let n = 1;
+      while (used.has(id)) {
+        id = "s" + Date.now() + "_" + (n++);
+      }
+      return id;
+    },
+
+    uniqueTabName(base, isCopy = false) {
+      const names = new Set((App.config.screens || []).map((x) => x.name));
+      if (!isCopy) {
+        let i = 2;
+        while (names.has(`${base} ${i}`)) i++;
+        return `${base} ${i}`;
+      }
+      const clean = String(base || "Screener").replace(/\s+copy(?:\s+\d+)?$/i, "");
+      let cand = `${clean} copy`;
+      let i = 2;
+      while (names.has(cand)) {
+        cand = `${clean} copy ${i++}`;
+      }
+      return cand;
+    },
+
+    scrollTabIntoView(screenId) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById("tab-" + screenId);
+        if (el && el.scrollIntoView) {
+          el.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+        }
+        if (App.updateTopbarScroll) App.updateTopbarScroll();
+      });
+    },
+
+    addTab() {
+      const s = {
+        id: Screener.nextTabId(),
+        name: Screener.uniqueTabName("Screener", false),
+        session: "auto",
+        alert: true,
+        filters: [
+          { field: "float", min: 300e3, max: 25e6 },
+          { field: "price", min: 1, max: 20 },
+          { field: "chg", min: 10, max: null },
+          { field: "vol", min: 50e3, max: null },
+          { field: "relvol", min: null, max: null },
+        ],
+        sort: { field: "sc", dir: "desc" },
+      };
+      App.config.screens.push(s);
+      App.config.active_screen = s.id;
+      Screener.changed();
+      Screener.scrollTabIntoView(s.id);
+    },
+
+    duplicateTab(screenId) {
+      const idx = App.config.screens.findIndex((x) => x.id === screenId);
+      const src = idx >= 0 ? App.config.screens[idx] : Screener.screen();
+      if (!src) return;
+      const copy = JSON.parse(JSON.stringify(src));
+      copy.id = Screener.nextTabId();
+      copy.name = Screener.uniqueTabName(src.name, true);
+      if (idx >= 0) {
+        App.config.screens.splice(idx + 1, 0, copy);
+      } else {
+        App.config.screens.push(copy);
+      }
+      App.config.active_screen = copy.id;
+      Screener.changed();
+      Screener.scrollTabIntoView(copy.id);
+    },
+
+    deleteTab(screenId) {
+      if (!App.config.screens || App.config.screens.length <= 1) return;
+      const idx = App.config.screens.findIndex((x) => x.id === screenId);
+      if (idx === -1) return;
+      const wasActive = App.config.active_screen === screenId;
+      App.config.screens.splice(idx, 1);
+      if (wasActive) {
+        const next = App.config.screens[Math.min(idx, App.config.screens.length - 1)];
+        App.config.active_screen = next.id;
+        Screener.changed();
+      } else {
+        Screener.renderTabs();
+        App.saveConfig(true);
+      }
+      if (App.updateTopbarScroll) App.updateTopbarScroll();
+    },
+
     renderTabs() {
-      const t = Screener.tabs; t.replaceChildren();
+      const t = Screener.tabs;
+      const prevCounts = {};
+      U.$$(".count", t).forEach((el) => { if (el.id && el.textContent) prevCounts[el.id] = el.textContent; });
+      t.replaceChildren();
+      const canClose = App.config.screens.length > 1;
       App.config.screens.forEach((s) => {
         const bell = U.el("span", { class: "bell" + (s.alert ? " on" : ""), title: s.alert ? "Alerts on (click to turn off)" : "Alerts off (click to turn on)" }, "🔔");
         bell.onclick = (e) => { e.stopPropagation(); s.alert = !s.alert; Screener.renderTabs(); App.saveConfig(true); };
-        const name = U.el("span", {}, s.name);
-        const cnt = U.el("span", { class: "count", id: "tab-count-" + s.id });
-        const tab = U.el("div", { class: "tab" + (s.id === App.config.active_screen ? " active" : ""), id: "tab-" + s.id }, bell, name, cnt);
+        bell.ondblclick = (e) => e.stopPropagation();
+
+        const name = U.el("span", { class: "tab-name" }, s.name);
+        const cntId = "tab-count-" + s.id;
+        const cnt = U.el("span", { class: "count", id: cntId }, prevCounts[cntId] || "");
+
+        const dupBtn = U.el("button", {
+          type: "button",
+          class: "tab-action tab-dup",
+          title: `Duplicate "${s.name}"`,
+          "aria-label": `Duplicate ${s.name}`,
+        }, "⧉");
+        dupBtn.onclick = (e) => { e.stopPropagation(); Screener.duplicateTab(s.id); };
+        dupBtn.ondblclick = (e) => e.stopPropagation();
+
+        const parts = [bell, name, cnt, dupBtn];
+        if (canClose) {
+          const closeBtn = U.el("button", {
+            type: "button",
+            class: "tab-action tab-close",
+            title: `Close "${s.name}"`,
+            "aria-label": `Close ${s.name}`,
+          }, "×");
+          closeBtn.onclick = (e) => { e.stopPropagation(); Screener.deleteTab(s.id); };
+          closeBtn.ondblclick = (e) => e.stopPropagation();
+          parts.push(closeBtn);
+        }
+
+        const tab = U.el("div", { class: "tab" + (s.id === App.config.active_screen ? " active" : ""), id: "tab-" + s.id }, ...parts);
         tab.onclick = () => Screener.switchTab(s.id);
         tab.ondblclick = () => Screener.rename(s, name);
-        tab.oncontextmenu = (e) => { e.preventDefault(); Screener.tabMenu(s, tab, name); };
+        tab.oncontextmenu = (e) => { e.preventDefault(); Screener.tabMenu(s, tab); };
         t.append(tab);
       });
-      const add = U.el("div", { class: "tab", id: "tab-add", title: "New screen" }, "+");
-      add.onclick = () => {
-        const cur = Screener.screen();
-        const s = JSON.parse(JSON.stringify(cur));
-        s.id = "s" + Date.now(); s.name = cur.name + " copy";
-        App.config.screens.push(s); App.config.active_screen = s.id; Screener.changed();
-      };
+      const add = U.el("button", { type: "button", class: "tab tab-add", id: "tab-add", title: "Add new screener tab", "aria-label": "Add new screener tab" }, "+");
+      add.onclick = () => Screener.addTab();
       t.append(add);
+      if (App.updateTopbarScroll) App.updateTopbarScroll();
     },
 
     rename(s, nameEl) {
+      if (!nameEl) return;
       const inp = U.el("input", { type: "text", value: s.name });
       nameEl.replaceWith(inp); inp.focus(); inp.select();
-      const done = () => { s.name = inp.value.trim() || s.name; Screener.renderTabs(); App.saveConfig(true); };
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        s.name = inp.value.trim() || s.name;
+        Screener.renderTabs();
+        App.saveConfig(true);
+      };
+      inp.onclick = (e) => e.stopPropagation();
+      inp.ondblclick = (e) => e.stopPropagation();
       inp.onblur = done;
       inp.onkeydown = (e) => { if (e.key === "Enter") inp.blur(); if (e.key === "Escape") { inp.value = s.name; inp.blur(); } };
     },
 
-    tabMenu(s, tab, nameEl) {
+    tabMenu(s, tab) {
       const m = U.el("div", {});
       const item = (txt, fn, cls) => U.el("div", { class: "menu-item " + (cls || ""), onclick: () => { U.closePops(); fn(); } }, txt);
       m.append(
-        item("✏️  Rename", () => Screener.rename(s, U.$("span:nth-child(2)", U.$("#tab-" + s.id)))),
-        item("⧉  Duplicate", () => {
-          const c = JSON.parse(JSON.stringify(s)); c.id = "s" + Date.now(); c.name = s.name + " copy";
-          App.config.screens.push(c); App.config.active_screen = c.id; Screener.changed();
-        }),
+        item("✏️  Rename", () => Screener.rename(s, U.$(".tab-name", document.getElementById("tab-" + s.id)))),
+        item("⧉  Duplicate", () => Screener.duplicateTab(s.id)),
         item(s.alert ? "🔕  Turn alerts off" : "🔔  Turn alerts on", () => { s.alert = !s.alert; Screener.renderTabs(); App.saveConfig(true); }),
       );
-      if (App.config.screens.length > 1) m.append(U.el("div", { class: "sep" }), item("🗑  Delete", () => {
-        App.config.screens = App.config.screens.filter((x) => x.id !== s.id);
-        if (App.config.active_screen === s.id) App.config.active_screen = App.config.screens[0].id;
-        Screener.changed();
-      }, "danger"));
+      if (App.config.screens.length > 1) {
+        m.append(U.el("div", { class: "sep" }), item("🗑  Delete", () => Screener.deleteTab(s.id), "danger"));
+      }
       U.pop(tab, m);
     },
 
@@ -299,7 +421,7 @@
 
       const sessName = { pre: "Pre-market", regular: "Regular hours", post: "Post-market" }[d.session || Screener.session()];
       Screener.title.innerHTML = `${U.esc(s.name)} <span class="sub">· ${sessName} · ${activeRows.length} symbols${activeRows.length !== d.rows.length ? ` (${d.rows.length - activeRows.length} banned hidden)` : ""}</span>`;
-      const cnt = U.$("#tab-count-" + s.id); if (cnt) cnt.textContent = activeRows.length;
+      const cnt = document.getElementById("tab-count-" + s.id); if (cnt) cnt.textContent = activeRows.length;
       if (!activeRows.length) { Screener.tbody.replaceChildren(U.el("tr", {}, U.el("td", { colspan: cols.length, class: "empty" }, U.el("div", { class: "big" }, "🔍"), "No symbols match these filters right now. You'll hear the bell when one shows up."))); return; }
       const frag = document.createDocumentFragment();
       for (const r of Screener.sorted(activeRows)) {
