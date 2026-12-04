@@ -15,6 +15,7 @@
     ["Strategy Name", "l", (e) => e.strategy],
   ];
   const MAX_DOM = 3000;
+  const SCROLL_TOP_THRESHOLD = 24;
 
   const Tape = {
     events: [],
@@ -34,7 +35,15 @@
       });
       const popBtn = opts.popout ? null : U.el("button", { class: "icon-btn", id: "tape-popout-btn", title: "Pop out tape", html: U.icons.popout });
       const count = U.el("span", { class: "sub" });
-      const newBtn = U.el("button", { class: "new-events", id: "tape-new-events" }, "New Events ↑");
+      const newBtn = U.el("button", { class: "new-events", id: "tape-new-events", type: "button" }, "New Events ↑");
+      const scrollTopBtn = U.el("button", {
+        class: "tape-scroll-top",
+        id: "tape-scroll-top",
+        type: "button",
+        "aria-label": "Back to top",
+        title: "Scroll back to top of tape",
+      }, "↑ Back to Top");
+      const floatBar = U.el("div", { class: "tape-float-bar", id: "tape-float-bar" }, newBtn, scrollTopBtn);
       const thead = U.el("tr", {}, COLS.map(([h, c]) => U.el("th", { class: c, html: h })));
       const tbody = U.el("tbody");
       const body = U.el("div", { class: "pane-body" },
@@ -43,9 +52,9 @@
         U.el("div", { class: "pane-head" },
           U.el("div", { class: "pane-title" }, "⚡ Small Cap — High of Day Momentum", count),
           U.el("div", { class: "spacer" }), strBtn, pauseBtn, clearBtn, popBtn),
-        newBtn, body);
+        floatBar, body);
       host.append(pane);
-      Object.assign(Tape, { root: pane, tbody, body, newBtn, pauseBtn, clearBtn, strBtn, count });
+      Object.assign(Tape, { root: pane, tbody, body, floatBar, newBtn, scrollTopBtn, pauseBtn, clearBtn, strBtn, count });
 
       strBtn.onclick = () => Tape.strategyMenu(strBtn);
       pauseBtn.onclick = () => Tape.setPaused(!Tape.paused);
@@ -57,8 +66,17 @@
         }
       };
       if (popBtn) popBtn.onclick = () => App.api().pop_tape();
-      newBtn.onclick = () => { Tape.setPaused(false); body.scrollTop = 0; Tape.updateNewBtn(); };
-      body.addEventListener("scroll", () => { if (body.scrollTop < 5 && !Tape.paused) Tape.updateNewBtn(); });
+      newBtn.onclick = () => {
+        Tape.setPaused(false);
+        body.scrollTop = 0;
+        Tape.updateNewBtn();
+        Tape.updateScrollTopBtn();
+      };
+      scrollTopBtn.onclick = () => Tape.scrollToTop();
+      body.addEventListener("scroll", () => {
+        if (body.scrollTop < 5 && !Tape.paused) Tape.updateNewBtn();
+        Tape.updateScrollTopBtn();
+      });
       tbody.addEventListener("click", (e) => {
         const tr = e.target.closest("tr");
         if (tr && tr.dataset.t) App.api().select_symbol(tr.dataset.t);
@@ -169,6 +187,7 @@
       Tape.pending = [];
       Tape.updateStrBtn();
       Tape.updateNewBtn();
+      Tape.updateScrollTopBtn();
     },
 
     add(evs) {
@@ -201,6 +220,7 @@
       while (Tape.tbody.children.length > MAX_DOM) Tape.tbody.lastChild.remove();
       if (body.scrollTop > 5) { body.scrollTop += body.scrollHeight - before; Tape.scrolledNew = true; }
       Tape.updateNewBtn();
+      Tape.updateScrollTopBtn();
     },
 
     setPaused(p) {
@@ -233,6 +253,18 @@
       }).length;
       const days = App.config?.tape?.retention_days || 4;
       Tape.count.textContent = Tape.paused ? "· paused" : (vis ? `· ${vis} alerts (${days}d history)` : "");
+    },
+
+    scrollToTop() {
+      if (!Tape.body) return;
+      Tape.body.scrollTop = 0;
+      if (!Tape.paused) Tape.updateNewBtn();
+      Tape.updateScrollTopBtn();
+    },
+
+    updateScrollTopBtn() {
+      if (!Tape.scrollTopBtn || !Tape.body) return;
+      Tape.scrollTopBtn.classList.toggle("show", Tape.body.scrollTop > SCROLL_TOP_THRESHOLD);
     },
 
 
