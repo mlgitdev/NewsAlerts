@@ -28,8 +28,8 @@ _ULONG_PTR = ctypes.c_uint64 if ctypes.sizeof(ctypes.c_void_p) == 8 else ctypes.
 
 class _MOUSEINPUT(ctypes.Structure):
     _fields_ = [
-        ("dx", ctypes.c_long),
-        ("dy", ctypes.c_long),
+        ("dx", ctypes.c_int32),
+        ("dy", ctypes.c_int32),
         ("mouseData", ctypes.c_uint32),
         ("dwFlags", ctypes.c_uint32),
         ("time", ctypes.c_uint32),
