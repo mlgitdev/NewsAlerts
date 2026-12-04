@@ -1,6 +1,6 @@
 # Test Suite (`tests/`) Agent Guidelines
 
-This directory holds NewsAlerts' Python `unittest` suite. Run one file with `.venv\Scripts\python.exe -m unittest tests.<module>` and the full suite with `.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"`.
+This directory holds NewsAlerts' Python `unittest` suite. Follow [`.agents/principles.md`](../.agents/principles.md). Run one file with `.venv\Scripts\python.exe -m unittest tests.<module>` and the full suite with `.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"`.
 
 ## Proving Fixes & Assertions
 - **Every regression test must fail first.** For any bug fix or behavior change, confirm the new test fails on the parent commit for the expected reason before implementing the fix.

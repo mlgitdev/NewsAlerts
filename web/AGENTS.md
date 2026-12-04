@@ -1,6 +1,6 @@
 # Frontend (`web/`) Agent Guidelines
 
-This directory holds NewsAlerts' zero-build Vanilla HTML5, CSS3, and ES6+ terminal UI (`index.html`, `tape.html`, `css/app.css`, `js/*.js`). Keep the interface dark-mode institutional (Bloomberg / TradingView Pro) with zero Node.js, React, Vue, or Angular dependencies.
+This directory holds NewsAlerts' zero-build Vanilla HTML5, CSS3, and ES6+ terminal UI (`index.html`, `tape.html`, `css/app.css`, `js/*.js`). Keep the interface dark-mode institutional (Bloomberg / TradingView Pro) with zero Node.js, React, Vue, or Angular dependencies, and follow [`.agents/principles.md`](../.agents/principles.md).
 
 ## Design System & Stable Controls
 - **Use design tokens in `web/css/app.css`.** Reuse existing CSS custom properties (`--bg`, `--panel`, `--border`, `--text`, `--mint`, `--down`, `--amber`) instead of ad-hoc inline colors.

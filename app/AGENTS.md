@@ -1,6 +1,6 @@
 # Backend (`app/`) Agent Guidelines
 
-This directory holds NewsAlerts' Python 3.11 backend: local HTTP server (`server.py`), API facade & event bus (`api.py`), config persistence (`config.py`), background pollers (`screener.py`, `tape.py`), external integrations (`tv_client.py`, `news.py`, `bamsec.py`, `borrow.py`, `telegram.py`), and native OS abstractions (`sounds.py`, `power.py`). Read `docs/SPEC.md` before changing routes, config defaults, or feed contracts.
+This directory holds NewsAlerts' Python 3.11 backend: local HTTP server (`server.py`), API facade & event bus (`api.py`), config persistence (`config.py`), background pollers (`screener.py`, `tape.py`), external integrations (`tv_client.py`, `news.py`, `bamsec.py`, `borrow.py`, `telegram.py`), and native OS abstractions (`sounds.py`, `power.py`). Read `docs/SPEC.md` and [`.agents/principles.md`](../.agents/principles.md) before changing routes, config defaults, or feed contracts.
 
 ## Error Handling & Persistence
 - **Fail fast in scripts/tooling; degrade safely in runtime without corrupting state.** Never write partial `config.json` or `tape_history.json` directly—always use atomic temp-file writes under lock (`threading.RLock`).
@@ -8,6 +8,7 @@ This directory holds NewsAlerts' Python 3.11 backend: local HTTP server (`server
 
 ## Cross-Platform Parity (Windows x64 · macOS arm64 · Linux x64)
 - **Use `pathlib.Path` and `APP_DIR`.** Never hardcode Windows backslashes (`\`) or OS-specific sound filenames (`#72`).
+- **Keep audio playback throttled and non-blocking.** `app/sounds.py` uses Windows `winsound`/WinMM `waveOutSetVolume`, macOS `afplay -v`, and Linux `paplay`/`aplay`/`canberra-gtk-play` on async threads.
 - **Use fixed-width `ctypes` integer fields.** Win32 `LONG` is 32-bit; use `ctypes.c_int32` / `c_uint32` / `c_uint64` instead of ABI-dependent `c_long` (which is 8 bytes on macOS/Linux LP64 and broke PR #86).
 - **Keep subprocesses safe and reaped.** Always pass argument lists (never `shell=True`), verify binaries via `shutil.which`, use `subprocess.run(..., timeout=5)` for short pulses (`caffeinate -u`, `xdg-screensaver reset`), and terminate long-lived helpers under lock and on shutdown.
 

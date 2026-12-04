@@ -1,6 +1,6 @@
 # CI & Release Workflows (`.github/`) Agent Guidelines
 
-This directory holds GitHub Actions workflows (`ci.yml`, `release.yml`, `secret-scan.yml`, `pr-validator.yml`, `issue-validator.yml`, `stale-issues.yml`) and PR/Issue templates.
+This directory holds GitHub Actions workflows (`ci.yml`, `release.yml`, `secret-scan.yml`, `pr-validator.yml`, `issue-validator.yml`, `stale-issues.yml`) and PR/Issue templates. Follow [`.agents/principles.md`](../.agents/principles.md).
 
 ## Waiting & Verification Discipline
 - **Watch the entire pipeline, not just initial PR checks.** `gh pr checks` only reflects jobs that have started; always use `.agents/skills/fix-ci/scripts/wait_for_ci.py` with explicit `--require` workflows and a `--settle` window so late-starting workflows are never missed.
@@ -10,4 +10,5 @@ This directory holds GitHub Actions workflows (`ci.yml`, `release.yml`, `secret-
 ## Packaging, Versioning & Security
 - **Never bypass the Package Verification Gate or Secret Scan.** `scripts/verify-packages.py` and `secret-scan.yml` protect every PR and release from broken executables and leaked credentials (`keys.toml`, `secrets.toml`, `.env`).
 - **Keep `VERSION` untouched for pure docs/tooling PRs.** When no runtime binary files change (`app/`, `web/`, `assets/`, `NewsAlerts.spec`, `build.ps1`, `requirements.txt`), leave `VERSION` unchanged so `release.yml` cleanly skips cutting a new release tag on merge.
+- **Keep executable icons cross-platform.** Windows requires Win32 DIB `assets/icon.ico` (sizes 16, 24, 32, 48, 64, 128, 256); macOS requires native `assets/icon.icns`; Linux requires transparent PNG `assets/app_icon_transparent.png` paired with `assets/NewsAlerts.desktop`.
 - **Honor Issue & PR templates.** Every issue and PR must keep the required template headings so `issue-validator.yml` and `pr-validator.yml` pass cleanly.
