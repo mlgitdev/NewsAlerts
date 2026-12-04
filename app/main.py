@@ -110,7 +110,7 @@ class App:
         self.main_window = webview.create_window(
             f"NewsAlerts v{get_version()} — Momentum Screener",
             f"{self.server_url}/index.html",
-            width=1600, height=950, min_size=(1000, 600), background_color="#0b0e14",
+            width=1600, height=950, min_size=(640, 520), background_color="#0b0e14",
             on_top=bool(c["ui"]["always_on_top"])
         )
 
