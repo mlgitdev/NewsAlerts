@@ -58,3 +58,6 @@ Built on a native, ultra-responsive architecture (`pywebview` + Vanilla ES6+/CSS
 8. **Broker Closing-Only & Banned Stock Filter**:
    Eliminate rejected orders and wasted attention on broker-restricted micro-caps. Interactive topbar toggle (`[🚫 Banned: ON / OFF]`) and 1-click `🚫` blacklisting immediately hide un-tradeable stocks from both the Screener and Tape while silencing alert chimes.
 
+9. **Responsive Scrollable Topbar & Keep-Awake Controls**:
+   Keep your trading workstation awake and unlocked via General Settings or the 1-click topbar lock toggle, and dock NewsAlerts cleanly at narrow window widths with automatic left/right topbar scroll arrows.
+

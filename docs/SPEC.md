@@ -317,6 +317,7 @@ Non-session fields: `float_shares_outstanding`, `market_cap_basic`, `sector`,
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 - Panes are resizable (drag splitters); sizes persisted.
+- **Responsive Scrollable Topbar (`#topbar`, `#topbar-track`)**: When the window is narrower than the topbar contents (or when multiple screener tabs are open), left (`#topbar-scroll-left`) and right (`#topbar-scroll-right`) chevron arrow buttons automatically appear on both sides of the topbar. Clicking either arrow scrolls smoothly horizontally, mouse-wheel scrolling over the topbar scrolls horizontally, and boundary arrows automatically disable at the scroll ends. Both arrows hide automatically when the window is wide enough to fit all controls.
 - Watchlist Selector Bar (`#watchlist-bar`) positioned directly above the News pane.
 - News pane features custom US equity symbol inspection (`#news-sym-input`) and quick watchlist chips.
 - Tape header features instant quick-filter popout (`Strategies 11/13`) with color bullets and select/unselect all.
