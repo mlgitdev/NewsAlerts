@@ -25,7 +25,7 @@ Before asking `@mlgitdev` to test a portable build or review a UI PR, run the br
 ## Procedure
 
 ### 1. Plan the State Matrix
-Read [references/state-matrix.md](references/state-matrix.md) and inspect `git diff --stat <base>...` to list every affected view (`web/index.html`, `web/tape.html`, Settings tabs, popovers, drawers). Choose the states and viewports the change can break (default wide `1600×900`, narrow `820×900` / `640×520`, empty/populated, boundary/limits, reload persistence).
+Read [references/state-matrix.md](references/state-matrix.md) and inspect `git diff --stat <base>...` to list every affected view (`web/index.html`, `web/tape.html`, Settings tabs, popovers, drawers). Choose the states and viewports the change can break (wide desktop `3840×2160` / `2560×1440` / `1920×1080` / `1600×900`, compact/narrow `1024×768` / `820×900` / `640×520`, empty/populated, boundary/limits, reload persistence).
 
 ### 2. Start an Isolated Local Server from the Worktree
 Pick an unused local port (e.g. `49311`+) and disposable `NEWSALERTS_DIR`:

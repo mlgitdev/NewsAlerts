@@ -316,7 +316,7 @@ Adapted selectively from [DocSpring/docspring-agent-playbook](https://github.com
 
 ### Local stack and QA
 - Start isolated test server: set `NEWSALERTS_DIR` to a disposable scratch directory and launch `app.server.start_server` on a free localhost port (see `.agents/skills/ui-qa-pass/SKILL.md`)
-- Viewports to check: `1600x900` (wide desktop), `820x900` (narrow topbar overflow), `640x520` (minimum window size)
+- Viewports to check: `3840x2160` (4K / 2160p), `2560x1440` (QHD / 1440p), `1920x1080` (FHD / 1080p), `1600x900` (default desktop), `1024x768` (compact), `820x900` (narrow topbar overflow), `640x520` (minimum window size)
 - Portable build verification: `.\build.ps1 -Task build` and `.\build.ps1 -Task verify-packages`
 
 ### What the agent may do without asking
