@@ -37,6 +37,7 @@ All official releases are produced deterministically through GitHub Actions:
 
 ## Release History
 
+- [v2.16.0 Release Notes](releases/v2.16.0.md) — Added floating `↑ Back to Top` (`#tape-scroll-top`) pill when scrolling the Running Tape, paired side-by-side with `New Events ↑` in `.tape-float-bar` across both main and pop-out `web/tape.html` windows (Resolves #94).
 - [v2.15.0 Release Notes](releases/v2.15.0.md) — Added dedicated screener tab Add (`+`), inline Duplicate (`⧉`), and right-side inline Close (`×`) buttons without right-clicking, plus stale screen state pruning in `ScreenerWorker` (Resolves #85).
 - [v2.14.0 Release Notes](releases/v2.14.0.md) — Added responsive horizontal topbar scrolling with auto-shown left/right arrow buttons on both sides of the screen for narrow windows and multi-tab layouts (Resolves #84).
 - [v2.13.0 Release Notes](releases/v2.13.0.md) — Added cross-platform Power & Keep-Awake controls (prevent screen lock, prevent system sleep, prevent monitors turning off) in General Settings with a 1-click topbar Prevent Screen Lock toggle button (Resolves #83).

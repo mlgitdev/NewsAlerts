@@ -25,7 +25,9 @@ The **Running Momentum Tape** provides a high-velocity stream of High of Day (HO
 - **Pop-Out Detached Window**:
   Press `T` on your keyboard or click the Pop-Out icon (`⧉`) in the Tape header to launch a dedicated, borderless floating tape window for multi-monitor setups.
 - **Pause & Scroll Lock**:
-  Press `Space` or click `⏸` to freeze tape scrolling during rapid cascades while inbound events continue queuing (`New events ↑`).
+  Press `Space` or click `⏸` to freeze tape scrolling during rapid cascades while inbound events continue queuing (`New Events ↑`).
+- **Floating Back-to-Top Pill (`↑ Back to Top`)**:
+  As soon as you scroll down through historical tape rows (in either the embedded tape or detached pop-out window), a floating **`↑ Back to Top`** pill appears beside `New Events ↑` so you can jump back to the top in one click—even when paused or during off-hours with no new events arriving.
 
 ---
 

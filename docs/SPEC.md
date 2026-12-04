@@ -344,7 +344,8 @@ Non-session fields: `float_shares_outstanding`, `market_cap_basic`, `sector`,
 - Watchlist Selector Bar (`#watchlist-bar`) positioned directly above the News pane.
 - News pane features custom US equity symbol inspection (`#news-sym-input`) and quick watchlist chips.
 - Tape header features instant quick-filter popout (`Strategies 11/13`) with color bullets and select/unselect all.
-- Tape can pop out into its own window (second `pywebview` window serving `web/tape.html` with full watchlist `+` parity).
+- Tape floating pill bar (`.tape-float-bar`) houses both `New Events ↑` (`#tape-new-events`) and an auto-shown `↑ Back to Top` (`#tape-scroll-top`) scroll utility button side-by-side without overlap across both embedded and pop-out `web/tape.html` views.
+- Tape can pop out into its own window (second `pywebview` window serving `web/tape.html` with full watchlist `+` and floating `↑ Back to Top` parity).
 - Dark theme matching TradingView look.
 
 ## 6. Screener
@@ -481,7 +482,8 @@ The right-hand pane combines real-time catalyst PR headlines with deep SEC EDGAR
   - triggers a squeeze condition (§8.2), with per-symbol/per-strategy cooldown (default 30 s). **Monotonic Window Progression**: During an active time window (e.g. 5 min / 10 min), subsequent triggers for the same symbol & strategy require strictly higher prices (`price > last_alert_price`). Server-side `change|5` velocity checks are isolated to regular trading hours. If the price falls or is flat vs the previous trigger, alerts are suppressed; once the time window resets (`now - last_alert_time >= window_min * 60`), a new squeeze cycle can begin.
 - **Persistent Storage & Off-Hours Review**: Tape alerts are automatically saved to `<APP_DIR>/tape_history.json` via debounced atomic writes and respect user-configured `retention_days` (default 4 days, minimum 1 day) and `max_events` (default 5,000, minimum 100). On startup or session transition, the first poll silently seeds initial universe state before emitting live alerts. When the app restarts, reloads, or opens during off-hours / weekends, all historical alerts are immediately loaded into the tape for retrospective review.
 - **Timestamp Formatting**: Displays `H:MM:SS am/pm` for alerts triggered today, and `MMM DD H:MM am/pm` for older alerts, with full ET date/time and relative age tooltips.
-- Newest events on top; bounded by `max_events` (default 5,000); ⏸ pause freezes scrolling and shows "New events ↑"; 🗑️ clear button removes history (`POST /api/clear_tape`).
+- Newest events on top; bounded by `max_events` (default 5,000); ⏸ pause freezes scrolling and shows `New Events ↑` (`#tape-new-events`); 🗑️ clear button removes history (`POST /api/clear_tape`).
+- **Floating Back-to-Top Pill (`#tape-scroll-top`)**: Whenever the user scrolls down past `24px` in the Running Tape (in either the embedded pane or detached `web/tape.html`), a dark-glass `↑ Back to Top` pill appears automatically inside `.tape-float-bar` (bottom-centered at `bottom: 18px`) alongside `#tape-new-events` without overlap. Clicking `#tape-scroll-top` immediately jumps back to `scrollTop = 0` (avoiding mid-flight cancellation during live tape cascades) while preserving manual pause state (`Tape.paused`); returning to top automatically hides `#tape-scroll-top` and clears unpaused `scrolledNew` state.
 
 ### 8.2 Predefined strategies (toggle list like the Warrior screenshot)
 | Strategy | Rule (defaults, all editable in Settings) |
