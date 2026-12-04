@@ -23,6 +23,26 @@ A lightweight cross-platform desktop trading terminal (`Windows x64`, `macOS arm
   <tbody>
     <tr>
       <td width="32%" valign="top">
+        <h3>✨ iOS Frosted Glass Theme &amp; Standard Mode Toggle (v3.0)</h3>
+        <p><b>Default rounded frosted glass workspace with compact topbar hover intensity slider</b></p>
+        <ul>
+          <li><b>Compact Topbar Control (<code>#btn-glass-theme</code>)</b>: Shows only the droplet icon + percentage; hovering, scrolling, or clicking opens <code>#glass-popover</code>.</li>
+          <li><b>Readability Floor</b>: Bar-level <code>0%–100%</code> intensity never becomes fully transparent; zero per-row <code>backdrop-filter</code> preserves 60fps tape scrolling.</li>
+          <li><b>Classic Standard Mode</b>: Instant 1-click switch back to flat dark theme (persisted in <code>config.json</code> and synced to pop-out <code>web/tape.html</code>).</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="img/glass_popover.png" target="_blank">
+          <img src="img/glass_popover.png" alt="Topbar Glass Intensity Hover Popover" width="380" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.45); margin-bottom:10px;" />
+        </a>
+        <br>
+        <a href="img/theme_standard.png" target="_blank">
+          <img src="img/theme_standard.png" alt="Standard Mode Switch and Tape Floating Pills" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        </a>
+      </td>
+    </tr>
+    <tr>
+      <td width="32%" valign="top">
         <h3>⚡ Real-Time Momentum Screener</h3>
         <p><b>Sub-second low-float scanner built for intraday velocity</b></p>
         <ul>
@@ -209,9 +229,10 @@ A lightweight cross-platform desktop trading terminal (`Windows x64`, `macOS arm
     </tr>
     <tr>
       <td width="32%" valign="top">
-        <h3>🔋 Power &amp; Keep-Awake Controls</h3>
-        <p><b>Cross-platform keep-awake &amp; prevent screen lock directly in General Settings &amp; Topbar</b></p>
+        <h3>🔋 Appearance, Power &amp; Keep-Awake Settings</h3>
+        <p><b>Unified General Settings for iOS Glass intensity, cross-platform keep-awake, and BamSEC</b></p>
         <ul>
+          <li><b>Window &amp; Appearance</b>: Live-preview theme switcher (<code>iOS Glass</code> default / <code>Standard</code>) and <code>0%–100%</code> Glass intensity slider with Cancel rollback.</li>
           <li><b>Prevent Screen Lock</b>: Keeps OS sessions unlocked and awake, also toggleable with 1 click from the topbar lock icon (<code>#btn-prevent-lock</code>).</li>
           <li><b>Prevent System Sleep</b>: Blocks OS sleep/standby while NewsAlerts is running.</li>
           <li><b>Prevent Monitors Turning Off</b>: Keeps trading displays powered on without changing system-wide power plans.</li>
