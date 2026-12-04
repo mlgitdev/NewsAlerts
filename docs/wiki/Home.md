@@ -9,7 +9,7 @@ Built on a native, ultra-responsive architecture (`pywebview` + Vanilla ES6+/CSS
     <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/terminal.png" alt="NewsAlerts Real-Time Momentum Terminal" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 10px 30px rgba(0,0,0,0.5);" />
   </a>
   <br>
-  <small><em>Live institutional terminal capture (v2.12.0): Real-time screener with 1-click watchlist quick-add, high-of-day momentum tape, TradingView cloud watchlist selector, dual in-app audio & Telegram alert toggles, interactive topbar 🚫 Banned / Closing-Only filter, and catalyst news wire.</em></small>
+  <small><em>Live institutional terminal capture (v2.15.0): Multi-tab real-time screener with inline duplicate &amp; right-side <code>×</code> close buttons, high-of-day momentum tape, TradingView cloud watchlist selector, 1-click topbar Prevent Screen Lock toggle, dual in-app audio &amp; Telegram alert toggles, interactive topbar 🚫 Banned / Closing-Only filter, catalyst news wire, and BamSEC SEC filings intelligence.</em></small>
 </p>
 
 ---
@@ -58,6 +58,6 @@ Built on a native, ultra-responsive architecture (`pywebview` + Vanilla ES6+/CSS
 8. **Broker Closing-Only & Banned Stock Filter**:
    Eliminate rejected orders and wasted attention on broker-restricted micro-caps. Interactive topbar toggle (`[🚫 Banned: ON / OFF]`) and 1-click `🚫` blacklisting immediately hide un-tradeable stocks from both the Screener and Tape while silencing alert chimes.
 
-9. **Responsive Scrollable Topbar & Keep-Awake Controls**:
-   Keep your trading workstation awake and unlocked via General Settings or the 1-click topbar lock toggle, and dock NewsAlerts cleanly at narrow window widths with automatic left/right topbar scroll arrows.
+9. **Responsive Scrollable Topbar, Keep-Awake Controls & Multi-Tab Screener**:
+   Keep your trading workstation awake and unlocked via General Settings or the 1-click topbar lock toggle, manage multiple screener tabs inline (`+` add, `⧉` duplicate, right-side `×` close), and dock NewsAlerts cleanly at narrow window widths with automatic left/right topbar scroll arrows.
 
