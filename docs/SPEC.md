@@ -23,6 +23,26 @@ A lightweight cross-platform desktop trading terminal (`Windows x64`, `macOS arm
   <tbody>
     <tr>
       <td width="32%" valign="top">
+        <h3>✨ iOS Frosted Glass Theme &amp; Standard Mode Toggle (v3.0)</h3>
+        <p><b>Default rounded frosted glass workspace with compact topbar hover intensity slider</b></p>
+        <ul>
+          <li><b>Compact Topbar Control (<code>#btn-glass-theme</code>)</b>: Shows only the droplet icon + percentage; hovering, scrolling, or clicking opens <code>#glass-popover</code>.</li>
+          <li><b>Readability Floor</b>: Bar-level <code>0%–100%</code> intensity never becomes fully transparent; zero per-row <code>backdrop-filter</code> preserves 60fps tape scrolling.</li>
+          <li><b>Classic Standard Mode</b>: Instant 1-click switch back to flat dark theme (persisted in <code>config.json</code> and synced to pop-out <code>web/tape.html</code>).</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="img/glass_popover.png" target="_blank">
+          <img src="img/glass_popover.png" alt="Topbar Glass Intensity Hover Popover" width="380" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.45); margin-bottom:10px;" />
+        </a>
+        <br>
+        <a href="img/theme_standard.png" target="_blank">
+          <img src="img/theme_standard.png" alt="Standard Mode Switch and Tape Floating Pills" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        </a>
+      </td>
+    </tr>
+    <tr>
+      <td width="32%" valign="top">
         <h3>⚡ Real-Time Momentum Screener</h3>
         <p><b>Sub-second low-float scanner built for intraday velocity</b></p>
         <ul>
@@ -209,9 +229,10 @@ A lightweight cross-platform desktop trading terminal (`Windows x64`, `macOS arm
     </tr>
     <tr>
       <td width="32%" valign="top">
-        <h3>🔋 Power &amp; Keep-Awake Controls</h3>
-        <p><b>Cross-platform keep-awake &amp; prevent screen lock directly in General Settings &amp; Topbar</b></p>
+        <h3>🔋 Appearance, Power &amp; Keep-Awake Settings</h3>
+        <p><b>Unified General Settings for iOS Glass intensity, cross-platform keep-awake, and BamSEC</b></p>
         <ul>
+          <li><b>Window &amp; Appearance</b>: Live-preview theme switcher (<code>iOS Glass</code> default / <code>Standard</code>) and <code>0%–100%</code> Glass intensity slider with Cancel rollback.</li>
           <li><b>Prevent Screen Lock</b>: Keeps OS sessions unlocked and awake, also toggleable with 1 click from the topbar lock icon (<code>#btn-prevent-lock</code>).</li>
           <li><b>Prevent System Sleep</b>: Blocks OS sleep/standby while NewsAlerts is running.</li>
           <li><b>Prevent Monitors Turning Off</b>: Keeps trading displays powered on without changing system-wide power plans.</li>
@@ -345,8 +366,11 @@ Non-session fields: `float_shares_outstanding`, `market_cap_basic`, `sector`,
 - News pane features custom US equity symbol inspection (`#news-sym-input`) and quick watchlist chips.
 - Tape header features instant quick-filter popout (`Strategies 11/13`) with color bullets and select/unselect all.
 - Tape floating pill bar (`.tape-float-bar`) houses both `New Events ↑` (`#tape-new-events`) and an auto-shown `↑ Back to Top` (`#tape-scroll-top`) scroll utility button side-by-side without overlap across both embedded and pop-out `web/tape.html` views.
-- Tape can pop out into its own window (second `pywebview` window serving `web/tape.html` with full watchlist `+` and floating `↑ Back to Top` parity).
-- Dark theme matching TradingView look.
+- Tape can pop out into its own window (second `pywebview` window serving `web/tape.html` with full watchlist `+`, floating `↑ Back to Top`, and live theme synchronization parity).
+- **Default iOS Frosted Glass Theme & Compact Topbar Hover Slider (`v3.0.0`)**:
+  - **iOS Frosted Glass (`ui.theme = "glass"`, default)** renders a modern institutional glass-morphism workspace (`body.theme-glass`) layered over a deep ambient dark backdrop, with rounded surfaces (`16px`–`20px`), capsule tabs/pills/buttons/icons (`999px`), specular hairline borders, and strictly bounded `backdrop-filter` / `-webkit-backdrop-filter` applied only to static chrome & pane containers (never to individual table rows/cells, preserving 60fps scrolling at 3,000 rows and 4K).
+  - **Switchable to Standard (`ui.theme = "standard"`)**: Traders can switch instantly back to the classic flat dark theme anytime; choice and intensity persist in `config.json` and synchronize live across both `web/index.html` and detached `web/tape.html` via shared `App.applyTheme(ui)` in `web/js/util.js`.
+  - **Compact Topbar Percentage Trigger (`#btn-glass-theme`, `#glass-level-text`) & Hover Popover (`#glass-popover`)**: Displays only a minimal glass icon + percentage level (`65%` in Glass mode, `Std` in Standard mode) to conserve topbar width. Hovering, wheel-scrolling over it, focusing, or clicking opens the fixed floating `#glass-popover` containing the `iOS Glass` / `Standard` segmented switch and a `0%`–`100%` **Glass Intensity** bar (`ui.glass_intensity`, default `65`) enforcing a strict readability floor (surface opacity ≥ `0.60`, never full transparency).
 
 ## 6. Screener
 ### 6.1 Screens (presets)
@@ -561,7 +585,7 @@ Optional tape sound (default off — the tape is noisy).
 ## 10. Settings, Integrations & Local HTTP API
 Settings modal (`#settings`, 9 tabs): **General & TV Login** · **Short Borrow** · **Sound Alerts** · **News** · **Tape Strategies** · **🚫 Banned Stocks** · **Hotkeys** · **Backup & Sync** · **About**.
 - **Live In-Flight Credential Testing**: Both Alpaca (`POST /api/test_alpaca`) and Telegram (`POST /api/test_telegram`) support live testing directly with unsaved form values before saving Settings.
-- **Reactive Topbar Sync**: Saving Settings, importing a Backup `.json`, or restoring Factory Defaults synchronously updates topbar Mute, Telegram, Volume, Prevent Lock, and Banned badge controls without restarting.
+- **Reactive Topbar Sync**: Saving Settings, importing a Backup `.json`, or restoring Factory Defaults synchronously updates topbar Mute, Telegram, Volume, Prevent Lock, Glass Theme/Intensity, and Banned badge controls without restarting.
 - **Storage Transparency & Direct Directory Access**: Settings → About and Settings → Backup & Sync display the active resolved OS directory (`APP_DIR`) on disk alongside a one-click `📂 Open App Data Folder` button (`POST /api/open_app_dir`, spawning Windows Explorer, macOS Finder, or Linux file manager) and `↺ Restore Factory Defaults` (`POST /api/reset_config`). Full Backup `.json` exports sanitize credentials by default unless explicitly opted in.
 - **Local HTTP API Security & Concurrency**: Mutating `POST /api/*` routes enforce localhost `Origin`/`Referer` verification (`guard_local_csrf` in `app/server.py`, blocking cross-site CSRF with HTTP 403). All responses disable caching (`Cache-Control: no-cache, no-store, must-revalidate`).
 - **Local HTTP API Routes (`app/server.py` ↔ `web/js/util.js`)**:
@@ -578,6 +602,10 @@ Settings modal (`#settings`, 9 tabs): **General & TV Login** · **Short Borrow**
   - `bamsec_enabled` (bool, default `true`): Master opt-in toggle controlling BamSEC utilization across the terminal. When disabled, all BamSEC buttons, badges, drawers, and tabs are removed from the DOM, and all network calls to `/api/bamsec` are halted.
   - `bamsec_mode` (`"drawer"` | `"tabs"`, default `"drawer"`): Default layout mode when BamSEC is enabled.
   - `bamsec_drawer_open` (bool, default `true`): Drawer expansion state persistence.
+- **Appearance & Theme Controls (`ui`)**:
+  - Configurable in **Settings → General & TV Login** under *Window & Appearance* (with live preview and Cancel rollback) and from the topbar `#btn-glass-theme` hover popover (`#glass-popover`), persisted under `config.json -> ui`:
+    - `ui.theme` (`"glass"` | `"standard"`, default `"glass"`): Enables the default **iOS Frosted Glass** theme (`body.theme-glass`) or classic **Standard** dark theme (`body.theme-standard`).
+    - `ui.glass_intensity` (`0`–`100`, default `65`, clamped in both `app/config.py` and `web/js/util.js`): Controls frosted blur (`6px`–`20px`), saturation, specular border sheen, and translucency with a strict non-transparent readability floor (surface alpha `0.86` → `0.60`).
 - **Power & Keep-Awake Controls (`power`)**:
   - Configurable in **Settings → General & TV Login** under *Power & Keep-Awake*, persisted under `config.json -> power`:
     - `prevent_lock` (bool, default `false`): Prevents automatic screen lock / screensaver while keeping system and displays awake. Also exposed directly as a 1-click **Prevent Screen Lock** toggle button (`#btn-prevent-lock`) in the topbar (`POST /api/set_power`), bidirectionally synchronized with General Settings.

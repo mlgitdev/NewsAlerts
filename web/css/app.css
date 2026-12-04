@@ -1752,3 +1752,396 @@ body.tape-only .tape-pane { height: 100vh; min-height: 0; overflow: hidden; }
   color: #fff;
 }
 
+
+/* ============================================================================
+   v3.0.0 — Topbar Glass Hover Control & iOS Frosted Glass Default Theme
+   ============================================================================ */
+:root {
+  --g-blur: 15.1px;
+  --g-sat: 166%;
+  --g-surface-a: 0.691;
+  --g-head-a: 0.757;
+  --g-border-a: 0.152;
+  --g-spec-a: 0.164;
+  --g-glow-a: 0.249;
+}
+
+/* Compact topbar glass percentage pill (works in both Glass & Standard themes) */
+.glass-theme-btn {
+  cursor: pointer;
+  height: 30px;
+  padding: 0 10px;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text);
+  transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.glass-theme-btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+.glass-theme-btn.is-glass {
+  color: var(--cyan);
+  border-color: rgba(34, 211, 238, 0.38);
+  background: rgba(34, 211, 238, 0.10);
+}
+.glass-theme-btn.is-glass:hover {
+  border-color: rgba(34, 211, 238, 0.72);
+  background: rgba(34, 211, 238, 0.18);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.22);
+}
+.glass-theme-btn.is-standard {
+  color: var(--text-2);
+}
+.glass-theme-btn.is-standard:hover {
+  color: var(--text);
+  border-color: var(--border-2);
+}
+
+/* Fixed floating Glass hover popover (never clipped by #topbar-track overflow-x) */
+.glass-popover {
+  position: fixed;
+  z-index: 80;
+  width: 232px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(15, 21, 35, 0.93);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 18px 46px rgba(0, 0, 0, 0.62);
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+.glass-popover.show {
+  display: flex;
+  animation: popIn .14s ease-out;
+}
+.glass-pop-head {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.glass-pop-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.glass-pop-seg button {
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 5px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.glass-pop-seg button:hover { color: var(--text); }
+.glass-pop-seg button.active {
+  background: var(--grad);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.35);
+}
+.glass-pop-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: opacity .15s ease;
+}
+.glass-pop-slider.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.glass-pop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.glass-pop-label { color: var(--text); font-weight: 600; }
+.glass-pop-val { color: var(--cyan); font-weight: 700; }
+.glass-pop-slider input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+.glass-pop-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------------------
+   iOS Frosted Glass Theme (body.theme-glass — Default in v3.0.0)
+   Note: backdrop-filter is strictly limited to static chrome & pane containers
+   (~8-12 layers) and NEVER applied to table rows/cells to keep 60fps scrolling.
+   --------------------------------------------------------------------------- */
+body.theme-glass {
+  background:
+    radial-gradient(760px 460px at 10% 10%, rgba(56, 189, 248, var(--g-glow-a)), transparent 64%),
+    radial-gradient(680px 440px at 90% 14%, rgba(139, 92, 246, var(--g-glow-a)), transparent 64%),
+    radial-gradient(820px 460px at 48% 98%, rgba(34, 201, 147, calc(var(--g-glow-a) * 0.7)), transparent 68%),
+    linear-gradient(155deg, #070b14 0%, #0a1020 52%, #070c17 100%);
+}
+body.theme-glass .app {
+  padding: 8px;
+  gap: 8px;
+}
+body.tape-only.theme-glass .app {
+  padding: 8px;
+  gap: 0;
+}
+body.tape-only.theme-glass #tape-host {
+  height: calc(100vh - 16px);
+}
+body.tape-only.theme-glass .tape-pane {
+  height: 100%;
+}
+
+/* Frosted Topbar & Filterbar */
+body.theme-glass .topbar {
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(16, 22, 36, var(--g-head-a));
+  backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  border: 1px solid rgba(255, 255, 255, var(--g-border-a));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, var(--g-spec-a)),
+    0 10px 28px rgba(0, 0, 0, 0.36);
+}
+body.theme-glass .topbar-scroll-btn {
+  background: rgba(16, 22, 36, 0.92);
+}
+body.theme-glass .topbar-scroll-btn.left {
+  border-right-color: rgba(255, 255, 255, var(--g-border-a));
+}
+body.theme-glass .topbar-scroll-btn.right {
+  border-left-color: rgba(255, 255, 255, var(--g-border-a));
+}
+body.theme-glass .filterbar {
+  border-radius: 15px;
+  background: rgba(16, 22, 36, calc(var(--g-surface-a) * 0.95));
+  backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  border: 1px solid rgba(255, 255, 255, var(--g-border-a));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, calc(var(--g-spec-a) * 0.8)),
+    0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+/* Frosted Rounded Panes & Splitters */
+body.theme-glass .pane {
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(16, 22, 36, var(--g-surface-a));
+  backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  border: 1px solid rgba(255, 255, 255, var(--g-border-a));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, var(--g-spec-a)),
+    0 12px 32px rgba(0, 0, 0, 0.34);
+}
+body.theme-glass .pane-head,
+body.theme-glass .watchlist-bar,
+body.theme-glass .news-search-bar,
+body.theme-glass .news-tools,
+body.theme-glass .news-subtabs {
+  background: rgba(255, 255, 255, 0.032);
+  border-bottom-color: rgba(255, 255, 255, calc(var(--g-border-a) * 0.8));
+}
+body.theme-glass .grid th {
+  background: rgba(14, 20, 33, 0.92);
+  border-bottom-color: rgba(255, 255, 255, var(--g-border-a));
+}
+body.theme-glass .split-v::after,
+body.theme-glass .split-h::after {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+body.theme-glass .split-v::after {
+  top: 16px;
+  bottom: 16px;
+  width: 2px;
+  left: 2px;
+}
+body.theme-glass .split-h::after {
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  top: 2px;
+}
+
+/* Unified Rounded Geometry across Brand, Tabs, Pills, Controls & Icons */
+body.theme-glass .brand { border-radius: 13px; }
+body.theme-glass .brand-logo {
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(34, 201, 147, 0.22);
+}
+body.theme-glass .brand-ver { border-radius: 999px; }
+
+body.theme-glass .tab {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, calc(var(--g-border-a) * 0.9));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--g-spec-a) * 0.7));
+}
+body.theme-glass .tab:hover {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+body.theme-glass .tab.active {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.30), rgba(139, 92, 246, 0.24));
+  border-color: rgba(147, 197, 253, 0.50);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 4px 14px rgba(59, 130, 246, 0.20);
+}
+body.theme-glass .tab .tab-action { border-radius: 999px; }
+
+body.theme-glass .seg {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, var(--g-border-a));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--g-spec-a) * 0.65));
+}
+body.theme-glass .seg button { border-radius: 999px; }
+
+body.theme-glass .pill,
+body.theme-glass .vol-widget {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, var(--g-border-a));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--g-spec-a) * 0.75));
+}
+body.theme-glass .icon-btn {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.065);
+  border-color: rgba(255, 255, 255, var(--g-border-a));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--g-spec-a));
+}
+body.theme-glass .icon-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+body.theme-glass .chip {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.065);
+  border-color: rgba(255, 255, 255, var(--g-border-a));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--g-spec-a) * 0.6));
+}
+body.theme-glass .chip.set {
+  background: linear-gradient(180deg, rgba(242, 246, 255, 0.94), rgba(218, 226, 242, 0.90));
+  color: #0c1220;
+  border-color: rgba(255, 255, 255, 0.95);
+}
+body.theme-glass .chip .x { border-radius: 999px; }
+
+body.theme-glass .btn {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(255, 255, 255, var(--g-border-a));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--g-spec-a) * 0.75));
+}
+body.theme-glass .btn.primary {
+  background: var(--grad);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(99, 102, 241, 0.35);
+}
+body.theme-glass input[type=text],
+body.theme-glass input[type=number],
+body.theme-glass input[type=password],
+body.theme-glass select,
+body.theme-glass .news-sym-input,
+body.theme-glass .watchlist-select {
+  border-radius: 12px;
+  background: rgba(11, 16, 28, 0.72);
+  border-color: rgba(255, 255, 255, var(--g-border-a));
+}
+body.theme-glass .btn-wl-add,
+body.theme-glass .btn-ban-sym,
+body.theme-glass .btn-bamsec-link,
+body.theme-glass .tag-borrow,
+body.theme-glass .tag-bamsec-count,
+body.theme-glass .watchlist-status-badge,
+body.theme-glass .news-chip {
+  border-radius: 999px;
+}
+
+/* Rounded News, BamSEC, Modals, Popovers, Drawers, Floating Pills & Corner Badge */
+body.theme-glass .story,
+body.theme-glass .bamsec-drawer,
+body.theme-glass .bamsec-item {
+  border-radius: 14px;
+  border-color: rgba(255, 255, 255, calc(var(--g-border-a) * 0.85));
+}
+body.theme-glass .modal {
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgba(16, 22, 36, calc(var(--g-head-a) + 0.10));
+  backdrop-filter: blur(calc(var(--g-blur) + 4px)) saturate(175%);
+  -webkit-backdrop-filter: blur(calc(var(--g-blur) + 4px)) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, calc(var(--g-border-a) * 1.3));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, calc(var(--g-spec-a) * 1.3)),
+    0 24px 64px rgba(0, 0, 0, 0.65);
+}
+body.theme-glass .pop {
+  border-radius: 16px;
+  background: rgba(16, 22, 36, calc(var(--g-head-a) + 0.10));
+  backdrop-filter: blur(calc(var(--g-blur) + 4px)) saturate(175%);
+  -webkit-backdrop-filter: blur(calc(var(--g-blur) + 4px)) saturate(175%);
+  border-color: rgba(255, 255, 255, calc(var(--g-border-a) * 1.25));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--g-spec-a)), var(--shadow);
+}
+body.theme-glass .drawer {
+  border-radius: 18px;
+  background: rgba(16, 22, 36, calc(var(--g-head-a) + 0.08));
+  backdrop-filter: blur(calc(var(--g-blur) + 2px)) saturate(170%);
+  -webkit-backdrop-filter: blur(calc(var(--g-blur) + 2px)) saturate(170%);
+  border-color: rgba(255, 255, 255, calc(var(--g-border-a) * 1.25));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--g-spec-a)), var(--shadow);
+}
+body.theme-glass .toast {
+  border-radius: 14px;
+  backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+}
+body.theme-glass .tape-scroll-top {
+  background: rgba(20, 28, 46, var(--g-head-a));
+  backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  border-color: rgba(255, 255, 255, calc(var(--g-border-a) * 1.35));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--g-spec-a)), var(--shadow);
+}
+body.theme-glass .version-corner {
+  bottom: 12px;
+  right: 16px;
+  border-radius: 999px;
+  background: rgba(16, 22, 36, var(--g-head-a));
+  backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  border-color: rgba(255, 255, 255, var(--g-border-a));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, var(--g-spec-a));
+}
+body.theme-glass ::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+}
+body.theme-glass ::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.46);
+}

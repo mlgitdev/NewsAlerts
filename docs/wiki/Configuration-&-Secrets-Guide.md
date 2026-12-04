@@ -67,6 +67,26 @@ Inside `config.json`, credentials are structured as follows:
 }
 ```
 
+- **`ui` Appearance & Theme (`v3.0.0+`)**:
+  - `theme` (`"glass"` | `"standard"`, default `"glass"`): Sets the default **iOS Frosted Glass** theme with rounded geometry or switches back to the classic flat **Standard** dark look.
+  - `glass_intensity` (`0`–`100`, default `65`): Controls frosted blur and surface translucency within a strict readability floor (never fully transparent). Adjustable via the compact topbar percentage hover popover or **Settings → General → Window & Appearance**.
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/glass_popover.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/glass_popover.png" alt="Topbar Glass Intensity Hover Popover" width="380" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <br>
+  <small><em>Compact topbar <code>💧 70%</code> hover popover for instant Glass Intensity adjustment or switching to Standard mode.</em></small>
+</p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/theme_standard.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/theme_standard.png" alt="Standard Classic Dark Theme" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <br>
+  <small><em>Switching to classic <b>Standard</b> mode in one click — state is persisted in <code>config.json</code> and synced to pop-out Tape windows.</em></small>
+</p>
+
 ### 2. Optional Standalone Secrets File: `<APP_DIR>/keys.toml`
 For traders, institutions, or automated environments requiring strict file-level separation between general UI preferences and private keys (e.g., to share `config.json` without exposing keys):
 

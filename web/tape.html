@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="shortcut icon" href="favicon.ico">
-  <link rel="stylesheet" href="css/app.css?v=12">
+  <link rel="stylesheet" href="css/app.css?v=13">
 </head>
 <body class="tape-only">
   <div class="app">
@@ -17,8 +17,8 @@
     </div>
   </div>
 
-  <script src="js/util.js?v=12"></script>
-  <script src="js/tape.js?v=12"></script>
+  <script src="js/util.js?v=13"></script>
+  <script src="js/tape.js?v=13"></script>
   <script>
     window.addEventListener("DOMContentLoaded", async () => {
       await App.ready;
@@ -32,6 +32,13 @@
         document.documentElement.style.setProperty("--fs", App.config.ui.font_size + "px");
       }
       document.body.classList.toggle("bright", !!(App.config.ui && App.config.ui.tape_bright));
+      App.applyTheme(App.config.ui);
+      App.sub("config", (c) => {
+        if (!c || !c.ui) return;
+        if (c.ui.font_size) document.documentElement.style.setProperty("--fs", c.ui.font_size + "px");
+        document.body.classList.toggle("bright", !!c.ui.tape_bright);
+        App.applyTheme(c.ui);
+      });
 
       Tape.mount(document.getElementById("tape-host"), { popout: true });
       if (state.tape) Tape.load(state.tape);

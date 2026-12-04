@@ -117,15 +117,15 @@ def create_social_preview(output_path: Path):
     draw.text((48, 158), sub_line1, font=font_reg_14, fill=(148, 163, 184))
     draw.text((48, 178), sub_line2, font=font_reg_14, fill=(148, 163, 184))
 
-    # Core + v2.15.0 Flagship Features (with crisp indicator dots)
+    # Core + v3.0.0 Flagship Features (with crisp indicator dots)
     bullets = [
+        ((56, 189, 248), "iOS Frosted Glass UI (v3.0)", "Rounded glass chrome, hover slider & Standard mode"),
         ((34, 201, 147), "Multi-Tab Screener & Alerts", "+ Add, duplicate, inline x close & Telegram bells"),
-        ((34, 211, 238), "Running Momentum Tape", "Warrior-style HOD & squeeze breakout prints"),
+        ((34, 211, 238), "Running Momentum Tape", "HOD & squeeze prints with Back-to-Top jump pill"),
         ((251, 191, 36), "Zero-Lag Catalyst Wire", "Real-time Benzinga PRs without retail delay"),
         ((244, 63, 94), "BamSEC SEC Filings Radar", "Spot shelf registrations (F-3/S-3) & dilution risk"),
         ((59, 130, 246), "TradingView Cloud Sync", "Real-time cloud watchlists & 1-click quick-add"),
-        ((168, 85, 247), "Institutional Short Locates", "Real-time ETB · HTB · NO BORROW badges"),
-        ((56, 189, 248), "Keep-Awake & Scroll Topbar", "Topbar lock toggle & narrow-window scroll arrows"),
+        ((168, 85, 247), "Locates & Keep-Awake", "ETB/HTB/NO BORROW badges + topbar lock guard"),
     ]
 
     by = 216
@@ -178,7 +178,7 @@ def create_social_preview(output_path: Path):
         out.putalpha(mask)
         return out
 
-    # 6. Right Side Visual Showcase: Elevated v2.15.0 Terminal Window
+    # 6. Right Side Visual Showcase: Elevated v3.0.0 iOS Glass Terminal Window
     terminal_path = base_dir / "docs" / "img" / "terminal.png"
     if terminal_path.exists():
         term_img = Image.open(terminal_path).convert("RGBA")
@@ -228,7 +228,7 @@ def create_social_preview(output_path: Path):
         )
         img.paste(strat_rounded, (sx, sy), strat_rounded)
 
-    # 8. Overlaid Live Momentum Alert Card (matching live v2.15.0 terminal capture)
+    # 8. Overlaid Live Momentum Alert Card (matching live v3.0.0 Glass terminal capture)
     bx, by_card = 910, 356
     bw, bh = 324, 68
     b_shadow = Image.new("RGBA", (bw + 40, bh + 40), (0, 0, 0, 0))
@@ -260,11 +260,11 @@ def create_social_preview(output_path: Path):
     )
     draw = ImageDraw.Draw(img)
     draw.text((bx + 20, by_card + 12), "!", font=font_bold_15, fill=(52, 211, 153))
-    draw.text((bx + 42, by_card + 12), "EVRL", font=font_bold_15, fill=(255, 255, 255))
-    draw.text((bx + 88, by_card + 12), "+276.52%", font=font_bold_15, fill=(74, 222, 128))
-    draw.rounded_rectangle([bx + 170, by_card + 13, bx + 206, by_card + 29], radius=4, fill=(234, 179, 8, 255))
-    draw.text((bx + 176, by_card + 14), "HTB", font=font_mono_11, fill=(0, 0, 0))
-    draw.text((bx + 42, by_card + 39), "HOD Squeeze · 42.7M Vol · Pre-Mkt", font=font_mono_11, fill=(56, 189, 248))
+    draw.text((bx + 42, by_card + 12), "CCTG", font=font_bold_15, fill=(255, 255, 255))
+    draw.text((bx + 90, by_card + 12), "+145.95%", font=font_bold_15, fill=(74, 222, 128))
+    draw.rounded_rectangle([bx + 172, by_card + 13, bx + 208, by_card + 29], radius=4, fill=(234, 179, 8, 255))
+    draw.text((bx + 178, by_card + 14), "HTB", font=font_mono_11, fill=(0, 0, 0))
+    draw.text((bx + 42, by_card + 39), "654K Float · 20.4M Vol · 1060x rVol", font=font_mono_11, fill=(56, 189, 248))
 
     # 9. Overlaid BamSEC SEC Filings Card
     fx, fy = 910, 438
@@ -297,12 +297,12 @@ def create_social_preview(output_path: Path):
         outline=(244, 63, 94, 150),
     )
     draw = ImageDraw.Draw(img)
-    draw.text((fx + 17, fy + 14), "35 SEC", font=font_mono_11, fill=(251, 113, 133))
+    draw.text((fx + 17, fy + 14), "33 SEC", font=font_mono_11, fill=(251, 113, 133))
     draw.text((fx + 70, fy + 12), "BamSEC", font=font_bold_15, fill=(255, 255, 255))
     draw.text((fx + 132, fy + 13), "EDGAR Dilution Radar", font=font_bold_14, fill=(244, 63, 94))
     draw.text((fx + 70, fy + 39), "F-3 / S-3 / 424B · Drawer & Sub-Tabs", font=font_mono_11, fill=(148, 163, 184))
 
-    # 10. Overlaid Desk Controls Highlight Pill (v2.13–v2.15)
+    # 10. Overlaid v3.0.0 iOS Glass & Desk Controls Highlight Card
     dx, dy = 910, 520
     dw, dh = 324, 60
     d_shadow = Image.new("RGBA", (dw + 40, dh + 40), (0, 0, 0, 0))
@@ -326,8 +326,8 @@ def create_social_preview(output_path: Path):
         fill=(56, 189, 248, 255),
     )
     draw = ImageDraw.Draw(img)
-    draw.text((dx + 16, dy + 11), "Multi-Tab Screener · Keep-Awake", font=font_bold_14, fill=(255, 255, 255))
-    draw.text((dx + 16, dy + 34), "Inline + / Dup / x  ·  Lock Guard  ·  Scroll Bar", font=font_mono_11, fill=(125, 211, 252))
+    draw.text((dx + 16, dy + 11), "iOS Frosted Glass · Desk Controls", font=font_bold_14, fill=(255, 255, 255))
+    draw.text((dx + 16, dy + 34), "0-100% Slider · Rounded UI · Back to Top", font=font_mono_11, fill=(125, 211, 252))
 
     # Save PNG and JPG versions
     output_path.parent.mkdir(parents=True, exist_ok=True)

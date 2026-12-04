@@ -129,6 +129,25 @@
       };
       if (immediate) go(); else App._saveT = setTimeout(go, 250);
     },
+    applyTheme(ui) {
+      const u = ui || (App.config && App.config.ui) || {};
+      const theme = u.theme === "standard" ? "standard" : "glass";
+      const raw = Number(u.glass_intensity);
+      const intensity = Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : 65;
+      const t = intensity / 100;
+      const root = document.documentElement;
+      document.body.classList.toggle("theme-glass", theme === "glass");
+      document.body.classList.toggle("theme-standard", theme === "standard");
+      // Strictly bounded readability floor: never full transparency (surface alpha >= 0.60)
+      root.style.setProperty("--g-blur", (6 + t * 14).toFixed(1) + "px");
+      root.style.setProperty("--g-sat", Math.round(120 + t * 70) + "%");
+      root.style.setProperty("--g-surface-a", (0.86 - t * 0.26).toFixed(3));
+      root.style.setProperty("--g-head-a", (0.90 - t * 0.22).toFixed(3));
+      root.style.setProperty("--g-border-a", (0.08 + t * 0.11).toFixed(3));
+      root.style.setProperty("--g-spec-a", (0.06 + t * 0.16).toFixed(3));
+      root.style.setProperty("--g-glow-a", (0.08 + t * 0.26).toFixed(3));
+      return { theme, intensity };
+    },
     async handleAddToWatchlist(btn, symbol) {
       if (!symbol || !btn) return;
       if (btn.classList.contains("adding") || btn.classList.contains("flicker-green") || btn.classList.contains("flicker-red")) {

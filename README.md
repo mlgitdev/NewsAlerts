@@ -30,8 +30,9 @@ Active momentum day trading requires spotting low-float runners the split second
 
 **NewsAlerts bridges this gap with a focused, zero-bloat institutional trading terminal designed for pure execution speed:**
 
+- ✨ **iOS Frosted Glass Theme (Default in v3.0.0) & Hover Intensity Popover**: Modern institutional frosted dark-glass interface with unified rounded panes, capsules, and circular icons, a compact topbar percentage trigger (`💧 70%`) that pops up a `0%`–`100%` Glass Intensity bar on hover/scroll/click (with strict non-transparent readability floor), and instant 1-click switching back to classic **Standard** dark mode.
 - ⚡ **Zero-Latency Inbound Alerts & Dual Topbar Toggles**: Instant audio chimes (with interactive volume control & dedicated in-app audio bell) alongside independent Telegram push notifications with a dedicated 1-click topbar toggle (Telegram paper plane + bell) to silence mobile phone alerts when operating directly at your desk.
-- 🌊 **Running Momentum Tape**: Warrior-Trading style High of Day (HOD) and Squeeze Breakout prints with 4-day local disk persistence for weekend and off-hours trade review.
+- 🌊 **Running Momentum Tape**: Warrior-Trading style High of Day (HOD) and Squeeze Breakout prints with 4-day local disk persistence and an automatic bottom-centered **`↑ Back to Top`** pill alongside `New Events ↑` for effortless deep history review.
 - 🎯 **Interactive Strategy Builder & Tape Quick-Filter**: Construct customized momentum rules (`+ Add Strategy`) with trigger selectors, float ranges, and surge velocities in Settings, with instant one-click toggles right from the tape header (`Strategies 11/13`).
 - 📋 **TradingView Cloud Watchlist Sync & 1-Click Quick-Add**: Real-time cloud watchlist selector bar docked directly above news headlines, paired with 1-click quick-add (`+`) buttons next to tickers in the Screener, Tape, and News header. Features 3-second green/red flickering feedback and instant cloud sync directly into your TradingView Desktop app.
 - 📰 **Zero-Lag Catalyst Confirmation (Beat the 15-Min Delay)**: Unlike retail charting platforms where news lags by 5 to 15 minutes, NewsAlerts pulls fresh headlines the second they cross the wire (Benzinga, GlobeNewswire, PR Newswire), enabling immediate verification of whether a runner is moving on real PR or sym-play noise.
@@ -55,7 +56,7 @@ Active momentum day trading requires spotting low-float runners the split second
     <img src="docs/img/terminal.png" alt="NewsAlerts Real-Time Momentum Terminal" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>Live institutional terminal capture (v2.15.0): Multi-tab real-time screener with inline duplicate &amp; right-side <code>×</code> close buttons, high-of-day momentum tape, TradingView cloud watchlist selector, 1-click topbar Prevent Screen Lock toggle, dual in-app audio &amp; Telegram alert toggles, interactive topbar 🚫 Banned / Closing-Only filter, catalyst news wire, and BamSEC SEC filings intelligence.</em></small>
+  <small><em>Live institutional terminal capture (v3.0.0 — Default iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 70%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>), running momentum tape with floating <code>↑ Back to Top</code> pill, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, interactive 🚫 Banned filter, catalyst news wire, and BamSEC SEC filings intelligence.</em></small>
 </p>
 
 <table width="100%">
@@ -66,6 +67,28 @@ Active momentum day trading requires spotting low-float runners the split second
     </tr>
   </thead>
   <tbody>
+    <tr>
+      <td width="32%" valign="top">
+        <h3>✨ iOS Frosted Glass Theme &amp; Hover Slider (v3.0)</h3>
+        <p><b>Default frosted glass look with compact topbar hover control &amp; classic Standard toggle</b></p>
+        <ul>
+          <li><b>Zero Topbar Bloat</b>: Compact <code>💧 70%</code> percentage pill expands on hover, mouse-wheel scroll (±5%), or click into a floating frosted <b>Appearance</b> popover.</li>
+          <li><b>Bar-Level Intensity (<code>0%–100%</code>)</b>: Smoothly adjusts blur and frosted translucency with a strict readability floor—never full transparency.</li>
+          <li><b>Switch to Standard Anytime</b>: Flip instantly back to classic flat dark mode (shown below) with state persisted across restarts and pop-out Tape windows.</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="docs/img/glass_popover.png" target="_blank">
+          <img src="docs/img/glass_popover.png" alt="Topbar Glass Intensity Hover Popover" width="380" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.45); margin-bottom:10px;" />
+        </a>
+        <br>
+        <a href="docs/img/theme_standard.png" target="_blank">
+          <img src="docs/img/theme_standard.png" alt="Standard Dark Theme Switch with New Events and Back to Top Pills" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        </a>
+        <br>
+        <small><em>Top: Hovering the topbar <code>💧 70%</code> pill reveals the Glass Intensity bar. Bottom: Switching to classic <b>Standard</b> mode (also showcasing side-by-side <code>New Events ↑</code> and <code>↑ Back to Top</code> tape pills).</em></small>
+      </td>
+    </tr>
     <tr>
       <td width="32%" valign="top">
         <h3>⚡ Real-Time Momentum Screener</h3>
@@ -254,9 +277,10 @@ Active momentum day trading requires spotting low-float runners the split second
     </tr>
     <tr>
       <td width="32%" valign="top">
-        <h3>🔋 Power &amp; Keep-Awake Controls</h3>
-        <p><b>Keep active trading desks awake &amp; unlocked without changing OS power plans</b></p>
+        <h3>🔋 Appearance, Power &amp; Keep-Awake Settings</h3>
+        <p><b>Unified General Settings for iOS Glass intensity, keep-awake locks, and BamSEC layout</b></p>
         <ul>
+          <li><b>Window &amp; Appearance</b>: Switch between <code>✦ iOS Glass (Default)</code> and <code>Standard</code> and fine-tune <code>Glass intensity</code> with live preview and Cancel rollback.</li>
           <li><b>Prevent Screen Lock</b>: Keeps OS sessions unlocked, awake, and displays powered on during active trading sessions.</li>
           <li><b>1-Click Topbar Lock Toggle</b>: Dedicated padlock toggle icon on the topbar synchronized live with <b>Settings &rarr; General</b>.</li>
           <li><b>Prevent Sleep &amp; Monitors Off</b>: Independent checkboxes to block system standby or display sleep across Windows, macOS, and Linux.</li>
