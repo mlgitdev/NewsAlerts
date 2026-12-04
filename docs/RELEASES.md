@@ -37,6 +37,7 @@ All official releases are produced deterministically through GitHub Actions:
 
 ## Release History
 
+- [v2.14.0 Release Notes](releases/v2.14.0.md) — Added responsive horizontal topbar scrolling with auto-shown left/right arrow buttons on both sides of the screen for narrow windows and multi-tab layouts (Resolves #84).
 - [v2.13.0 Release Notes](releases/v2.13.0.md) — Added cross-platform Power & Keep-Awake controls (prevent screen lock, prevent system sleep, prevent monitors turning off) in General Settings with a 1-click topbar Prevent Screen Lock toggle button (Resolves #83).
 - [v2.12.1 Release Notes](releases/v2.12.1.md) — Hardening patch resolving 15 live-verified issues across Settings/API wiring, BamSEC opt-out & search UX, pop-out tape quick-add, modifier hotkeys, thread-safe TradingView sessions, Alpaca live/paper routing, tape startup seeding, Telegram error handling, bounded LRU caches, cross-platform audio, macOS packaging, and local CSRF/XSS protections (Resolves #67–#81).
 - [v2.12.0 Release Notes](releases/v2.12.0.md) — Introduced Dual Independent Alert Controls Architecture with dedicated topbar Telegram alert toggle icon (Telegram paper airplane + bell) decoupled from in-app audio chimes for instant desk/mobile alert switching (Resolves #65).

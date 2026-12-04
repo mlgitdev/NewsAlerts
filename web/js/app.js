@@ -47,6 +47,7 @@
     setTapePopped(state.tape_popped);
 
     // Topbar wiring
+    initTopbarScroll();
     initVolumeControl();
     initWatchlistControl();
     initFilterBannedControl();
@@ -148,6 +149,71 @@
     const rt = st.realtime ? "RT" : "15m";
     const sess = (st.market || "open").toUpperCase();
     txt.textContent = `${rt} · ${sess} · ${st.et || ""}`;
+  }
+
+  function initTopbarScroll() {
+    const bar = U.$("#topbar");
+    const track = U.$("#topbar-track");
+    const leftBtn = U.$("#topbar-scroll-left");
+    const rightBtn = U.$("#topbar-scroll-right");
+    if (!bar || !track || !leftBtn || !rightBtn) return;
+
+    let rafId = null;
+
+    function update() {
+      rafId = null;
+      const wasOverflow = bar.classList.contains("has-overflow");
+      const contentW = track.scrollWidth;
+      const barW = bar.clientWidth;
+      const hasOverflow = wasOverflow
+        ? contentW > barW - 1
+        : contentW > barW + 1;
+
+      bar.classList.toggle("has-overflow", hasOverflow);
+      if (!hasOverflow) {
+        if (track.scrollLeft !== 0) track.scrollLeft = 0;
+        leftBtn.disabled = true;
+        rightBtn.disabled = true;
+        return;
+      }
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      leftBtn.disabled = track.scrollLeft <= 1;
+      rightBtn.disabled = track.scrollLeft >= maxScroll - 1;
+    }
+
+    function scheduleUpdate() {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(update);
+    }
+
+    const scrollByStep = (dir) => {
+      const step = Math.max(180, Math.round(track.clientWidth * 0.45));
+      track.scrollBy({ left: dir * step, behavior: "smooth" });
+    };
+
+    leftBtn.addEventListener("click", () => scrollByStep(-1));
+    rightBtn.addEventListener("click", () => scrollByStep(1));
+    track.addEventListener("scroll", scheduleUpdate, { passive: true });
+    track.addEventListener("wheel", (e) => {
+      if (!bar.classList.contains("has-overflow")) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        track.scrollBy({ left: e.deltaY, behavior: "auto" });
+      }
+    }, { passive: false });
+
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(scheduleUpdate);
+      ro.observe(bar);
+      ro.observe(track);
+    }
+    if (typeof MutationObserver === "function") {
+      const mo = new MutationObserver(scheduleUpdate);
+      mo.observe(track, { childList: true, subtree: true, characterData: true });
+    }
+    window.addEventListener("resize", scheduleUpdate);
+    App.updateTopbarScroll = scheduleUpdate;
+    update();
   }
 
   let _lastNonZeroVol = 80;
