@@ -178,6 +178,12 @@ class TestAgentSkillsCatalog(unittest.TestCase):
         for stale in ('country = "United States"', "window.pywebview.api"):
             self.assertNotIn(stale, spec_md)
 
+    def test_nested_agents_guides_exist_and_are_indexed_in_root_agents_md(self):
+        agents_md = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        for rel in ("app/AGENTS.md", "web/AGENTS.md", "tests/AGENTS.md", ".github/AGENTS.md"):
+            self.assertTrue((ROOT / rel).is_file(), f"Missing nested guide: {rel}")
+            self.assertIn(rel, agents_md, f"Root AGENTS.md does not index {rel}")
+
 
 if __name__ == "__main__":
     unittest.main()
