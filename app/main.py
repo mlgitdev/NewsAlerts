@@ -13,6 +13,7 @@ try:
     from .borrow import BorrowService
     from .config import APP_DIR, Config
     from .news import AlpacaNews, CombinedNews, NewsService, TradingViewNews
+    from .power import PowerManager
     from .screener import ScreenerWorker
     from .server import start_server
     from .sounds import SoundPlayer
@@ -26,6 +27,7 @@ except ImportError:
     from app.borrow import BorrowService
     from app.config import APP_DIR, Config
     from app.news import AlpacaNews, CombinedNews, NewsService, TradingViewNews
+    from app.power import PowerManager
     from app.screener import ScreenerWorker
     from app.server import start_server
     from app.sounds import SoundPlayer
@@ -77,6 +79,8 @@ class App:
         )
         self.sounds = SoundPlayer(volume=int(ac.get("volume", 80)))
         self.sounds.muted = is_paused
+        self.power = PowerManager()
+        self.power.apply_config(c)
         self.screener = ScreenerWorker(self.cfg, self.client, self.news, self.sounds, self.bus.emit, self.borrow, self.telegram)
         self.tape = TapeWorker(self.cfg, self.client, self.sounds, self.bus.emit, self.borrow, self.telegram)
         self.api = Api(self)
@@ -114,8 +118,11 @@ class App:
             self.screener.start()
             self.tape.start()
 
-        webview.start(start_workers, debug="--debug" in sys.argv, private_mode=False,
-                      storage_path=str(APP_DIR / "webview"))
+        try:
+            webview.start(start_workers, debug="--debug" in sys.argv, private_mode=False,
+                          storage_path=str(APP_DIR / "webview"))
+        finally:
+            self.power.release()
 
 
 def main() -> None:

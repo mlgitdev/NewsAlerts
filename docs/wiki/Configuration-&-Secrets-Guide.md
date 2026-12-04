@@ -114,6 +114,17 @@ NewsAlerts handles credentials with institutional rigor:
 
 ---
 
+## 🔋 Power & Keep-Awake Controls
+
+Keep active trading desks awake without modifying OS power plans:
+- **General Settings (`Settings → General & TV Login → Power & Keep-Awake`)**:
+  - **Prevent screen lock** (`power.prevent_lock`): Keeps the OS session unlocked, awake, and displays powered on.
+  - **Prevent system sleep** (`power.prevent_sleep`): Prevents OS sleep/standby while NewsAlerts is open.
+  - **Prevent monitors turning off** (`power.prevent_display_off`): Keeps displays awake while NewsAlerts is running.
+- **Topbar Quick Toggle (`#btn-prevent-lock`)**: Click the lock icon in the topbar to toggle screen-lock prevention immediately; synchronized live with General Settings and automatically released when NewsAlerts exits.
+
+---
+
 ## 📄 Complete File Manifest in `APP_DIR`
 
 When inspecting your central application directory, you will encounter the following files:

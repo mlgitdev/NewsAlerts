@@ -113,6 +113,8 @@ class Api:
         a.sounds.suppressed = bool(self._focused) and bool(ac.get("quiet_when_focused", False))
         if "volume" in ac:
             a.sounds.set_volume(int(ac["volume"]))
+        if hasattr(a, "power") and a.power is not None:
+            a.power.apply_config(c)
         a.screener.poke()
         a.bus.emit("config", c)
         return True
@@ -459,4 +461,32 @@ class Api:
         self._app.cfg.update(cfg)
         self._app.bus.emit("config", cfg)
         return {"ok": True, "filter_banned": new_val}
+
+    # ----------------------------------------------------------------- power
+    def set_power(
+        self,
+        prevent_lock: bool | None = None,
+        prevent_sleep: bool | None = None,
+        prevent_display_off: bool | None = None,
+    ) -> dict:
+        """Update keep-awake power flags, persist config, and apply OS assertions."""
+        cfg = self._app.cfg.get()
+        power = cfg.setdefault("power", {
+            "prevent_lock": False,
+            "prevent_sleep": False,
+            "prevent_display_off": False,
+        })
+        if prevent_lock is not None:
+            power["prevent_lock"] = bool(prevent_lock)
+        if prevent_sleep is not None:
+            power["prevent_sleep"] = bool(prevent_sleep)
+        if prevent_display_off is not None:
+            power["prevent_display_off"] = bool(prevent_display_off)
+        self._app.cfg.update(cfg)
+        if hasattr(self._app, "power") and self._app.power is not None:
+            applied = self._app.power.apply_config(cfg)
+        else:
+            applied = dict(power)
+        self._app.bus.emit("config", cfg)
+        return {"ok": True, "power": applied}
 

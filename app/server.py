@@ -357,6 +357,19 @@ def make_app(api, web_dir: Path) -> Bottle:
             log.exception("Error in /api/toggle_filter_banned: %s", e)
             return json_resp({"ok": False, "error": str(e)})
 
+    @app.route("/api/set_power", method=["POST"])
+    def set_power():
+        try:
+            data = request.json if isinstance(request.json, dict) else {}
+            return json_resp(api.set_power(
+                prevent_lock=data.get("prevent_lock"),
+                prevent_sleep=data.get("prevent_sleep"),
+                prevent_display_off=data.get("prevent_display_off"),
+            ))
+        except Exception as e:
+            log.exception("Error in /api/set_power: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
     @app.route("/api/open_app_dir", method=["POST"])
     def open_app_dir():
         try:

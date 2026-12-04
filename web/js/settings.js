@@ -31,6 +31,7 @@
         Settings.applyUi();
         if (App.updateMuteBtn) App.updateMuteBtn();
         if (App.updateTelegramBtn) App.updateTelegramBtn();
+        if (App.updatePreventLockBtn) App.updatePreventLockBtn();
         if (App.renderVolume && App.config?.alerts?.volume !== undefined) App.renderVolume(App.config.alerts.volume);
         if (App.updateFilterBannedButton) App.updateFilterBannedButton();
         Screener.renderBar(); Screener.renderTable(); Tape.renderAll(); News.syncTools();
@@ -115,6 +116,25 @@
         ...Settings.field("Always on top", Settings.check(c.ui, "always_on_top")),
         ...Settings.field("Font size (px)", Settings.num(c.ui, "font_size")),
         ...Settings.field("Bright tape colors", Settings.check(c.ui, "tape_bright", "Warrior-style solid row colors")),
+        U.el("h3", {}, "Power & Keep-Awake"),
+        ...(() => {
+          c.power = c.power || { prevent_lock: false, prevent_sleep: false, prevent_display_off: false };
+          return [
+            ...Settings.field(
+              "Prevent screen lock",
+              Settings.check(c.power, "prevent_lock", "Keep OS session unlocked during active trading (also toggleable from the topbar lock icon)"),
+              "Prevents automatic screen lock, screensaver, system sleep, and monitors turning off while NewsAlerts is running."
+            ),
+            ...Settings.field(
+              "Prevent system sleep",
+              Settings.check(c.power, "prevent_sleep", "Stop the computer from entering sleep / standby mode")
+            ),
+            ...Settings.field(
+              "Prevent monitors turning off",
+              Settings.check(c.power, "prevent_display_off", "Keep display monitors powered on while NewsAlerts is open")
+            ),
+          ];
+        })(),
         U.el("h3", {}, "BamSEC SEC Filings & Catalysts"),
         ...Settings.field("Enable BamSEC Filings", (() => {
           c.news = c.news || {};

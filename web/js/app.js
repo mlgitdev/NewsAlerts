@@ -53,8 +53,11 @@
     U.$("#btn-mute").onclick = toggleMute;
     const btnTg = U.$("#btn-telegram");
     if (btnTg) btnTg.onclick = toggleTelegram;
+    const btnLock = U.$("#btn-prevent-lock");
+    if (btnLock) btnLock.onclick = togglePreventLock;
     updateMuteBtn();
     updateTelegramBtn();
+    updatePreventLockBtn();
     U.$("#btn-alerts").onclick = toggleDrawer;
     U.$("#btn-settings").onclick = () => Settings.open();
     const brand = U.$("#btn-brand-about") || U.$(".brand");
@@ -278,14 +281,66 @@
       : "Telegram Alerts PAUSED — Click to resume";
   }
 
+  function togglePreventLock() {
+    if (!App.config.power) App.config.power = {};
+    const prev = !!App.config.power.prevent_lock;
+    const next = !prev;
+    App.config.power.prevent_lock = next;
+    updatePreventLockBtn();
+    U.toast(
+      next ? "info" : "muted",
+      next ? "🔓 Screen Lock Prevented" : "🔒 Screen Lock Prevention OFF",
+      next
+        ? "Keeping session unlocked, awake, and monitors on while NewsAlerts is running."
+        : "Normal OS screen lock policy restored.",
+      null,
+      3000
+    );
+    App._lastSave = Date.now();
+    App.api().set_power({ prevent_lock: next }).then((res) => {
+      if (!res || !res.ok) {
+        App.config.power.prevent_lock = prev;
+        updatePreventLockBtn();
+      }
+    }).catch((e) => {
+      console.error("set_power error:", e);
+      App.config.power.prevent_lock = prev;
+      updatePreventLockBtn();
+    });
+  }
+
+  function updatePreventLockBtn() {
+    const btn = U.$("#btn-prevent-lock");
+    if (!btn) return;
+    const p = App.config?.power || {};
+    const lockOn = !!p.prevent_lock;
+    const anyOther = !!(p.prevent_sleep || p.prevent_display_off);
+    btn.innerHTML = lockOn ? U.icons.lockOpen : U.icons.lockClosed;
+    btn.classList.toggle("awake-on", lockOn);
+    btn.classList.toggle("awake-partial", !lockOn && anyOther);
+    btn.setAttribute("aria-pressed", lockOn ? "true" : "false");
+    if (lockOn) {
+      btn.title = "Prevent Screen Lock: ON — Session kept unlocked (click to disable)";
+    } else if (anyOther) {
+      const parts = [];
+      if (p.prevent_sleep) parts.push("prevent sleep");
+      if (p.prevent_display_off) parts.push("prevent monitors off");
+      btn.title = `Prevent Screen Lock: OFF (${parts.join(" & ")} active in General Settings) — Click to prevent lock`;
+    } else {
+      btn.title = "Prevent Screen Lock: OFF — Click to keep session unlocked";
+    }
+  }
+
   App.updateMuteBtn = updateMuteBtn;
   App.updateTelegramBtn = updateTelegramBtn;
+  App.updatePreventLockBtn = updatePreventLockBtn;
   App.renderVolume = renderVolume;
 
   function onConfig(c) {
     App.config = c;
     updateMuteBtn();
     updateTelegramBtn();
+    updatePreventLockBtn();
     updateFilterBannedButton();
     if (c.alerts?.volume !== undefined) {
       renderVolume(c.alerts.volume);
