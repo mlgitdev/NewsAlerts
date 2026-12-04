@@ -153,7 +153,7 @@ class TestWaitForCI(unittest.TestCase):
 class TestAgentSkillsCatalog(unittest.TestCase):
     def test_all_workspace_skills_have_valid_frontmatter(self):
         skills_dir = ROOT / ".agents" / "skills"
-        expected = {"issue", "fix-ci", "story-kickoff", "ui-qa-pass"}
+        expected = {"issue", "fix-ci", "story-kickoff", "ui-qa-pass", "spec-sync"}
         found = {p.parent.name for p in skills_dir.glob("*/SKILL.md")}
         self.assertTrue(expected.issubset(found), f"Missing skills: {expected - found}")
 
@@ -169,6 +169,41 @@ class TestAgentSkillsCatalog(unittest.TestCase):
         self.assertIn("Release Automation & Multi-OS Packaging", agents_md)
         self.assertIn("## Agent workflow settings", agents_md)
         self.assertIn("wait_for_ci.py", agents_md)
+        self.assertIn("spec-sync", agents_md)
+
+    def test_spec_md_matches_live_architecture_and_has_no_stale_contracts(self):
+        spec_md = (ROOT / "docs" / "SPEC.md").read_text(encoding="utf-8")
+        for required in ("server.py", "power.py", "version.py", "/api/set_power", "bamsec_url", "all_filings"):
+            self.assertIn(required, spec_md)
+        for stale in ('country = "United States"', "window.pywebview.api"):
+            self.assertNotIn(stale, spec_md)
+
+    def test_nested_agents_guides_exist_and_are_indexed_in_root_agents_md(self):
+        agents_md = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        for rel in (
+            "app/AGENTS.md",
+            "web/AGENTS.md",
+            "tests/AGENTS.md",
+            "docs/AGENTS.md",
+            ".github/AGENTS.md",
+        ):
+            self.assertTrue((ROOT / rel).is_file(), f"Missing nested guide: {rel}")
+            self.assertIn(rel, agents_md, f"Root AGENTS.md does not index {rel}")
+
+    def test_principles_and_authoring_guide_exist_and_root_agents_stays_lean(self):
+        agents_md = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        for rel in (
+            ".agents/principles.md",
+            ".agents/guides/authoring-agents-and-skills.md",
+        ):
+            self.assertTrue((ROOT / rel).is_file(), f"Missing agent reference: {rel}")
+            self.assertIn(rel, agents_md, f"Root AGENTS.md does not link {rel}")
+        line_count = len(agents_md.splitlines())
+        self.assertLess(
+            line_count,
+            200,
+            f"Root AGENTS.md grew to {line_count} lines; keep it lean (<200 lines) via progressive disclosure",
+        )
 
 
 if __name__ == "__main__":

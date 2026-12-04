@@ -40,6 +40,9 @@ Active momentum day trading requires spotting low-float runners the split second
 - 💾 **Configuration Backup & Strategy Sync**: Full disaster recovery export/import (`.json`) for screeners, sound configs, and strategies, with independent strategy preset sharing and safe factory reset.
 - 📈 **One-Click TradingView Chart Launching**: Dedicated chart icon button docked directly in the news headline banner header (`#news-chart`). Clicking it instantly opens the live interactive TradingView chart for the active ticker in your default browser—eliminating manual symbol typing during high-velocity breakouts.
 - 🩳 **Real-Time Borrow Locates**: Live `HTB` (Hard to Borrow), `ETB` (Easy to Borrow), and `NO BORROW` badges right on the tape and screener to identify short squeeze potential instantly.
+- 📑 **Multi-Tab Screener Management (`+`, `⧉`, `×`)**: Spin up multiple concurrent scan presets directly from the topbar—add fresh tabs (`+`), duplicate any tab inline (`⧉`), rename via double-click, and close tabs directly with the right-side `×` button (no right-click required, with last-tab protection).
+- 🔋 **Power & Keep-Awake Controls**: Prevent system sleep, screen locking, and monitors turning off in **Settings -> General**, paired with a 1-click **Prevent Screen Lock** toggle icon right in the topbar so active trading desks stay awake uninterrupted across Windows, macOS, and Linux.
+- ↔️ **Responsive Scrollable Topbar**: Dock NewsAlerts side-by-side with broker or charting windows down to `640×520`; when the topbar overflows, crisp left (`‹`) and right (`›`) scroll arrow buttons automatically appear on both edges of the screen alongside smooth horizontal mouse-wheel scrolling.
 - 🪶 **Dual Distribution & Sub-300ms Instant Startup**: Native Edge WebView2 execution with both a standalone portable binary (`dist/NewsAlerts.exe`) and a pre-extracted application installer targeting `%LOCALAPPDATA%\Programs\NewsAlerts` delivering sub-300ms instant terminal launch with zero Electron/Node.js overhead.
 
 
@@ -52,7 +55,7 @@ Active momentum day trading requires spotting low-float runners the split second
     <img src="docs/img/terminal.png" alt="NewsAlerts Real-Time Momentum Terminal" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>Live institutional terminal capture (v2.12.0): Real-time screener with 1-click watchlist quick-add, high-of-day momentum tape, TradingView cloud watchlist selector, dual in-app audio & Telegram alert toggles, interactive topbar 🚫 Banned / Closing-Only filter, catalyst news wire, and BamSEC SEC filings intelligence.</em></small>
+  <small><em>Live institutional terminal capture (v2.15.0): Multi-tab real-time screener with inline duplicate &amp; right-side <code>×</code> close buttons, high-of-day momentum tape, TradingView cloud watchlist selector, 1-click topbar Prevent Screen Lock toggle, dual in-app audio &amp; Telegram alert toggles, interactive topbar 🚫 Banned / Closing-Only filter, catalyst news wire, and BamSEC SEC filings intelligence.</em></small>
 </p>
 
 <table width="100%">
@@ -69,6 +72,7 @@ Active momentum day trading requires spotting low-float runners the split second
         <p><b>Sub-second low-float scanner built for intraday velocity</b></p>
         <ul>
           <li><b>Live Inbound Badges</b>: Instant visual <code>NEW</code> badge the exact second a ticker enters criteria.</li>
+          <li><b>Multi-Tab Presets</b>: Inline <code>+</code> add, <code>⧉</code> duplicate, and right-side <code>×</code> close buttons on every tab without right-clicking.</li>
           <li><b>Dynamic Momentum Filtering</b>: Real-time scan criteria on Float, Price, % Change, and Relative Volume.</li>
           <li><b>Live Shortability Indicators</b>: Broker-grade <code>NO BORROW</code>, <code>HTB</code>, and <code>ETB</code> badges on every row.</li>
         </ul>
@@ -245,6 +249,23 @@ Active momentum day trading requires spotting low-float runners the split second
       <td width="68%" align="center" valign="middle">
         <a href="docs/img/watchlist_sync.png" target="_blank">
           <img src="docs/img/watchlist_sync.png" alt="TradingView Watchlist Sync" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        </a>
+      </td>
+    </tr>
+    <tr>
+      <td width="32%" valign="top">
+        <h3>🔋 Power &amp; Keep-Awake Controls</h3>
+        <p><b>Keep active trading desks awake &amp; unlocked without changing OS power plans</b></p>
+        <ul>
+          <li><b>Prevent Screen Lock</b>: Keeps OS sessions unlocked, awake, and displays powered on during active trading sessions.</li>
+          <li><b>1-Click Topbar Lock Toggle</b>: Dedicated padlock toggle icon on the topbar synchronized live with <b>Settings &rarr; General</b>.</li>
+          <li><b>Prevent Sleep &amp; Monitors Off</b>: Independent checkboxes to block system standby or display sleep across Windows, macOS, and Linux.</li>
+          <li><b>Automatic Cleanup</b>: Cleanly releases all OS keep-awake assertions the moment NewsAlerts exits.</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="docs/img/power_settings.png" target="_blank">
+          <img src="docs/img/power_settings.png" alt="Power & Keep-Awake General Settings" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
         </a>
       </td>
     </tr>

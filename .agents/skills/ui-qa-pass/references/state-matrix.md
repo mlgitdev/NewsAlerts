@@ -5,6 +5,9 @@ Use this matrix before starting an integrated browser QA pass to ensure changed 
 ## 1. Terminal Viewports
 | Viewport (CSS px) | Purpose |
 | :--- | :--- |
+| `3840 x 2160` | 4K / 2160p ultra-high-resolution trading workstation (wide table scaling, typography & badge crispness) |
+| `2560 x 1440` | QHD / 1440p high-DPI trading monitor (multi-tab topbar, full Screener + News + Tape density) |
+| `1920 x 1080` | FHD / 1080p standard full-HD desktop monitor (maximized terminal layout) |
 | `1600 x 900` | Default institutional desktop layout (wide topbar, Screener + News + Tape splitters) |
 | `1024 x 768` | Compact laptop / side-by-side monitor layout |
 | `820 x 900` | Narrow docked window (triggers `#topbar.has-overflow` left/right scroll arrows) |
