@@ -208,6 +208,23 @@ A lightweight Windows desktop app that replicates the TradingView stock screener
         </a>
       </td>
     </tr>
+    <tr>
+      <td width="32%" valign="top">
+        <h3>🔋 Power &amp; Keep-Awake Controls</h3>
+        <p><b>Cross-platform keep-awake &amp; prevent screen lock directly in General Settings &amp; Topbar</b></p>
+        <ul>
+          <li><b>Prevent Screen Lock</b>: Keeps OS sessions unlocked and awake, also toggleable with 1 click from the topbar lock icon (<code>#btn-prevent-lock</code>).</li>
+          <li><b>Prevent System Sleep</b>: Blocks OS sleep/standby while NewsAlerts is running.</li>
+          <li><b>Prevent Monitors Turning Off</b>: Keeps trading displays powered on without changing system-wide power plans.</li>
+          <li><b>Cross-Platform &amp; Safe Exit</b>: Native Windows, macOS, and Linux assertions released cleanly on exit.</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="img/power_settings.png" target="_blank">
+          <img src="img/power_settings.png" alt="Power & Keep-Awake General Settings" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        </a>
+      </td>
+    </tr>
   </tbody>
 </table>
 

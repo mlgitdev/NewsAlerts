@@ -116,6 +116,14 @@ NewsAlerts handles credentials with institutional rigor:
 
 ## 🔋 Power & Keep-Awake Controls
 
+<p align="center">
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/power_settings.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/power_settings.png" alt="Power & Keep-Awake General Settings" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <br>
+  <small><em>Settings → General &amp; TV Login: Power &amp; Keep-Awake controls alongside TradingView login, polling intervals, window preferences, and BamSEC display layout.</em></small>
+</p>
+
 Keep active trading desks awake without modifying OS power plans:
 - **General Settings (`Settings → General & TV Login → Power & Keep-Awake`)**:
   - **Prevent screen lock** (`power.prevent_lock`): Keeps the OS session unlocked, awake, and displays powered on.

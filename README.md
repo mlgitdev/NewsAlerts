@@ -252,6 +252,23 @@ Active momentum day trading requires spotting low-float runners the split second
         </a>
       </td>
     </tr>
+    <tr>
+      <td width="32%" valign="top">
+        <h3>🔋 Power &amp; Keep-Awake Controls</h3>
+        <p><b>Keep active trading desks awake &amp; unlocked without changing OS power plans</b></p>
+        <ul>
+          <li><b>Prevent Screen Lock</b>: Keeps OS sessions unlocked, awake, and displays powered on during active trading sessions.</li>
+          <li><b>1-Click Topbar Lock Toggle</b>: Dedicated padlock toggle icon on the topbar synchronized live with <b>Settings &rarr; General</b>.</li>
+          <li><b>Prevent Sleep &amp; Monitors Off</b>: Independent checkboxes to block system standby or display sleep across Windows, macOS, and Linux.</li>
+          <li><b>Automatic Cleanup</b>: Cleanly releases all OS keep-awake assertions the moment NewsAlerts exits.</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="docs/img/power_settings.png" target="_blank">
+          <img src="docs/img/power_settings.png" alt="Power & Keep-Awake General Settings" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        </a>
+      </td>
+    </tr>
   </tbody>
 </table>
 
