@@ -67,6 +67,10 @@ Inside `config.json`, credentials are structured as follows:
 }
 ```
 
+- **`ui` Appearance & Theme (`v3.0.0+`)**:
+  - `theme` (`"glass"` | `"standard"`, default `"glass"`): Sets the default **iOS Frosted Glass** theme with rounded geometry or switches back to the classic flat **Standard** dark look.
+  - `glass_intensity` (`0`–`100`, default `65`): Controls frosted blur and surface translucency within a strict readability floor (never fully transparent). Adjustable via the compact topbar percentage hover popover or **Settings → General → Window & Appearance**.
+
 ### 2. Optional Standalone Secrets File: `<APP_DIR>/keys.toml`
 For traders, institutions, or automated environments requiring strict file-level separation between general UI preferences and private keys (e.g., to share `config.json` without exposing keys):
 

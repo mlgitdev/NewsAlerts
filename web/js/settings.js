@@ -32,6 +32,7 @@
         if (App.updateMuteBtn) App.updateMuteBtn();
         if (App.updateTelegramBtn) App.updateTelegramBtn();
         if (App.updatePreventLockBtn) App.updatePreventLockBtn();
+        if (App.updateGlassThemeBtn) App.updateGlassThemeBtn();
         if (App.renderVolume && App.config?.alerts?.volume !== undefined) App.renderVolume(App.config.alerts.volume);
         if (App.updateFilterBannedButton) App.updateFilterBannedButton();
         Screener.renderBar(); Screener.renderTable(); Tape.renderAll(); News.syncTools();
@@ -50,6 +51,10 @@
     close() {
       const bg = U.$("#settings");
       if (bg) bg.classList.remove("show");
+      if (App.config && App.config.ui) {
+        App.applyTheme(App.config.ui);
+        if (App.updateGlassThemeBtn) App.updateGlassThemeBtn();
+      }
     },
 
     isOpen() {
@@ -60,10 +65,12 @@
     _currentOnTop: null,
 
     applyUi() {
-      const ui = App.config.ui;
+      const ui = App.config.ui || {};
       document.documentElement.style.setProperty("--fs", (ui.font_size || 13) + "px");
       document.documentElement.style.setProperty("--row-h", Math.round((ui.font_size || 13) * 2.3) + "px");
       document.body.classList.toggle("bright", !!ui.tape_bright);
+      if (App.applyTheme) App.applyTheme(ui);
+      if (App.updateGlassThemeBtn) App.updateGlassThemeBtn();
       const onTop = !!ui.always_on_top;
       if (Settings._currentOnTop !== onTop) {
         Settings._currentOnTop = onTop;
@@ -112,7 +119,64 @@
         ...Settings.field("Screener refresh (sec)", Settings.num(c.poll, "screener_sec")),
         ...Settings.field("Tape refresh (sec)", Settings.num(c.poll, "tape_sec")),
         ...Settings.field("News refresh (sec)", Settings.num(c.poll, "news_sec")),
-        U.el("h3", {}, "Window"),
+        U.el("h3", {}, "Window & Appearance"),
+        ...(() => {
+          c.ui = c.ui || {};
+          if (c.ui.theme !== "standard" && c.ui.theme !== "glass") c.ui.theme = "glass";
+          const rawInt = Number(c.ui.glass_intensity);
+          c.ui.glass_intensity = Number.isFinite(rawInt) ? Math.max(0, Math.min(100, Math.round(rawInt))) : 65;
+
+          const themeSel = U.el(
+            "select",
+            { id: "settings-theme-select" },
+            U.el("option", { value: "glass" }, "✦ iOS Glass (Default)"),
+            U.el("option", { value: "standard" }, "Standard (Classic Dark)")
+          );
+          themeSel.value = c.ui.theme;
+
+          const intVal = U.el("span", { class: "num", id: "settings-glass-val", style: "min-width:38px;text-align:right;font-weight:700;color:var(--cyan)" }, `${c.ui.glass_intensity}%`);
+          const intRange = U.el("input", {
+            type: "range",
+            id: "settings-glass-intensity",
+            min: "0",
+            max: "100",
+            step: "1",
+            value: String(c.ui.glass_intensity),
+            style: "flex:1;accent-color:var(--cyan);cursor:pointer",
+          });
+          const intWrap = U.el("div", { style: "display:flex;align-items:center;gap:10px;width:100%" }, intRange, intVal);
+
+          const syncThemePreview = () => {
+            const isGlass = c.ui.theme === "glass";
+            intRange.disabled = !isGlass;
+            intWrap.style.opacity = isGlass ? "1" : "0.42";
+            intVal.textContent = isGlass ? `${c.ui.glass_intensity}%` : "Off";
+            if (App.applyTheme) App.applyTheme(c.ui);
+          };
+
+          themeSel.onchange = () => {
+            c.ui.theme = themeSel.value === "standard" ? "standard" : "glass";
+            syncThemePreview();
+          };
+          intRange.oninput = () => {
+            c.ui.glass_intensity = Math.max(0, Math.min(100, Math.round(Number(intRange.value) || 0)));
+            syncThemePreview();
+          };
+          syncThemePreview();
+
+          return [
+            ...Settings.field(
+              "Interface theme",
+              themeSel,
+              "Choose iOS Frosted Glass (default, rounded surfaces & icons) or classic flat Standard dark mode."
+            ),
+            ...Settings.field(
+              "Glass intensity",
+              intWrap,
+              "Bar-level frosted intensity (0% subtle matte to 100% frosted max; never fully transparent). Also adjustable from the topbar percentage hover slider."
+            ),
+          ];
+        })(),
         ...Settings.field("Always on top", Settings.check(c.ui, "always_on_top")),
         ...Settings.field("Font size (px)", Settings.num(c.ui, "font_size")),
         ...Settings.field("Bright tape colors", Settings.check(c.ui, "tape_bright", "Warrior-style solid row colors")),

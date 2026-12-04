@@ -236,7 +236,14 @@ DEFAULT_CONFIG = {
         "prevent_sleep": False,
         "prevent_display_off": False,
     },
-    "ui": {"always_on_top": False, "font_size": 13, "news_width": 420, "tape_height": 300},
+    "ui": {
+        "always_on_top": False,
+        "font_size": 13,
+        "news_width": 420,
+        "tape_height": 300,
+        "theme": "glass",
+        "glass_intensity": 65,
+    },
 }
 
 
@@ -256,6 +263,17 @@ def _merge(base: dict, override: dict) -> dict:
                 out["tape"]["strategies"].append(copy.deepcopy(default_s))
                 if "enabled" in out["tape"] and isinstance(out["tape"]["enabled"], list):
                     out["tape"]["enabled"].append(default_s["name"])
+    if "ui" in out and isinstance(out["ui"], dict):
+        theme = out["ui"].get("theme")
+        out["ui"]["theme"] = theme if theme in ("glass", "standard") else "glass"
+        raw_intensity = out["ui"].get("glass_intensity", 65)
+        try:
+            if isinstance(raw_intensity, bool):
+                raise ValueError("bool not allowed")
+            clamped = int(round(float(raw_intensity)))
+        except (TypeError, ValueError):
+            clamped = 65
+        out["ui"]["glass_intensity"] = max(0, min(100, clamped))
     return out
 
 

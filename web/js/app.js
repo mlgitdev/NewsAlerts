@@ -49,6 +49,7 @@
     // Topbar wiring
     initTopbarScroll();
     initVolumeControl();
+    initGlassThemeControl();
     initWatchlistControl();
     initFilterBannedControl();
     U.$("#btn-mute").onclick = toggleMute;
@@ -59,6 +60,7 @@
     updateMuteBtn();
     updateTelegramBtn();
     updatePreventLockBtn();
+    updateGlassThemeBtn();
     U.$("#btn-alerts").onclick = toggleDrawer;
     U.$("#btn-settings").onclick = () => Settings.open();
     const brand = U.$("#btn-brand-about") || U.$(".brand");
@@ -397,9 +399,186 @@
     }
   }
 
+  function updateGlassThemeBtn() {
+    const btn = U.$("#btn-glass-theme");
+    const txt = U.$("#glass-level-text");
+    if (!btn || !txt) return;
+    const ui = App.config?.ui || {};
+    const theme = ui.theme === "standard" ? "standard" : "glass";
+    const raw = Number(ui.glass_intensity);
+    const intensity = Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : 65;
+    const isGlass = theme === "glass";
+    btn.classList.toggle("is-glass", isGlass);
+    btn.classList.toggle("is-standard", !isGlass);
+    txt.textContent = isGlass ? `${intensity}%` : "Std";
+    btn.title = isGlass
+      ? `iOS Glass Theme (${intensity}%) — Hover, scroll, or click to adjust intensity or switch to Standard`
+      : "Standard Theme — Hover or click to switch to iOS Glass";
+
+    const pop = U.$("#glass-popover");
+    if (pop) {
+      const bGlass = pop.querySelector("#glass-mode-glass");
+      const bStd = pop.querySelector("#glass-mode-standard");
+      const sl = pop.querySelector("#glass-intensity-slider");
+      const valEl = pop.querySelector("#glass-pop-val");
+      const slRow = pop.querySelector(".glass-pop-slider");
+      if (bGlass) bGlass.classList.toggle("active", isGlass);
+      if (bStd) bStd.classList.toggle("active", !isGlass);
+      if (sl) {
+        sl.value = String(intensity);
+        sl.disabled = !isGlass;
+      }
+      if (slRow) slRow.classList.toggle("disabled", !isGlass);
+      if (valEl) valEl.textContent = isGlass ? `${intensity}%` : "Off";
+    }
+  }
+
+  function initGlassThemeControl() {
+    const btn = U.$("#btn-glass-theme");
+    if (!btn) return;
+    let pop = U.$("#glass-popover");
+    if (!pop) {
+      const bGlass = U.el("button", { type: "button", id: "glass-mode-glass", class: "active" }, "iOS Glass");
+      const bStd = U.el("button", { type: "button", id: "glass-mode-standard" }, "Standard");
+      const seg = U.el("div", { class: "glass-pop-seg", role: "group", "aria-label": "Interface Theme" }, bGlass, bStd);
+      const valEl = U.el("span", { class: "num glass-pop-val", id: "glass-pop-val" }, "65%");
+      const slider = U.el("input", {
+        type: "range",
+        id: "glass-intensity-slider",
+        min: "0",
+        max: "100",
+        step: "1",
+        value: "65",
+        "aria-label": "Glass intensity percentage",
+      });
+      const slRow = U.el(
+        "div",
+        { class: "glass-pop-slider" },
+        U.el("div", { class: "glass-pop-row" }, U.el("span", { class: "glass-pop-label" }, "Glass Intensity"), valEl),
+        slider,
+        U.el("div", { class: "glass-pop-scale" }, U.el("span", {}, "Subtle"), U.el("span", {}, "Frosted Max"))
+      );
+      pop = U.el(
+        "div",
+        { class: "glass-popover", id: "glass-popover", role: "dialog", "aria-label": "Glass theme controls" },
+        U.el("div", { class: "glass-pop-head" }, "Appearance"),
+        seg,
+        slRow
+      );
+      document.body.append(pop);
+    }
+
+    let hideTimer = null;
+    let pinned = false;
+    let dragging = false;
+
+    const positionPopover = () => {
+      const r = btn.getBoundingClientRect();
+      const popW = pop.offsetWidth || 232;
+      const left = Math.max(10, Math.min(window.innerWidth - popW - 10, r.left + r.width / 2 - popW / 2));
+      const top = Math.min(window.innerHeight - 160, r.bottom + 8);
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+    };
+
+    const showPop = (pin = false) => {
+      clearTimeout(hideTimer);
+      if (pin) pinned = true;
+      updateGlassThemeBtn();
+      pop.classList.add("show");
+      btn.setAttribute("aria-expanded", "true");
+      positionPopover();
+    };
+
+    const hidePop = (force = false) => {
+      clearTimeout(hideTimer);
+      if (!force && (pinned || dragging)) return;
+      pinned = false;
+      pop.classList.remove("show");
+      btn.setAttribute("aria-expanded", "false");
+    };
+
+    const scheduleHide = () => {
+      if (pinned || dragging) return;
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => hidePop(false), 220);
+    };
+
+    const setThemeAndIntensity = (theme, intensity, immediateSave) => {
+      if (!App.config) return;
+      if (!App.config.ui) App.config.ui = {};
+      if (theme === "glass" || theme === "standard") {
+        App.config.ui.theme = theme;
+      }
+      if (intensity !== undefined) {
+        App.config.ui.glass_intensity = Math.max(0, Math.min(100, Math.round(Number(intensity))));
+      }
+      App.applyTheme(App.config.ui);
+      updateGlassThemeBtn();
+      if (App.updateTopbarScroll) requestAnimationFrame(App.updateTopbarScroll);
+      App.saveConfig(!!immediateSave);
+    };
+
+    btn.addEventListener("mouseenter", () => showPop(false));
+    btn.addEventListener("mouseleave", scheduleHide);
+    btn.addEventListener("focus", () => showPop(false));
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (pop.classList.contains("show") && pinned) hidePop(true);
+      else showPop(true);
+    });
+
+    const onWheelAdjust = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showPop(false);
+      const cur = Number(App.config?.ui?.glass_intensity);
+      const base = Number.isFinite(cur) ? cur : 65;
+      const step = e.deltaY < 0 ? 5 : -5;
+      setThemeAndIntensity("glass", base + step, false);
+    };
+    btn.addEventListener("wheel", onWheelAdjust, { passive: false });
+    pop.addEventListener("wheel", onWheelAdjust, { passive: false });
+
+    pop.addEventListener("mouseenter", () => clearTimeout(hideTimer));
+    pop.addEventListener("mouseleave", scheduleHide);
+
+    const bGlass = pop.querySelector("#glass-mode-glass");
+    const bStd = pop.querySelector("#glass-mode-standard");
+    const slider = pop.querySelector("#glass-intensity-slider");
+
+    if (bGlass) bGlass.onclick = () => setThemeAndIntensity("glass", undefined, true);
+    if (bStd) bStd.onclick = () => setThemeAndIntensity("standard", undefined, true);
+    if (slider) {
+      slider.addEventListener("pointerdown", () => { dragging = true; clearTimeout(hideTimer); });
+      window.addEventListener("pointerup", () => {
+        if (dragging) {
+          dragging = false;
+          if (!pop.matches(":hover") && !btn.matches(":hover") && !pinned) scheduleHide();
+        }
+      });
+      slider.addEventListener("input", () => setThemeAndIntensity("glass", slider.value, false));
+      slider.addEventListener("change", () => setThemeAndIntensity("glass", slider.value, true));
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!pop.classList.contains("show")) return;
+      if (!pop.contains(e.target) && !btn.contains(e.target)) hidePop(true);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && pop.classList.contains("show")) hidePop(true);
+    });
+    window.addEventListener("resize", () => {
+      if (pop.classList.contains("show")) positionPopover();
+    });
+
+    updateGlassThemeBtn();
+  }
+
   App.updateMuteBtn = updateMuteBtn;
   App.updateTelegramBtn = updateTelegramBtn;
   App.updatePreventLockBtn = updatePreventLockBtn;
+  App.updateGlassThemeBtn = updateGlassThemeBtn;
   App.renderVolume = renderVolume;
 
   function onConfig(c) {
@@ -407,6 +586,7 @@
     updateMuteBtn();
     updateTelegramBtn();
     updatePreventLockBtn();
+    updateGlassThemeBtn();
     updateFilterBannedButton();
     if (c.alerts?.volume !== undefined) {
       renderVolume(c.alerts.volume);
