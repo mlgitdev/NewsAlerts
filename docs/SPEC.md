@@ -538,6 +538,12 @@ TradingView `sessionid`/`sessionid_sign` & real-time connection status · poll i
   - `bamsec_enabled` (bool, default `true`): Master opt-in toggle controlling BamSEC utilization across the terminal. When disabled, all BamSEC buttons, badges, drawers, and tabs are removed from the DOM, and all network calls to `/api/bamsec` are halted.
   - `bamsec_mode` (`"drawer"` | `"tabs"`, default `"drawer"`): Default layout mode when BamSEC is enabled.
   - `bamsec_drawer_open` (bool, default `true`): Drawer expansion state persistence.
+- **Power & Keep-Awake Controls (`power`)**:
+  - Configurable in **Settings → General & TV Login** under *Power & Keep-Awake*, persisted under `config.json -> power`:
+    - `prevent_lock` (bool, default `false`): Prevents automatic screen lock / screensaver while keeping system and displays awake. Also exposed directly as a 1-click **Prevent Screen Lock** toggle button (`#btn-prevent-lock`) in the topbar (`POST /api/set_power`), bidirectionally synchronized with General Settings.
+    - `prevent_sleep` (bool, default `false`): Prevents the OS from entering system sleep / standby while NewsAlerts is running.
+    - `prevent_display_off` (bool, default `false`): Prevents display monitors from powering off while NewsAlerts is running.
+  - Cross-platform backend (`app/power.py`): Windows (`SetThreadExecutionState` on a dedicated thread + periodic zero-delta `SendInput` idle reset for `prevent_lock`), macOS (`caffeinate -i/-d/-u`), Linux (`systemd-inhibit` / `xdg-screensaver reset`), automatically released on application shutdown.
 
 ## 11. Architecture
 ```
@@ -551,6 +557,7 @@ app/
   screener.py    – screen poller, query builder, diff / new-symbol detection
   tape.py        – tape universe poller, rolling history, strategy engine, telegram push
   news.py        – NewsProvider interface, TradingView provider, Alpaca provider, cache, AST→HTML
+  power.py       – cross-platform keep-awake manager (prevent sleep, screen lock, monitors off)
   borrow.py      – short borrow locate service (Alpaca + TV + heuristics fallback)
   telegram.py    – Telegram Bot API integration for Screener & Tape push notifications
   sounds.py      – list Windows sounds, throttled async playback

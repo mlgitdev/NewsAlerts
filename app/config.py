@@ -231,6 +231,11 @@ DEFAULT_CONFIG = {
     },
     "banned_symbols": ["YMAT"],
     "filter_banned": False,
+    "power": {
+        "prevent_lock": False,
+        "prevent_sleep": False,
+        "prevent_display_off": False,
+    },
     "ui": {"always_on_top": False, "font_size": 13, "news_width": 420, "tape_height": 300},
 }
 
