@@ -124,7 +124,9 @@
       const go = () => {
         App._saveT = null;
         App._lastSave = Date.now();
-        App.api().save_config(App.config);
+        App.api().save_config(App.config).catch((err) => {
+          console.error("save_config failed:", err);
+        });
         if (window.News && News.onConfigChanged) News.onConfigChanged();
       };
       if (immediate) go(); else App._saveT = setTimeout(go, 250);

@@ -32,6 +32,30 @@ class TVError(Exception):
     pass
 
 
+def sanitize_http_error(status_code: int, body: str = "", content_type: str = "") -> str:
+    """Turn raw HTTP/HTML error responses (e.g. CloudFront 403 pages) into concise status text."""
+    raw = str(body or "")
+    ct = str(content_type or "").lower()
+    low = raw.lower()
+    is_html = ("text/html" in ct) or any(tok in low for tok in ("<!doctype", "<html", "<head", "<body"))
+    if status_code == 403:
+        return "HTTP 403 — Access blocked (retrying)"
+    if status_code == 429:
+        return "HTTP 429 — Rate limited (retrying)"
+    if status_code in (502, 503, 504):
+        return f"HTTP {status_code} — Service unavailable"
+    if is_html:
+        m = re.search(r"<title[^>]*>(.*?)</title>", raw, flags=re.I | re.S)
+        title = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m.group(1))).strip() if m else ""
+        if title:
+            return f"HTTP {status_code} — {title[:45]}"
+        return f"HTTP {status_code}"
+    clean = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw)).strip()
+    if clean:
+        return f"HTTP {status_code}: {clean[:60]}"
+    return f"HTTP {status_code}"
+
+
 class TVClient:
     def __init__(self, sessionid: str = "", sessionid_sign: str = "",
                  on_auth_change: Callable[[dict], None] | None = None) -> None:
@@ -49,7 +73,31 @@ class TVClient:
             "pro_plan": "",
             "error": "",
         }
+        self._news_status = {
+            "ok": None,
+            "error": "",
+            "last_ok": 0.0,
+            "last_check": 0.0,
+        }
         self.set_cookies(sessionid, sessionid_sign)
+
+    def _reset_session(self) -> None:
+        """Drop the current thread-local HTTP session so stale WAF/keep-alive state is cleared."""
+        sess = getattr(self._local, "session", None)
+        if sess is not None:
+            try:
+                sess.close()
+            except Exception:
+                pass
+        self._local.session = None
+        self._local.cookie_ver = -1
+
+    def get_news_status(self) -> dict:
+        with self._lock:
+            return dict(self._news_status)
+
+    def clear_backoff(self) -> None:
+        self._backoff_until = 0.0
 
     def _session(self) -> requests.Session:
         """Return a thread-local requests.Session synchronized with current cookies."""
@@ -176,13 +224,21 @@ class TVClient:
             r = self._s.post(SCAN_URL, json=body, timeout=10)
         except requests.RequestException as e:
             raise TVError(f"network: {e}") from e
+        if r.status_code == 403:
+            self._reset_session()
+            self._backoff_until = time.time() + 15
+            raise TVError(sanitize_http_error(r.status_code, r.text, r.headers.get("Content-Type", "")))
         if r.status_code == 429 or r.status_code >= 500:
             self._backoff_until = time.time() + 15
-            raise TVError(f"HTTP {r.status_code}")
+            raise TVError(sanitize_http_error(r.status_code, r.text, r.headers.get("Content-Type", "")))
         if r.status_code != 200:
-            raise TVError(f"HTTP {r.status_code}: {r.text[:200]}")
+            raise TVError(sanitize_http_error(r.status_code, r.text, r.headers.get("Content-Type", "")))
+        try:
+            payload = r.json()
+        except ValueError as e:
+            raise TVError("Invalid JSON response from scanner") from e
         out = []
-        for item in r.json().get("data", []):
+        for item in payload.get("data", []):
             row = dict(zip(cols, item["d"]))
             row["ticker"] = item["s"]
             out.append(row)
@@ -191,12 +247,31 @@ class TVClient:
     # ------------------------------------------------------------------- news
     def headlines(self, ticker: str) -> list[dict]:
         params = {"client": "web", "lang": "en", "streaming": "false", "symbol": ticker}
+        now = time.time()
         try:
             r = self._s.get(HEADLINES_URL, params=params, timeout=10)
+            if getattr(r, "status_code", 200) == 403:
+                self._reset_session()
+            if getattr(r, "status_code", 200) != 200:
+                err_msg = sanitize_http_error(
+                    int(getattr(r, "status_code", 0)),
+                    getattr(r, "text", ""),
+                    getattr(r, "headers", {}).get("Content-Type", "") if hasattr(r, "headers") else "",
+                )
+                with self._lock:
+                    self._news_status.update(ok=False, error=err_msg, last_check=now)
+                log.warning("headlines %s failed: %s", ticker, err_msg)
+                return []
             r.raise_for_status()
-            return r.json().get("items", [])
+            items = r.json().get("items", [])
+            with self._lock:
+                self._news_status.update(ok=True, error="", last_ok=now, last_check=now)
+            return items
         except Exception as e:
-            log.warning("headlines %s failed: %s", ticker, e)
+            err_msg = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(e))).strip()[:80]
+            with self._lock:
+                self._news_status.update(ok=False, error=err_msg, last_check=now)
+            log.warning("headlines %s failed: %s", ticker, err_msg)
             return []
 
     def story(self, story_id: str) -> dict:
@@ -267,7 +342,12 @@ class TVClient:
             if r.status_code == 400 and ("already" in r.text.lower() or "exist" in r.text.lower()):
                 return {"ok": True, "already_exists": True, "message": f"{sym} already in watchlist", "symbol": sym, "list_id": list_id}
 
-            return {"ok": False, "message": f"TradingView error (HTTP {r.status_code}): {r.text[:120]}"}
+            err_msg = sanitize_http_error(
+                r.status_code,
+                r.text,
+                r.headers.get("Content-Type", "") if hasattr(r, "headers") else "",
+            )
+            return {"ok": False, "message": f"TradingView error ({err_msg})"}
         except Exception as e:
             log.warning("add_to_watchlist error for %s in %s: %s", sym, list_id, e)
             return {"ok": False, "message": str(e)}

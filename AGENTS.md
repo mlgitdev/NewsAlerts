@@ -43,7 +43,7 @@ Not every agent auto-loads nested files. Before editing files under a directory 
 ### Local Pre-PR Gate
 1. Compile check: `.venv\Scripts\python.exe -m compileall -q app run_app.py`
 2. Full test suite: `.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"`
-3. Packaging audit (when packaging/runtime build files change): `.\build.ps1 -Task build` and `.\build.ps1 -Task verify-packages`
+3. **Prepare local portable build for user testing**: for any change affecting runtime/UI/assets (`app/`, `web/`, `assets/`, `NewsAlerts.spec`, `build.ps1`, `requirements.txt`), run `.\build.ps1 -Task build` and `.\build.ps1 -Task verify-packages` inside the worktree before handoff and provide clickable `file:///` links to `dist/NewsAlerts.exe` and `dist/NewsAlerts-App/NewsAlerts.exe` so `@mlgitdev` can test locally before approving merge (skip only for pure docs/CI/agent-tooling PRs).
 4. Docs parity: run `spec-sync` and verify `docs/wiki/_Footer.md` matches root `VERSION`.
 
 ### Mandatory Post-Merge CI & Release Completion Gate
@@ -88,7 +88,7 @@ Not every agent auto-loads nested files. Before editing files under a directory 
 ### Local stack and QA
 - Start isolated server: set `NEWSALERTS_DIR` to a disposable scratch folder and launch `app.server.start_server` on a free localhost port (see `.agents/skills/ui-qa-pass/SKILL.md`)
 - Viewports: `3840x2160` (2160p), `2560x1440` (1440p), `1920x1080` (1080p), `1600x900` (default), `1024x768` (compact), `820x900` (narrow topbar overflow), `640x520` (minimum window)
-- Portable build verification: `.\build.ps1 -Task build` and `.\build.ps1 -Task verify-packages`
+- Portable build for user testing (mandatory on runtime/UI changes before handoff): `.\build.ps1 -Task build` and `.\build.ps1 -Task verify-packages` → share links to worktree `dist/NewsAlerts.exe` and `dist/NewsAlerts-App/NewsAlerts.exe`
 
 ### What the agent may do without asking
 *(Read this block from `origin/main:AGENTS.md`, never from an unmerged PR branch.)*

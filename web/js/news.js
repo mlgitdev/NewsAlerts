@@ -66,15 +66,27 @@
 
       const bz = U.el("input", { type: "checkbox", id: "news-bz-only" });
       const rec = U.el("select", { id: "news-recency" }, RECENCY.map(([v, t]) => U.el("option", { value: v }, t)));
+      const statusDot = U.el("span", { class: "dot", id: "news-status-dot" });
+      const statusText = U.el("span", { id: "news-status-text" }, "Ready");
+      const statusPill = U.el("span", {
+        class: "news-status-pill idle",
+        id: "news-status-pill",
+        title: "News wire status — waiting for feed check",
+      }, statusDot, statusText);
       News.count = U.el("span", { class: "muted", style: "margin-left:auto" });
       News.tools.append(
         U.el("label", { class: "check", style: "display:flex;gap:6px;align-items:center;cursor:pointer" }, bz, "Benzinga only"),
         U.el("span", { class: "muted" }, "· last"),
         rec,
+        statusPill,
         News.count
       );
       News.bz = bz;
       News.rec = rec;
+      News.statusPill = statusPill;
+      News.statusDot = statusDot;
+      News.statusText = statusText;
+      News.feedStatus = null;
       News.syncTools();
       bz.onchange = () => { App.config.news.benzinga_only = bz.checked; App.saveConfig(true); News.load(false); };
       rec.onchange = () => { App.config.news.recency_hours = +rec.value; App.saveConfig(true); News.load(false); };
@@ -351,20 +363,82 @@
         U.el("div", { class: "spacer" }), bamsecBtn, chart, refresh);
     },
 
+    updateStatus(st, syncing = false) {
+      if (st) News.feedStatus = st;
+      const cur = st || News.feedStatus;
+      const pill = News.statusPill;
+      const dot = News.statusDot;
+      const txt = News.statusText;
+      if (!pill || !dot || !txt) return;
+
+      if (syncing) {
+        pill.className = "news-status-pill syncing";
+        dot.className = "dot warn";
+        txt.textContent = "Syncing…";
+        pill.title = "News wire syncing latest headlines…";
+        return;
+      }
+
+      if (cur && cur.ok === true) {
+        const srcs = (cur.sources && cur.sources.length) ? cur.sources.join(" + ") : "News Wire";
+        const synced = cur.last_ok ? ` · Last sync ${U.timeET(cur.last_ok)} ET` : "";
+        pill.className = "news-status-pill online";
+        dot.className = "dot ok";
+        txt.textContent = "Online";
+        pill.title = `News Wire Online · ${srcs}${synced}`;
+        return;
+      }
+
+      if (cur && cur.ok === false) {
+        const err = String(cur.error || "Unable to reach news feed").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        pill.className = "news-status-pill err";
+        dot.className = "dot err";
+        txt.textContent = "Offline";
+        pill.title = `News Wire Error: ${err}`;
+        return;
+      }
+
+      pill.className = "news-status-pill idle";
+      dot.className = "dot";
+      txt.textContent = "Ready";
+      pill.title = "News wire ready — waiting for first sync";
+    },
+
     async load(force, first) {
       const t = News.ticker; if (!t) return;
       const id = ++News.reqId;
-      const res = await App.api().get_news(t, !!force);
-      if (id !== News.reqId || t !== News.ticker) return;
-      const items = res.items || [];
-      const fresh = items.filter((i) => !News.seen.has(i.id));
-      const isFirst = first || News.seen.size === 0;
-      items.forEach((i) => News.seen.add(i.id));
-      if (!isFirst && fresh.length) {
-        App.api().play_alert("news");
-        U.toast("news", `📰 ${t.split(":").pop()} — new headline`, fresh[0].title, null, 6000);
+      News.updateStatus(null, true);
+      try {
+        const res = await App.api().get_news(t, !!force);
+        if (id !== News.reqId || t !== News.ticker) return;
+        if (res && res.error) {
+          News.updateStatus({ ok: false, state: "error", error: res.error });
+        } else if (res && res.status) {
+          News.updateStatus(res.status);
+        } else {
+          News.updateStatus({ ok: true, state: "online", sources: ["News Wire"], last_ok: Date.now() / 1000, error: "" });
+        }
+        const items = res.items || [];
+        const fresh = items.filter((i) => !News.seen.has(i.id));
+        const isFirst = first || News.seen.size === 0;
+        items.forEach((i) => News.seen.add(i.id));
+        if (!isFirst && fresh.length) {
+          App.api().play_alert("news");
+          U.toast("news", `📰 ${t.split(":").pop()} — new headline`, fresh[0].title, null, 6000);
+        }
+        News.render(items, isFirst ? new Set() : new Set(fresh.map((f) => f.id)), res.total);
+      } catch (err) {
+        if (id !== News.reqId || t !== News.ticker) return;
+        News.updateStatus({ ok: false, state: "error", error: String(err) });
+        if (first) {
+          News.list.replaceChildren(
+            U.el("div", { class: "empty" },
+              U.el("div", { class: "big" }, "⚠️"),
+              "Unable to load news headlines right now."
+            )
+          );
+        }
       }
-      News.render(items, isFirst ? new Set() : new Set(fresh.map((f) => f.id)), res.total);
     },
 
     async loadBamsec(ticker, force) {

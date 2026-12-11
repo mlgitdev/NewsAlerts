@@ -35,9 +35,8 @@ NewsAlerts connects directly to low-latency institutional news wires—including
    Click any ticker in the screener or tape to pull up its full press releases with source timestamp and publisher attribution.
 3. **One-Click TradingView Chart Popout**:
    Click the **Chart Icon** (`#news-chart`) in the news pane header to immediately view the corresponding interactive chart on TradingView in your browser.
-4. **Configurable Time Horizons**:
-   Filter news stories using the one-click horizon selector:
-   - `1h` · `2h` · `4h` · `8h` · `12h` · `24h` · `3d` · `7d`
+4. **Configurable Time Horizons & Live Feed Status**:
+   Filter news stories using the one-click horizon selector (`1h` · `2h` · `4h` · `8h` · `12h` · `24h` · `3d` · `7d`) and verify live wire health via the inline **`Online` / `Syncing…` / `Offline`** status pill on the `Benzinga only` toolbar (hover for active providers and last ET sync timestamp).
 5. **Market Catalyst Verification**:
    Instantly verify whether a runner is moving on legitimate corporate news (FDA clearance, defense contract, earnings beat) or sympathy / chatroom momentum.
 6. **BamSEC Real-Time SEC Filings & Opt-Out Capability**:

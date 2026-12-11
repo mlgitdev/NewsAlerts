@@ -141,6 +141,11 @@ class ScreenerWorker(threading.Thread):
 
     def status_payload(self) -> dict:
         auth = self.client.get_auth_status() if hasattr(self.client, "get_auth_status") else {}
+        news_st = (
+            self.news.status()
+            if hasattr(self.news, "status")
+            else {"ok": None, "state": "idle", "sources": [], "last_ok": 0.0, "error": ""}
+        )
         return {
             **self.status,
             "market": S.market_state(),
@@ -150,6 +155,7 @@ class ScreenerWorker(threading.Thread):
             "tv_username": auth.get("username", ""),
             "tv_pro_plan": auth.get("pro_plan", ""),
             "tv_error": auth.get("error", ""),
+            "news_status": news_st,
         }
 
     def tick(self) -> None:
@@ -159,11 +165,19 @@ class ScreenerWorker(threading.Thread):
             del self._states[stale_id]
         active_id = c.get("active_screen")
         screens = [s for s in c["screens"] if s.get("alert") or s["id"] == active_id]
-        for screen in screens:
-            self._poll_screen(screen, c, screen["id"] == active_id)
+        # Always poll the active screen first so filter edits/tab switches resolve immediately
+        screens.sort(key=lambda s: 0 if s["id"] == active_id else 1)
+        active_failed = False
+        for idx, screen in enumerate(screens):
+            if idx > 0:
+                time.sleep(0.15)
+            is_active = screen["id"] == active_id
+            ok = self._poll_screen(screen, c, is_active, preserve_error=active_failed)
+            if is_active and not ok:
+                active_failed = True
         self.emit("status", self.status_payload())
 
-    def _poll_screen(self, screen: dict, c: dict, active: bool) -> None:
+    def _poll_screen(self, screen: dict, c: dict, active: bool, preserve_error: bool = False) -> bool:
         session = S.resolve(screen.get("session", "auto"))
         filters = build_filters(screen, session)
         sig = json.dumps([session, filters], sort_keys=True)
@@ -176,8 +190,9 @@ class ScreenerWorker(threading.Thread):
             raw = self.client.scan(filters, col, desc, limit=int(screen.get("limit", 150)))
         except TVError as e:
             self.status.update(ok=False, error=str(e))
-            return
-        self.status.update(ok=True, error="", last=time.time())
+            return False
+        if not preserve_error:
+            self.status.update(ok=True, error="", last=time.time())
         if raw:
             self.status["realtime"] = not str(raw[0].get("update_mode", "")).startswith("delayed")
 
@@ -231,6 +246,7 @@ class ScreenerWorker(threading.Thread):
                             latest_title = fresh[0]["title"] if fresh else ""
                             self.telegram.send_new_symbol_alert(screen["name"], session, row_data, latest_title)
                     self.prefetch.want(t, self._on_new_symbol_news, priority=True)
+        return True
 
     def _on_new_symbol_news(self, ticker: str, items: list[dict]) -> None:
         c = self.cfg.get()

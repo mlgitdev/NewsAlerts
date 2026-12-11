@@ -275,8 +275,8 @@ Run: `make env && make run` (or Windows `.\build.ps1 -Task run` / `python -m app
 - **TradingView Connection Status Badge**: Positioned in the topbar to the left of the session & market status pill:
   - `[▲ TradingView — Connected]` (🟢 **Green**): Session cookies are active and verified against TradingView; displays verified username and subscription tier on hover.
   - `[▲ TradingView — Disconnected]` (🔴 **Red**): Session cookies are missing, invalid, or expired. Clicking opens **Settings → General & TV Login**.
-- The app reads the `update_mode` field and shows a **RT / 15m** badge in the status bar.
-- Default poll interval: **3 s** (configurable 1–30 s). Backoff on HTTP 429/5xx.
+- The app reads the `update_mode` field and shows a bounded **RT / 15m** status pill (`#status-pill`, `max-width: 240px` with ellipsis truncation and full tooltip) in the topbar.
+- Default poll interval: **3 s** (configurable 1–30 s). Active screen is always polled first with gentle inter-screen pacing (`0.15 s`). Backoff on HTTP 403/429/5xx, automatic thread-local session reset on HTTP 403 (shedding stale CloudFront/WAF state), and strict HTML error-body sanitization (`sanitize_http_error`) so raw HTML error pages never leak into the topbar. Clicking `↻ Retry now` (or `POST /api/refresh`) clears backoff immediately.
 
 ### 3.2 News — Combined Wire Feed (Alpaca + TradingView / Benzinga)
 - `CombinedNews` merges `AlpacaNews` (when Alpaca keys are active) with `TradingViewNews` (Benzinga, Dow Jones, Reuters, GlobeNewswire, PR Newswire).
@@ -381,7 +381,8 @@ Non-session fields: `float_shares_outstanding`, `market_cap_basic`, `sector`,
   - **`+` Add New Tab (`#tab-add`)**: Creates a fresh screener tab with default starter filters, unique auto-incremented name (`Screener 2`, `Screener 3`, …), and scrolls it smoothly into view.
   - **`⧉` Inline Duplicate (`.tab-dup`)**: Clones any tab (filters, sort, session, alert flag) right next to the source tab with deduplicated naming (`<name> copy`, `<name> copy 2`, …).
   - **`×` Inline Close / Delete (`.tab-close`)**: Placed on the right side of each screener tab when more than one tab exists so traders can close/delete tabs directly without right-clicking. Closing an inactive tab preserves the active screener's live table; closing the active tab switches smoothly to an adjacent tab.
-  - **Context Menu & Inline Rename**: Double-clicking a tab renames it inline; right-clicking still opens the full menu (Rename, Duplicate, Toggle Alerts, Delete). Backend `ScreenerWorker.tick()` automatically prunes cached state for deleted tabs.
+  - **Loading, Empty & Error States**: Switching tabs or editing filters immediately updates the pane title (`<name> · <session> · Loading…`), centers empty/loading table cells (`.grid td.empty`), and renders a clear error card with a `↻ Retry now` button if a scan fails while loading so the table never appears silently stuck.
+- **Context Menu & Inline Rename**: Double-clicking a tab renames it inline; right-clicking still opens the full menu (Rename, Duplicate, Toggle Alerts, Delete). Backend `ScreenerWorker.tick()` automatically prunes cached state for deleted tabs.
 
 ### 6.2 Filters (all editable)
 Each filter is a chip; click to edit min/max, × to remove, "+" to add.
@@ -436,7 +437,7 @@ The right-hand pane combines real-time catalyst PR headlines with deep SEC EDGAR
   - Pinned quick-access chips (`[ SMCI × ] [ NVDA × ] [ AAPL × ]`) for rapid watchlist switching and removal.
 
 ### 7.2 Zero-Lag Catalyst Wire News
-- **Real-Time Headlines**: Streaming headlines within the selected recency window (1h, 12h, 24h, 7d).
+- **Real-Time Headlines & Live Wire Status**: Streaming headlines within the selected recency window (1h, 12h, 24h, 7d), paired with a live `#news-status-pill` (`Online` / `Syncing…` / `Offline` / `Ready`) directly on the `#news-tools` (`Benzinga only · last …`) bar backed by real per-provider fetch telemetry (`NewsService.status()`, exposed via `/api/state`, `/api/news`, and `status` bus events). Hovering shows active sources and last sync time (ET) or concise error details.
 - **Provider Badges**: Benzinga wire PRs highlighted in institutional orange (`BENZINGA`), with TradingView, Seeking Alpha, and GlobeNewswire badges.
 - **Inline Story Expansion**: Clicking any headline expands story text inline; "Open article ↗" opens the original source URL in the browser.
 - **Auto-Refresh**: Background refresh every 30s while a ticker is selected; new headlines trigger subtle border pulse (+ optional audio bell).
