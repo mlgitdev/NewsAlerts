@@ -37,6 +37,7 @@ All official releases are produced deterministically through GitHub Actions:
 
 ## Release History
 
+- [v3.1.1 Release Notes](releases/v3.1.1.md) — Added cross-thread TradingView scanner request pacing (`0.65s` slot spacing) across Screener, Tape, and quote lookups, adaptive exponential backoff (`10s → 20s → 40s → 60s`) honoring `Retry-After`, early background-screen short-circuiting during cooldown, and topbar `#status-pill` amber cooldown state (`Retry Xs · HH:MM:SS`) that keeps the ET clock visible and supports click-to-retry (Resolves #102).
 - [v3.1.0 Release Notes](releases/v3.1.0.md) — Hardened screener recovery on HTTP 403/scan errors with active-tab priority, centered empty/loading states, and `↻ Retry now` action; added a live `Online`/`Syncing…`/`Offline` news wire status pill on the `Benzinga only` toolbar; and sanitized raw HTML HTTP error bodies with a bounded topbar `#status-pill` (Resolves #98, #99, #100).
 - [v3.0.0 Release Notes](releases/v3.0.0.md) — Major visual milestone introducing the default **iOS Frosted Glass** theme with unified rounded surfaces/icons, compact topbar hover-popover intensity bar (`0%`–`100%` with strict readability floor), instant switch to classic **Standard** mode, persistent saved state, and live `web/tape.html` parity (Resolves #96).
 - [v2.16.0 Release Notes](releases/v2.16.0.md) — Added floating `↑ Back to Top` (`#tape-scroll-top`) pill when scrolling the Running Tape, paired side-by-side with `New Events ↑` in `.tape-float-bar` across both main and pop-out `web/tape.html` windows (Resolves #94).

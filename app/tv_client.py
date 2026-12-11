@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import re
 import threading
 import time
@@ -56,14 +57,35 @@ def sanitize_http_error(status_code: int, body: str = "", content_type: str = ""
     return f"HTTP {status_code}"
 
 
+def _parse_retry_after(header_val: str | None) -> float | None:
+    """Parse numeric Retry-After seconds header clamped to [5, 120]."""
+    if header_val is None:
+        return None
+    raw = str(header_val).strip()
+    if not raw:
+        return None
+    try:
+        secs = float(raw)
+    except ValueError:
+        return None
+    if not math.isfinite(secs) or secs <= 0:
+        return None
+    return max(5.0, min(secs, 120.0))
+
+
 class TVClient:
     def __init__(self, sessionid: str = "", sessionid_sign: str = "",
-                 on_auth_change: Callable[[dict], None] | None = None) -> None:
+                 on_auth_change: Callable[[dict], None] | None = None,
+                 min_scan_gap: float = 0.65) -> None:
         self._lock = threading.Lock()
+        self._scan_lock = threading.Lock()
         self._local = threading.local()
         self._cookie_ver = 0
         self.on_auth_change = on_auth_change
+        self._min_scan_gap = max(0.0, float(min_scan_gap))
+        self._next_scan_at = 0.0
         self._backoff_until = 0.0
+        self._backoff_streak = 0
         self.sessionid = ""
         self.sessionid_sign = ""
         self.auth_info = {
@@ -96,8 +118,41 @@ class TVClient:
         with self._lock:
             return dict(self._news_status)
 
+    def backoff_remaining(self) -> int:
+        with self._lock:
+            rem = self._backoff_until - time.time()
+        return max(0, int(math.ceil(rem))) if rem > 0 else 0
+
     def clear_backoff(self) -> None:
-        self._backoff_until = 0.0
+        with self._lock:
+            self._backoff_until = 0.0
+            self._backoff_streak = 0
+
+    def _enter_backoff(self, retry_after: str | None = None) -> float:
+        with self._lock:
+            self._backoff_streak = min(self._backoff_streak + 1, 4)
+            delay = min(10.0 * (2 ** (self._backoff_streak - 1)), 60.0)
+            ra = _parse_retry_after(retry_after)
+            if ra is not None:
+                delay = max(delay, ra)
+            self._backoff_until = time.time() + delay
+            return delay
+
+    def _reserve_scan_slot(self) -> None:
+        """Pace concurrent scanner POSTs across ScreenerWorker, TapeWorker, and quote lookups."""
+        gap = self._min_scan_gap
+        if gap <= 0:
+            return
+        while True:
+            with self._scan_lock:
+                now = time.monotonic()
+                wait = self._next_scan_at - now
+                if wait <= 0:
+                    self._next_scan_at = now + gap
+                    return
+            time.sleep(min(wait, gap))
+            if self.backoff_remaining() > 0:
+                return
 
     def _session(self) -> requests.Session:
         """Return a thread-local requests.Session synchronized with current cookies."""
@@ -207,8 +262,13 @@ class TVClient:
     # ---------------------------------------------------------------- scanner
     def scan(self, filters: list, sort_by: str, sort_desc: bool = True, limit: int = 150,
              columns: list | None = None) -> list[dict]:
-        if time.time() < self._backoff_until:
-            raise TVError("backing off after rate limit")
+        rem = self.backoff_remaining()
+        if rem > 0:
+            raise TVError(f"Rate limited — retrying in {rem}s")
+        self._reserve_scan_slot()
+        rem = self.backoff_remaining()
+        if rem > 0:
+            raise TVError(f"Rate limited — retrying in {rem}s")
         cols = columns or COLUMNS
         body = {
             "markets": ["america"],
@@ -224,19 +284,25 @@ class TVClient:
             r = self._s.post(SCAN_URL, json=body, timeout=10)
         except requests.RequestException as e:
             raise TVError(f"network: {e}") from e
+        headers = r.headers if hasattr(r, "headers") and r.headers is not None else {}
+        retry_after = headers.get("Retry-After") if hasattr(headers, "get") else None
+        content_type = headers.get("Content-Type", "") if hasattr(headers, "get") else ""
         if r.status_code == 403:
             self._reset_session()
-            self._backoff_until = time.time() + 15
-            raise TVError(sanitize_http_error(r.status_code, r.text, r.headers.get("Content-Type", "")))
+            self._enter_backoff(retry_after)
+            raise TVError(sanitize_http_error(r.status_code, r.text, content_type))
         if r.status_code == 429 or r.status_code >= 500:
-            self._backoff_until = time.time() + 15
-            raise TVError(sanitize_http_error(r.status_code, r.text, r.headers.get("Content-Type", "")))
+            self._enter_backoff(retry_after)
+            raise TVError(sanitize_http_error(r.status_code, r.text, content_type))
         if r.status_code != 200:
-            raise TVError(sanitize_http_error(r.status_code, r.text, r.headers.get("Content-Type", "")))
+            raise TVError(sanitize_http_error(r.status_code, r.text, content_type))
         try:
             payload = r.json()
         except ValueError as e:
             raise TVError("Invalid JSON response from scanner") from e
+        with self._lock:
+            self._backoff_streak = 0
+            self._backoff_until = 0.0
         out = []
         for item in payload.get("data", []):
             row = dict(zip(cols, item["d"]))
