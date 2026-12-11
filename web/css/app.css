@@ -173,7 +173,7 @@ button, input, select { font: inherit; color: inherit; }
   border: 1px solid var(--border-2); background: var(--bg-2); font-size: 12px; color: var(--text-2);
 }
 #status-pill {
-  max-width: 240px;
+  max-width: 260px;
   min-width: 0;
   overflow: hidden;
 }
@@ -184,7 +184,14 @@ button, input, select { font: inherit; color: inherit; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+#status-pill.status-warn {
+  cursor: pointer;
+  border-color: rgba(245, 176, 66, 0.5);
+  background: rgba(245, 176, 66, 0.12);
+  color: #ffd180;
+}
 #status-pill.status-err {
+  cursor: pointer;
   border-color: rgba(246, 70, 93, 0.5);
   background: rgba(246, 70, 93, 0.12);
   color: #ff8fa0;
@@ -2083,6 +2090,11 @@ body.theme-glass .vol-widget {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, var(--g-border-a));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--g-spec-a) * 0.75));
+}
+body.theme-glass #status-pill.status-warn {
+  background: rgba(245, 176, 66, 0.16);
+  border-color: rgba(245, 176, 66, 0.52);
+  color: #ffd180;
 }
 body.theme-glass #status-pill.status-err {
   background: rgba(246, 70, 93, 0.16);

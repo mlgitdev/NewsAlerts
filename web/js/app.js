@@ -47,6 +47,14 @@
     if (tvBadge) {
       tvBadge.onclick = () => Settings.open("general");
     }
+    const statusPill = U.$("#status-pill");
+    if (statusPill) {
+      statusPill.onclick = () => {
+        if (Screener.status && !Screener.status.ok) {
+          App.api().refresh().catch(() => {});
+        }
+      };
+    }
     setTapePopped(state.tape_popped);
 
     // Topbar wiring
@@ -160,11 +168,24 @@
     const txt = U.$("#status-text");
     if (!st.ok) {
       const errMsg = sanitizeStatusError(st.error);
+      const backoffSec = Number(st.backoff_sec || 0);
+      const etStr = st.et ? String(st.et) : "";
+      if (backoffSec > 0) {
+        dot.className = "dot warn";
+        txt.textContent = etStr ? `Retry ${backoffSec}s · ${etStr}` : `Retry ${backoffSec}s`;
+        if (pill) {
+          pill.classList.remove("status-err");
+          pill.classList.add("status-warn");
+          pill.title = `TradingView Scanner Cooldown: ${errMsg} · Auto-retrying in ${backoffSec}s${etStr ? ` (ET ${etStr})` : ""} · Click to retry now`;
+        }
+        return;
+      }
       dot.className = "dot err";
-      txt.textContent = errMsg;
+      txt.textContent = etStr ? `${etStr} · ${errMsg}` : errMsg;
       if (pill) {
+        pill.classList.remove("status-warn");
         pill.classList.add("status-err");
-        pill.title = `TradingView Scanner Error: ${errMsg}`;
+        pill.title = `TradingView Scanner Error: ${errMsg}${etStr ? ` (ET ${etStr})` : ""} · Click to retry now`;
       }
       return;
     }
@@ -173,7 +194,7 @@
     const sess = (st.market || "open").toUpperCase();
     txt.textContent = `${rt} · ${sess} · ${st.et || ""}`;
     if (pill) {
-      pill.classList.remove("status-err");
+      pill.classList.remove("status-err", "status-warn");
       pill.title = `TradingView Scanner Status · ${rt} (${sess})`;
     }
   }

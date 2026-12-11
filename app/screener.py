@@ -119,7 +119,18 @@ class ScreenerWorker(threading.Thread):
         self._states: dict[str, _ScreenState] = {}
         self._wake = threading.Event()
         self.last_rows: dict = {}
-        self.status = {"ok": False, "error": "", "realtime": None, "last": 0}
+        self.status = {"ok": False, "error": "", "realtime": None, "last": 0, "backoff_sec": 0}
+
+    def _backoff_remaining(self) -> int:
+        fn = getattr(self.client, "backoff_remaining", None)
+        if callable(fn):
+            try:
+                val = fn()
+                if isinstance(val, (int, float)) and not isinstance(val, bool):
+                    return max(0, int(val))
+            except Exception:
+                pass
+        return 0
 
     def poke(self) -> None:
         self._wake.set()
@@ -148,6 +159,7 @@ class ScreenerWorker(threading.Thread):
         )
         return {
             **self.status,
+            "backoff_sec": self._backoff_remaining(),
             "market": S.market_state(),
             "auto_session": S.current_session(),
             "et": S.now_et().strftime("%H:%M:%S"),
@@ -168,13 +180,13 @@ class ScreenerWorker(threading.Thread):
         # Always poll the active screen first so filter edits/tab switches resolve immediately
         screens.sort(key=lambda s: 0 if s["id"] == active_id else 1)
         active_failed = False
-        for idx, screen in enumerate(screens):
-            if idx > 0:
-                time.sleep(0.15)
+        for screen in screens:
             is_active = screen["id"] == active_id
             ok = self._poll_screen(screen, c, is_active, preserve_error=active_failed)
             if is_active and not ok:
                 active_failed = True
+            if not ok and self._backoff_remaining() > 0:
+                break
         self.emit("status", self.status_payload())
 
     def _poll_screen(self, screen: dict, c: dict, active: bool, preserve_error: bool = False) -> bool:
