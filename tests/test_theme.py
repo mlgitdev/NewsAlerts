@@ -62,11 +62,13 @@ class TestGlassThemeConfig(unittest.TestCase):
 
 
 class TestGlassThemeFrontendAndContracts(unittest.TestCase):
-    def test_version_is_major_3_0_0_and_wiki_footer_matches(self):
+    def test_version_is_major_3_and_wiki_footer_matches(self):
+        from app.version import SemVer
         ver = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        self.assertEqual(ver, "3.0.0")
+        parsed = SemVer.parse(ver)
+        self.assertGreaterEqual(parsed.major, 3)
         footer = (ROOT / "docs" / "wiki" / "_Footer.md").read_text(encoding="utf-8")
-        self.assertIn("v3.0.0", footer)
+        self.assertIn(f"v{ver}", footer)
 
     def test_util_js_exposes_shared_apply_theme_with_readability_floor(self):
         util_js = (ROOT / "web" / "js" / "util.js").read_text(encoding="utf-8")

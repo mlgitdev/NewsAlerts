@@ -79,6 +79,11 @@ class Api:
             "tv_username": tv_auth.get("username", ""),
             "tv_pro_plan": tv_auth.get("pro_plan", ""),
             "tv_error": tv_auth.get("error", ""),
+            "news_status": (
+                a.news.status()
+                if hasattr(a.news, "status")
+                else {"ok": None, "state": "idle", "sources": [], "last_ok": 0.0, "error": ""}
+            ),
             "app_dir": str(APP_DIR),
             "secrets_file": str(sec_file) if sec_file else "",
             "has_keys_toml": bool(sec_file and sec_file.is_file()),
@@ -175,6 +180,11 @@ class Api:
             "ticker": ticker,
             "items": NewsService.recent(items, c["news"]["recency_hours"], c["news"]["benzinga_only"]),
             "total": len(items),
+            "status": (
+                a.news.status()
+                if hasattr(a.news, "status")
+                else {"ok": None, "state": "idle", "sources": [], "last_ok": 0.0, "error": ""}
+            ),
         }
 
     def get_story(self, story_id: str):
@@ -277,6 +287,8 @@ class Api:
 
     def refresh(self):
         """Trigger an immediate screener re-scan."""
+        if hasattr(self._app.client, "clear_backoff"):
+            self._app.client.clear_backoff()
         self._app.screener.poke()
         return True
 

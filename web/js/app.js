@@ -40,6 +40,9 @@
     } else if (state.tv_connected !== undefined) {
       updateTvStatus(state);
     }
+    if (state.news_status && window.News && News.updateStatus) {
+      News.updateStatus(state.news_status);
+    }
     const tvBadge = U.$("#tv-status-badge");
     if (tvBadge) {
       tvBadge.onclick = () => Settings.open("general");
@@ -138,19 +141,41 @@
     }
   }
 
+  function sanitizeStatusError(raw) {
+    const clean = String(raw || "Disconnected")
+      .replace(/<!doctype[^>]*>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return clean || "Disconnected";
+  }
+
   function updateStatus(st) {
     Screener.status = st;
+    if (st.news_status && window.News && News.updateStatus) {
+      News.updateStatus(st.news_status);
+    }
+    const pill = U.$("#status-pill");
     const dot = U.$("#status-dot");
     const txt = U.$("#status-text");
     if (!st.ok) {
+      const errMsg = sanitizeStatusError(st.error);
       dot.className = "dot err";
-      txt.textContent = st.error || "Disconnected";
+      txt.textContent = errMsg;
+      if (pill) {
+        pill.classList.add("status-err");
+        pill.title = `TradingView Scanner Error: ${errMsg}`;
+      }
       return;
     }
     dot.className = "dot ok";
     const rt = st.realtime ? "RT" : "15m";
     const sess = (st.market || "open").toUpperCase();
     txt.textContent = `${rt} · ${sess} · ${st.et || ""}`;
+    if (pill) {
+      pill.classList.remove("status-err");
+      pill.title = `TradingView Scanner Status · ${rt} (${sess})`;
+    }
   }
 
   function initTopbarScroll() {

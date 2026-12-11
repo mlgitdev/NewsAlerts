@@ -72,7 +72,16 @@
         const tr = e.target.closest("tr[data-t]"); if (tr) App.api().open_chart(tr.dataset.t);
       });
       App.sub("screener", (d) => { if (d.screen_id === App.config.active_screen) { Screener.data = d; Screener.renderTable(); } });
-      App.sub("status", (s) => { const prev = Screener.status.auto_session; Screener.status = s; if (prev !== s.auto_session) Screener.renderBar(); });
+      App.sub("status", (s) => {
+        const prevSess = Screener.status.auto_session;
+        const prevOk = Screener.status.ok;
+        const prevErr = Screener.status.error;
+        Screener.status = s;
+        if (prevSess !== s.auto_session) Screener.renderBar();
+        if (!Screener.data && (prevOk !== s.ok || prevErr !== s.error)) {
+          Screener.renderTable();
+        }
+      });
       document.addEventListener("keydown", Screener.keys);
       Screener.renderBar();
     },
@@ -407,7 +416,37 @@
         html: c.label + (sortK === c.k ? `<span class="arr">${s.sort.dir === "desc" ? "↓" : "↑"}</span>` : ""),
       }))));
       const d = Screener.data;
-      if (!d) { Screener.tbody.replaceChildren(U.el("tr", {}, U.el("td", { colspan: cols.length, class: "empty" }, U.el("div", { class: "big" }, "⏳"), "Loading screener…"))); return; }
+      const sessKey = (d && d.session) || Screener.session();
+      const sessName = { pre: "Pre-market", regular: "Regular hours", post: "Post-market" }[sessKey] || sessKey;
+      if (!d) {
+        const hasErr = Screener.status && Screener.status.ok === false && !!Screener.status.error;
+        Screener.title.innerHTML = `${U.esc(s.name)} <span class="sub">· ${sessName} · ${hasErr ? "Scanner error" : "Loading…"}</span>`;
+        if (hasErr) {
+          const retryBtn = U.el("button", {
+            type: "button",
+            class: "btn sm primary",
+            style: "margin-top:12px;",
+            onclick: () => {
+              Screener.status = Object.assign({}, Screener.status, { error: "" });
+              Screener.renderTable();
+              App.api().refresh();
+            },
+          }, "↻ Retry now");
+          Screener.tbody.replaceChildren(
+            U.el("tr", {},
+              U.el("td", { colspan: cols.length, class: "empty" },
+                U.el("div", { class: "big" }, "⚠️"),
+                U.el("div", { style: "color:var(--text);font-weight:600;margin-bottom:4px;" }, "Scanner temporarily unavailable"),
+                U.el("div", { class: "muted", style: "font-size:12px;max-width:460px;margin:0 auto;" }, String(Screener.status.error)),
+                retryBtn
+              )
+            )
+          );
+        } else {
+          Screener.tbody.replaceChildren(U.el("tr", {}, U.el("td", { colspan: cols.length, class: "empty" }, U.el("div", { class: "big" }, "⏳"), "Loading screener…")));
+        }
+        return;
+      }
 
       let activeRows = d.rows;
       if (window.App && App.config && App.config.filter_banned && App.config.banned_symbols && App.config.banned_symbols.length) {
@@ -419,7 +458,6 @@
         });
       }
 
-      const sessName = { pre: "Pre-market", regular: "Regular hours", post: "Post-market" }[d.session || Screener.session()];
       Screener.title.innerHTML = `${U.esc(s.name)} <span class="sub">· ${sessName} · ${activeRows.length} symbols${activeRows.length !== d.rows.length ? ` (${d.rows.length - activeRows.length} banned hidden)` : ""}</span>`;
       const cnt = document.getElementById("tab-count-" + s.id); if (cnt) cnt.textContent = activeRows.length;
       if (!activeRows.length) { Screener.tbody.replaceChildren(U.el("tr", {}, U.el("td", { colspan: cols.length, class: "empty" }, U.el("div", { class: "big" }, "🔍"), "No symbols match these filters right now. You'll hear the bell when one shows up."))); return; }

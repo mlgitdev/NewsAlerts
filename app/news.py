@@ -27,10 +27,25 @@ class NewsProvider(ABC):
     @abstractmethod
     def story(self, story_id: str) -> dict: ...
 
+    def status(self) -> dict:
+        return {"ok": None, "state": "idle", "sources": [], "last_ok": 0.0, "error": ""}
+
 
 class TradingViewNews(NewsProvider):
     def __init__(self, client: TVClient) -> None:
         self.c = client
+
+    def status(self) -> dict:
+        st = self.c.get_news_status() if hasattr(self.c, "get_news_status") else {}
+        ok = st.get("ok")
+        state = "online" if ok is True else ("error" if ok is False else "idle")
+        return {
+            "ok": ok,
+            "state": state,
+            "sources": ["TradingView"] if ok is True else [],
+            "last_ok": float(st.get("last_ok") or 0.0),
+            "error": str(st.get("error") or ""),
+        }
 
     def headlines(self, ticker: str) -> list[dict]:
         out = []
@@ -66,11 +81,30 @@ class AlpacaNews(NewsProvider):
         self._max_stories = max_stories
         self._stories: OrderedDict[str, dict] = OrderedDict()
         self._lock = threading.Lock()
+        self._status = {"ok": None, "error": "", "last_ok": 0.0, "last_check": 0.0}
+
+    def status(self) -> dict:
+        with self._lock:
+            configured = bool(self.key_id and self.secret_key)
+            st = dict(self._status)
+        if not configured:
+            return {"ok": None, "state": "idle", "sources": [], "last_ok": 0.0, "error": ""}
+        ok = st.get("ok")
+        state = "online" if ok is True else ("error" if ok is False else "idle")
+        return {
+            "ok": ok,
+            "state": state,
+            "sources": ["Alpaca Benzinga"] if ok is True else [],
+            "last_ok": float(st.get("last_ok") or 0.0),
+            "error": str(st.get("error") or ""),
+        }
 
     def update_credentials(self, key_id: str, secret_key: str) -> None:
         with self._lock:
             self.key_id = key_id.strip()
             self.secret_key = secret_key.strip()
+            if not (self.key_id and self.secret_key):
+                self._status = {"ok": None, "error": "", "last_ok": 0.0, "last_check": 0.0}
 
     def headlines(self, ticker: str) -> list[dict]:
         with self._lock:
@@ -84,9 +118,12 @@ class AlpacaNews(NewsProvider):
             "APCA-API-KEY-ID": kid,
             "APCA-API-SECRET-KEY": sec,
         }
+        now = time.time()
         try:
             r = requests.get(url, headers=headers, timeout=6)
             if r.status_code != 200:
+                with self._lock:
+                    self._status.update(ok=False, error=f"Alpaca HTTP {r.status_code}", last_check=now)
                 return []
             news = r.json().get("news", [])
             out = []
@@ -128,8 +165,12 @@ class AlpacaNews(NewsProvider):
                     "summary": summary[:220] if summary else "",
                 })
             out.sort(key=lambda x: x["published"], reverse=True)
+            with self._lock:
+                self._status.update(ok=True, error="", last_ok=now, last_check=now)
             return out
         except Exception as e:
+            with self._lock:
+                self._status.update(ok=False, error=str(e)[:80], last_check=now)
             log.warning("Alpaca news error for %s: %s", ticker, e)
             return []
 
@@ -171,6 +212,32 @@ class CombinedNews(NewsProvider):
             except Exception:
                 pass
         return {"html": "", "source_url": ""}
+
+    def status(self) -> dict:
+        sources: list[str] = []
+        errors: list[str] = []
+        last_ok = 0.0
+        saw_ok = False
+        saw_err = False
+        for p in self.providers:
+            st = p.status() if hasattr(p, "status") else {}
+            ok = st.get("ok")
+            if st.get("last_ok"):
+                last_ok = max(last_ok, float(st["last_ok"]))
+            if ok is True:
+                saw_ok = True
+                for src in st.get("sources") or []:
+                    if src not in sources:
+                        sources.append(src)
+            elif ok is False:
+                saw_err = True
+                if st.get("error"):
+                    errors.append(str(st["error"]))
+        if saw_ok:
+            return {"ok": True, "state": "online", "sources": sources, "last_ok": last_ok, "error": ""}
+        if saw_err:
+            return {"ok": False, "state": "error", "sources": [], "last_ok": last_ok, "error": " · ".join(errors[:2])}
+        return {"ok": None, "state": "idle", "sources": [], "last_ok": last_ok, "error": ""}
 
 
 _TAGS = {"p": "p", "b": "b", "strong": "b", "i": "i", "em": "i", "ul": "ul", "ol": "ol",
@@ -240,6 +307,11 @@ class NewsService:
         with self._lock:
             hit = self._cache.get(ticker)
         return hit[1] if hit else None
+
+    def status(self) -> dict:
+        if hasattr(self.p, "status"):
+            return self.p.status()
+        return {"ok": None, "state": "idle", "sources": [], "last_ok": 0.0, "error": ""}
 
     def story(self, story_id: str) -> dict:
         with self._lock:
