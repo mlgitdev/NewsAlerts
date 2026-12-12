@@ -67,7 +67,7 @@ Active momentum day trading requires spotting low-float runners the split second
     <img src="docs/img/terminal.png" alt="NewsAlerts Real-Time Momentum Terminal" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>Live institutional terminal capture (v3.0.0 — Default iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 70%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>), running momentum tape with floating <code>↑ Back to Top</code> pill, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, interactive 🚫 Banned filter, catalyst news wire, and BamSEC SEC filings intelligence.</em></small>
+  <small><em>Live institutional terminal capture (v3.4.0 — iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 76%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames, resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) with Company Origin &amp; Exchange Listing, BamSEC SEC filings radar (<code>42 SEC</code>), running momentum tape, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
 </p>
 
 <table width="100%">
@@ -105,7 +105,7 @@ Active momentum day trading requires spotting low-float runners the split second
         <h3>⚡ Real-Time Momentum Screener</h3>
         <p><b>Sub-second low-float scanner built for intraday velocity</b></p>
         <ul>
-          <li><b>Live Inbound Badges</b>: Instant visual <code>NEW</code> badge the exact second a ticker enters criteria.</li>
+          <li><b>Live Inbound &amp; Fresh-News Badges</b>: Instant visual <code>NEW</code> badge when a ticker enters criteria, plus a clickable <code>🔥</code> fresh-news flame synced live to your <code>Benzinga only</code> &amp; recency timeframe.</li>
           <li><b>Multi-Tab Presets</b>: Inline <code>+</code> add, <code>⧉</code> duplicate, and right-side <code>×</code> close buttons on every tab without right-clicking.</li>
           <li><b>Dynamic Momentum Filtering</b>: Real-time scan criteria on Float, Price, % Change, and Relative Volume.</li>
           <li><b>Live Shortability Indicators</b>: Broker-grade <code>NO BORROW</code>, <code>HTB</code>, and <code>ETB</code> badges on every row.</li>
@@ -202,14 +202,13 @@ Active momentum day trading requires spotting low-float runners the split second
     </tr>
     <tr>
       <td width="32%" valign="top">
-        <h3>📰 Instant Catalyst Confirmation</h3>
-        <p><b>Zero-lag Benzinga &amp; PR news wire with on-demand US symbol search</b></p>
+        <h3>📰 Catalyst Wire &amp; Stock Info Split View</h3>
+        <p><b>Zero-lag Benzinga &amp; PR wire paired with resizable Company Origin &amp; Exchange Listing</b></p>
         <ul>
-          <li><b>Custom US Symbol Search</b>: Inspect real-time quotes, float, borrow locates, and Benzinga headlines for any US equity (AMEX, NASDAQ, NYSE).</li>
-          <li><b>Interactive Watchlist Chips</b>: Pinned quick-access chips for rapid one-click ticker switching.</li>
-          <li><b>Eliminate the 15-Minute Lag</b>: Retail charts lag by 5–15 min; NewsAlerts surfaces wire PRs the moment they cross.</li>
-          <li><b>One-Click Chart Popout</b>: Dedicated chart icon button opens the live TradingView chart in your browser.</li>
-          <li><b>Custom Time Horizon</b>: Filter news stories from the last 1 hour to 7 days with a single click.</li>
+          <li><b>Optional Resizable Split View (<code>◫ Split</code>)</b>: View live Wire News headlines and Stock Info simultaneously with a draggable internal splitter persisted across restarts.</li>
+          <li><b>Origin &amp; Exchange Intelligence</b>: Inspect NYSE/NASDAQ/AMEX listing, country of origin (with amber foreign-issuer &amp; offshore ISIN alerts), headquarters, founded/IPO date, float, Bid/Ask, VWAP, and overview.</li>
+          <li><b>Custom US Symbol Search &amp; Chips</b>: Inspect any US equity on demand with pinned quick-access chips and live <code>● Online</code> wire telemetry.</li>
+          <li><b>Eliminate the 15-Minute Lag</b>: Retail charts lag by 5–15 min; NewsAlerts surfaces wire PRs the moment they cross with one-click TradingView chart popout.</li>
         </ul>
       </td>
       <td width="68%" align="center" valign="middle">
