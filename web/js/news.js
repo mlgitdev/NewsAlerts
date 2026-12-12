@@ -24,6 +24,9 @@
     bamsecFilter: "all",
     bamsecDrawerFilter: "all",
     bamsecSearchTerm: "",
+    stockInfoData: null,
+    stockInfoLoading: false,
+    stockInfoReqId: 0,
 
     mount() {
       News.head = U.$("#news-head");
@@ -33,13 +36,15 @@
       News.symBtn = U.$("#news-sym-go");
       News.chips = U.$("#news-chips");
 
-      // BamSEC elements
+      // Sub-tabs & BamSEC / Stock Info elements
       News.subtabs = U.$("#news-subtabs");
       News.subtabWire = U.$("#subtab-wire");
+      News.subtabInfo = U.$("#subtab-info");
       News.subtabBamsec = U.$("#subtab-bamsec");
       News.tabBadge = U.$("#bamsec-tab-badge");
       News.modeToggleBtn = U.$("#btn-bamsec-mode-toggle");
       News.drawer = U.$("#bamsec-drawer");
+      News.infoView = U.$("#stock-info-view");
       News.fullView = U.$("#bamsec-full-view");
 
       if (News.symInput) {
@@ -56,6 +61,9 @@
 
       if (News.subtabWire) {
         News.subtabWire.onclick = () => News.switchSubtab("wire");
+      }
+      if (News.subtabInfo) {
+        News.subtabInfo.onclick = () => News.switchSubtab("info");
       }
       if (News.subtabBamsec) {
         News.subtabBamsec.onclick = () => News.switchSubtab("bamsec");
@@ -210,6 +218,7 @@
       );
       if (News.subtabs) News.subtabs.style.display = "none";
       if (News.drawer) News.drawer.style.display = "none";
+      if (News.infoView) News.infoView.style.display = "none";
       if (News.fullView) News.fullView.style.display = "none";
       News.renderChips();
     },
@@ -220,6 +229,8 @@
         News.open = new Set();
         News.bamsecData = null;
         News.bamsecSearchTerm = "";
+        News.stockInfoData = null;
+        News.stockInfoLoading = false;
       }
       // Always return to wire news tab when selecting any ticker
       News.bamsecActiveTab = "wire";
@@ -227,6 +238,7 @@
       News.info = info || null;
       News.renderHead();
       News.renderChips();
+      News.renderBamsec();
 
       App.api().get_quote(ticker).then((q) => {
         if (q && News.ticker === ticker) {
@@ -271,6 +283,7 @@
       refresh.onclick = () => {
         News.load(true);
         if (bamsecEnabled) News.loadBamsec(News.ticker, true);
+        if (News.bamsecActiveTab === "info" || News.stockInfoData) News.loadStockInfo(News.ticker, true);
       };
       chart.onclick = () => App.api().open_chart(News.ticker);
 
@@ -359,7 +372,12 @@
               i.sc != null ? U.el("span", { class: "num " + U.cls(i.sc), style: "font-weight:600;margin-left:6px;font-size:12.5px" }, U.pct(i.sc)) : null,
               bTag,
               bamsecBadge),
-            U.el("div", { class: "sub", title: metaParts.join(" · ") }, metaParts.join(" · ")))),
+            U.el("div", {
+              class: "sub sub-clickable",
+              title: (metaParts.join(" · ") ? metaParts.join(" · ") + " — " : "") + "Click to open Stock Info",
+              onclick: () => News.switchSubtab("info"),
+            }, metaParts.join(" · "))),
+        ),
         U.el("div", { class: "spacer" }), bamsecBtn, chart, refresh);
     },
 
@@ -484,45 +502,239 @@
 
     renderBamsec() {
       const cfg = App.config.news || {};
-      if (cfg.bamsec_enabled === false) {
+      const bamsecEnabled = cfg.bamsec_enabled !== false;
+      const mode = cfg.bamsec_mode || "drawer";
+      const hasTicker = !!News.ticker;
+
+      if (!hasTicker) {
         if (News.subtabs) News.subtabs.style.display = "none";
         if (News.drawer) News.drawer.style.display = "none";
+        if (News.infoView) News.infoView.style.display = "none";
         if (News.fullView) News.fullView.style.display = "none";
         if (News.tools) News.tools.style.display = "";
         if (News.list) News.list.style.display = "";
         return;
       }
 
-      const mode = cfg.bamsec_mode || "drawer";
-
-      if (mode === "tabs") {
-        if (News.drawer) News.drawer.style.display = "none";
-        if (News.subtabs) News.subtabs.style.display = "";
-
-        if (News.bamsecActiveTab === "bamsec") {
-          if (News.subtabWire) News.subtabWire.classList.remove("active");
-          if (News.subtabBamsec) News.subtabBamsec.classList.add("active");
-          if (News.tools) News.tools.style.display = "none";
-          if (News.list) News.list.style.display = "none";
-          if (News.fullView) {
-            News.fullView.style.display = "";
-            News.renderBamsecFullView();
-          }
-        } else {
-          if (News.subtabWire) News.subtabWire.classList.add("active");
-          if (News.subtabBamsec) News.subtabBamsec.classList.remove("active");
-          if (News.tools) News.tools.style.display = "";
-          if (News.list) News.list.style.display = "";
-          if (News.fullView) News.fullView.style.display = "none";
-        }
-      } else {
-        // Drawer mode
-        if (News.subtabs) News.subtabs.style.display = "none";
-        if (News.fullView) News.fullView.style.display = "none";
-        if (News.tools) News.tools.style.display = "";
-        if (News.list) News.list.style.display = "";
-        News.renderBamsecDrawer();
+      if (!bamsecEnabled && News.bamsecActiveTab === "bamsec") {
+        News.bamsecActiveTab = "wire";
       }
+      if (bamsecEnabled && mode !== "tabs" && News.bamsecActiveTab === "bamsec") {
+        News.bamsecActiveTab = "wire";
+      }
+
+      // Always display sub-tabs bar whenever a symbol is selected so Stock Info is always reachable
+      if (News.subtabs) News.subtabs.style.display = "";
+      if (News.subtabBamsec) {
+        News.subtabBamsec.style.display = (bamsecEnabled && mode === "tabs") ? "" : "none";
+      }
+      if (News.modeToggleBtn) {
+        News.modeToggleBtn.style.display = bamsecEnabled ? "" : "none";
+        News.modeToggleBtn.textContent = mode === "tabs" ? "⊟ Drawer View" : "⊞ Tabs View";
+      }
+
+      const active = News.bamsecActiveTab || "wire";
+      if (News.subtabWire) News.subtabWire.classList.toggle("active", active === "wire");
+      if (News.subtabInfo) News.subtabInfo.classList.toggle("active", active === "info");
+      if (News.subtabBamsec) News.subtabBamsec.classList.toggle("active", active === "bamsec");
+
+      if (active === "info") {
+        if (News.drawer) News.drawer.style.display = "none";
+        if (News.tools) News.tools.style.display = "none";
+        if (News.list) News.list.style.display = "none";
+        if (News.fullView) News.fullView.style.display = "none";
+        if (News.infoView) {
+          News.infoView.style.display = "";
+          News.renderStockInfo();
+        }
+        return;
+      }
+
+      if (News.infoView) News.infoView.style.display = "none";
+
+      if (bamsecEnabled && mode === "tabs" && active === "bamsec") {
+        if (News.drawer) News.drawer.style.display = "none";
+        if (News.tools) News.tools.style.display = "none";
+        if (News.list) News.list.style.display = "none";
+        if (News.fullView) {
+          News.fullView.style.display = "";
+          News.renderBamsecFullView();
+        }
+        return;
+      }
+
+      // Wire News active
+      if (News.fullView) News.fullView.style.display = "none";
+      if (News.tools) News.tools.style.display = "";
+      if (News.list) News.list.style.display = "";
+      if (bamsecEnabled && mode !== "tabs") {
+        News.renderBamsecDrawer();
+      } else if (News.drawer) {
+        News.drawer.style.display = "none";
+      }
+    },
+
+    async loadStockInfo(ticker, force = false) {
+      if (!ticker) return;
+      const reqId = ++News.stockInfoReqId;
+      News.stockInfoLoading = true;
+      if (News.bamsecActiveTab === "info") News.renderStockInfo();
+      try {
+        const res = await App.api().get_stock_info(ticker, !!force);
+        if (reqId !== News.stockInfoReqId || News.ticker !== ticker) return;
+        News.stockInfoData = res || { ok: false, error: "Empty response" };
+      } catch (err) {
+        if (reqId !== News.stockInfoReqId || News.ticker !== ticker) return;
+        News.stockInfoData = { ok: false, error: String(err) };
+      } finally {
+        if (reqId === News.stockInfoReqId) {
+          News.stockInfoLoading = false;
+          if (News.bamsecActiveTab === "info") News.renderStockInfo();
+        }
+      }
+    },
+
+    renderStockInfo() {
+      if (!News.infoView) return;
+      if (!News.ticker) {
+        News.infoView.replaceChildren();
+        return;
+      }
+      if (!News.stockInfoData && !News.stockInfoLoading) {
+        News.loadStockInfo(News.ticker, false);
+        return;
+      }
+      if (News.stockInfoLoading && !News.stockInfoData) {
+        News.infoView.replaceChildren(
+          U.el("div", { class: "empty" }, U.el("div", { class: "big" }, "🏢"), "Loading company & origin profile…")
+        );
+        return;
+      }
+
+      const d = News.stockInfoData || {};
+      if (!d.ok) {
+        const retryBtn = U.el("button", {
+          type: "button",
+          class: "btn sm primary",
+          style: "margin-top:10px",
+          onclick: () => News.loadStockInfo(News.ticker, true),
+        }, "↻ Retry");
+        News.infoView.replaceChildren(
+          U.el("div", { class: "empty" },
+            U.el("div", { class: "big" }, "⚠️"),
+            U.el("div", { style: "color:var(--text);font-weight:600;margin-bottom:4px" }, "Unable to load Stock Info"),
+            U.el("div", { class: "muted", style: "font-size:12px" }, d.error || "Profile unavailable right now."),
+            retryBtn
+          )
+        );
+        return;
+      }
+
+      const fmtNum = (n) => (n == null || !Number.isFinite(Number(n))) ? "—" : Number(n).toLocaleString("en-US");
+      const kv = (label, val, extraClass = "") => U.el("div", { class: "si-kv" },
+        U.el("span", { class: "si-k" }, label),
+        U.el("span", { class: "si-v " + extraClass }, val || "—")
+      );
+
+      // 1. Origin & Listing Card
+      const countryText = d.country || d.location || "Unknown";
+      const originBadge = U.el("span", {
+        class: "origin-badge " + (d.is_foreign ? "origin-foreign" : "origin-us"),
+        title: d.is_foreign
+          ? `Non-US issuer origin (${countryText}${d.jurisdiction && d.jurisdiction !== countryText ? ` · Incorporated in ${d.jurisdiction}` : ""})`
+          : "United States domestic issuer",
+      }, d.is_foreign ? `🌍 ${countryText} · Foreign Issuer` : `🇺🇸 ${countryText}`);
+
+      const exBadge = U.el("span", { class: "si-exchange-badge" }, d.exchange || "US");
+
+      const originRows = [
+        kv("Exchange", d.exchange_name && d.exchange_name !== d.exchange ? `${d.exchange} (${d.exchange_name})` : (d.exchange || "—")),
+        kv("Country / Origin", countryText, d.is_foreign ? "si-warn" : ""),
+        d.location && d.location !== countryText ? kv("Headquarters", d.location) : null,
+        d.jurisdiction && d.jurisdiction !== countryText ? kv("Incorporated", `${d.jurisdiction}${d.isin ? ` (${d.isin.slice(0, 2)})` : ""}`, d.is_foreign ? "si-warn" : "") : null,
+        kv("Security Type", d.security_type || "Equity"),
+        d.founded ? kv("Founded", d.founded) : null,
+        d.listed_date ? kv("Listed / IPO", d.listed_date, "num") : null,
+        d.isin ? kv("ISIN", d.isin, "num") : null,
+        d.cusip ? kv("CUSIP", d.cusip, "num") : null,
+      ].filter(Boolean);
+
+      const originCard = U.el("div", { class: "si-card" },
+        U.el("div", { class: "si-card-head" },
+          U.el("span", {}, "🌐 Origin & Exchange Listing"),
+          U.el("div", { class: "spacer" }),
+          exBadge,
+          originBadge
+        ),
+        U.el("div", { class: "si-grid" }, ...originRows)
+      );
+
+      // 2. Trading & Float Snapshot Card
+      const snap = d.snapshot || (News.info && News.info.snapshot) || {};
+      const det = d.details || (News.info && News.info.details) || {};
+      const b = d.borrow || (News.info && News.info.borrow) || { status: "na", label: "N/A" };
+      const bidAsk = (snap.bid != null && snap.ask != null && (snap.bid > 0 || snap.ask > 0))
+        ? `$${Number(snap.bid).toFixed(2)}×${snap.bid_size || 0} / $${Number(snap.ask).toFixed(2)}×${snap.ask_size || 0}`
+        : "—";
+      const range52 = (d.low_52w != null && d.high_52w != null)
+        ? `${U.price(d.low_52w)} – ${U.price(d.high_52w)}`
+        : "—";
+      const floatVal = d.float != null
+        ? (d.float_pct != null ? `${U.big(d.float)} (${d.float_pct}%)` : U.big(d.float))
+        : "—";
+
+      const statsCard = U.el("div", { class: "si-card" },
+        U.el("div", { class: "si-card-head" },
+          U.el("span", {}, "📊 Trading & Float Snapshot"),
+          U.el("div", { class: "spacer" }),
+          U.el("span", { class: "tag-borrow " + b.status }, b.label)
+        ),
+        U.el("div", { class: "si-grid" },
+          kv("Market Cap", U.big(d.mcap), "num"),
+          kv("Float", floatVal, "num"),
+          kv("Shares Out", U.big(d.shares_outstanding), "num"),
+          kv("52W Range", range52, "num"),
+          kv("Avg Vol (10d)", U.big(d.avg_vol_10d), "num"),
+          kv("Avg Vol (30d)", U.big(d.avg_vol_30d), "num"),
+          kv("Bid / Ask", bidAsk, "num"),
+          kv("VWAP", snap.vwap > 0 ? U.price(snap.vwap) : "—", "num"),
+          kv("Beta (1Y)", d.beta != null ? U.dec(d.beta) : "—", "num"),
+          kv("Marginable", det.marginable === true ? "Yes" : (det.marginable === false ? "No" : "—"))
+        )
+      );
+
+      // 3. Company Profile Card
+      let websiteEl = null;
+      if (d.website && /^https?:\/\//i.test(d.website)) {
+        websiteEl = U.el("button", {
+          type: "button",
+          class: "btn sm si-web-btn",
+          title: `Open ${d.website} in browser`,
+          onclick: () => App.api().open_url(d.website),
+        }, "🔗 Website ↗");
+      }
+
+      const compCard = U.el("div", { class: "si-card" },
+        U.el("div", { class: "si-card-head" },
+          U.el("span", {}, "🏢 Company Overview"),
+          U.el("div", { class: "spacer" }),
+          websiteEl
+        ),
+        U.el("div", { class: "si-company-name" }, d.name || d.symbol),
+        U.el("div", { class: "si-grid" },
+          kv("Sector", d.sector || "—"),
+          kv("Industry", d.industry || "—"),
+          kv("Employees", d.employees != null ? fmtNum(d.employees) : "—", "num"),
+          kv("CEO", d.ceo || "—")
+        ),
+        d.summary
+          ? U.el("p", { class: "si-summary" }, d.summary)
+          : U.el("div", { class: "muted", style: "font-size:11.5px;margin-top:8px" }, "No extended business summary returned for this symbol.")
+      );
+
+      News.infoView.replaceChildren(
+        U.el("div", { class: "stock-info-stack" }, originCard, statsCard, compCard)
+      );
     },
 
     renderBamsecDrawer() {
@@ -789,6 +1001,9 @@
     switchSubtab(tab) {
       News.bamsecActiveTab = tab;
       News.renderBamsec();
+      if (tab === "info" && News.ticker && !News.stockInfoData && !News.stockInfoLoading) {
+        News.loadStockInfo(News.ticker, false);
+      }
     },
 
     render(items, freshIds, total) {

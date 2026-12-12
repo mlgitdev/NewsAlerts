@@ -445,6 +445,13 @@ The right-hand pane combines real-time catalyst PR headlines with deep SEC EDGAR
 - **Auto-Refresh**: Background refresh every 30s while a ticker is selected; new headlines trigger subtle border pulse (+ optional audio bell).
 - **Empty State**: Hero graphic with immediate guidance to select a symbol from the Screener or Tape, or enter a custom US symbol.
 
+### 7.2.1 Stock Info & Company Origin Tab (`#subtab-info`, `#stock-info-view`)
+- **Always Reachable Sub-Tab**: Whenever a symbol is selected in the right-hand pane, `#news-subtabs` remains visible with **`🏢 Stock Info`** directly beside **`📰 Wire News`** (in BamSEC `drawer`, `tabs`, and `disabled` modes, while still honoring full BamSEC DOM/network opt-out). Clicking the header metadata subtitle also jumps directly to Stock Info.
+- **Origin & Exchange Listing Card**: Displays exchange listing (`NASDAQ` / `NYSE` / `AMEX` + full exchange name), **Country / Origin** (`app/profile.py` from TradingView scanner), highlighted amber **Foreign Issuer** badge (`.origin-foreign`) for non-US countries or non-US ISIN incorporation prefixes (e.g. Hong Kong, China, Cayman Islands `KY`), headquarters location, security type (`Common Stock` / `ADR`), founded year, listing date, and ISIN/CUSIP.
+- **Trading & Float Snapshot Card**: Market Cap, Float & Float % of Shares Outstanding, Shares Outstanding, 52W Range, 10d/30d Avg Volume, live Bid/Ask + Size, VWAP, Beta, Borrow Status (`ETB`/`HTB`/`NO BORROW`), and Marginable flag.
+- **Company Overview Card**: Full company name, Sector & Industry, Employees, CEO, strictly `http://`/`https://`-validated Website button (`POST /api/open_url`), and concise plain-text business overview.
+- **Backend (`app/profile.py`, `GET /api/stock_info`)**: Bounded thread-safe LRU TTL cache (15 min / 200 entries; never caches transient failures) combining TradingView scanner metadata, graceful-fallback symbol profile enrichment, and Alpaca snapshot/borrow data.
+
 ### 7.3 BamSEC Real-Time SEC Filings & Dilution Radar
 - **Architecture & Scraper (`app/bamsec.py`)**:
   - `BamSECService` executes high-speed retrieval of company SEC filings directly from BamSEC (`https://www.bamsec.com/search?q={ticker}`).
@@ -592,7 +599,7 @@ Settings modal (`#settings`, 9 tabs): **General & TV Login** · **Short Borrow**
 - **Storage Transparency & Direct Directory Access**: Settings → About and Settings → Backup & Sync display the active resolved OS directory (`APP_DIR`) on disk alongside a one-click `📂 Open App Data Folder` button (`POST /api/open_app_dir`, spawning Windows Explorer, macOS Finder, or Linux file manager) and `↺ Restore Factory Defaults` (`POST /api/reset_config`). Full Backup `.json` exports sanitize credentials by default unless explicitly opted in.
 - **Local HTTP API Security & Concurrency**: Mutating `POST /api/*` routes enforce localhost `Origin`/`Referer` verification (`guard_local_csrf` in `app/server.py`, blocking cross-site CSRF with HTTP 403). All responses disable caching (`Cache-Control: no-cache, no-store, must-revalidate`).
 - **Local HTTP API Routes (`app/server.py` ↔ `web/js/util.js`)**:
-  - **GET**: `/api/state`, `/api/events?after=<id>`, `/api/version`, `/api/tv_watchlists`, `/api/news`, `/api/story`, `/api/quote`, `/api/bamsec`.
+  - **GET**: `/api/state`, `/api/events?after=<id>`, `/api/version`, `/api/tv_watchlists`, `/api/news`, `/api/story`, `/api/quote`, `/api/bamsec`, `/api/stock_info`.
   - **POST (CSRF-guarded)**: `/api/config`, `/api/reset_config`, `/api/open_app_dir`, `/api/set_power`, `/api/set_volume`, `/api/set_focused`, `/api/set_on_top`, `/api/play_sound`, `/api/play_alert`, `/api/open_url`, `/api/open_chart`, `/api/pop_tape`, `/api/refresh`, `/api/clear_tape`, `/api/select_symbol`, `/api/tv_watchlist/select`, `/api/tv_watchlist/add`, `/api/ban_symbol`, `/api/unban_symbol`, `/api/toggle_filter_banned`, `/api/test_telegram`, `/api/test_alpaca`.
 - **Keyboard Shortcuts & Modifier Combos**: Hotkeys support both single keys (`m`, `t`, `Space`, `s`, `r`, `Escape`, `Enter`, `1`–`5`) and modifier combinations (default `toggle_telegram: "Ctrl+Shift+T"`), honoring user remappings cleanly.
 - **Credential Storage Architecture**: Credentials entered in the GUI are stored in `<APP_DIR>/config.json` with password masking and atomic writes. Alternatively, a standalone `<APP_DIR>/keys.toml` file can be used for separated secret management (which takes priority when present).
@@ -632,6 +639,7 @@ app/
   tape.py          – tape universe poller, silent startup seeding, rolling history, strategy engine, debounced disk persistence, telegram push
   news.py          – NewsProvider interface, TradingViewNews, AlpacaNews, CombinedNews, bounded LRU cache, safe AST→HTML
   bamsec.py        – BamSEC SEC EDGAR filings scraper, category parser, and bounded LRU TTL cache
+  profile.py       – StockProfileService: exchange listing, country/foreign-origin & ISIN jurisdiction, company profile & bounded LRU cache
   borrow.py        – short borrow locate service (Alpaca paper/live auto-routing + heuristic fallback)
   telegram.py      – async Telegram Bot API worker with queue lock checks, HTML escaping & 429 retry_after backoff
   sounds.py        – cross-platform sound discovery, volume scaling, throttled async playback

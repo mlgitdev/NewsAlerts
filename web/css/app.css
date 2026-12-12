@@ -2233,3 +2233,144 @@ body.theme-glass ::-webkit-scrollbar-thumb {
 body.theme-glass ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.46);
 }
+
+/* ============================================================================
+   v3.3.0 — Stock Info Tab (Origin, Exchange Listing, Company Overview & Stats)
+   ============================================================================ */
+.news-subtabs {
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.news-subtabs::-webkit-scrollbar { display: none; }
+.news-subtab {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 6px 8px;
+  font-size: 11.5px;
+}
+.news-subtabs .btn-mode-toggle {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.news-head .sub-clickable {
+  cursor: pointer;
+  transition: color .14s ease;
+}
+.news-head .sub-clickable:hover {
+  color: var(--cyan);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.stock-info-view {
+  padding: 10px 12px 18px;
+}
+.stock-info-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.si-card {
+  background: rgba(18, 24, 38, 0.72);
+  border: 1px solid var(--border-2);
+  border-radius: 12px;
+  padding: 11px 13px;
+}
+body.theme-glass .si-card {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, calc(var(--g-border-a) * 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--g-spec-a) * 0.65));
+}
+.si-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  color: var(--text-2);
+  text-transform: uppercase;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  flex-wrap: wrap;
+}
+.si-exchange-badge {
+  font-size: 10.5px;
+  font-weight: 750;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.18);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+  letter-spacing: .4px;
+}
+.origin-badge {
+  font-size: 10.5px;
+  font-weight: 750;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: .2px;
+  text-transform: none;
+}
+.origin-us {
+  background: rgba(34, 201, 147, 0.14);
+  border: 1px solid rgba(52, 227, 164, 0.4);
+  color: var(--mint);
+}
+.origin-foreign {
+  background: rgba(245, 176, 66, 0.18);
+  border: 1px solid rgba(245, 176, 66, 0.6);
+  color: var(--amber);
+  box-shadow: 0 0 10px rgba(245, 176, 66, 0.22);
+}
+.si-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 12px;
+}
+.si-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.si-k {
+  font-size: 10.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .35px;
+}
+.si-v {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.si-v.si-warn {
+  color: var(--amber);
+}
+.si-company-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #eef2fb;
+  margin-bottom: 8px;
+}
+.si-summary {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-2);
+  user-select: text;
+}
+.si-web-btn {
+  text-transform: none;
+  font-size: 11px;
+  padding: 2px 9px;
+}

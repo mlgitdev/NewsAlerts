@@ -210,6 +210,11 @@ class Api:
             return self._app.bamsec.get_filings(ticker, force=force)
         return {"ticker": ticker, "company": ticker, "bamsec_url": "", "categories": {}, "all_filings": [], "total": 0, "error": "BamSEC not available"}
 
+    def get_stock_info(self, ticker: str, force: bool = False):
+        if hasattr(self._app, "profiles") and self._app.profiles is not None:
+            return self._app.profiles.get_profile(ticker, force=force)
+        return {"ok": False, "ticker": ticker, "error": "Stock profile service not available"}
+
     def reset_config(self):
         """Restore all application configurations back to factory defaults."""
         c = self._app.cfg.reset()
