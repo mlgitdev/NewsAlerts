@@ -497,7 +497,27 @@
                 }
               }
             }, "🚫");
-            td.append(U.el("div", { class: "sym" }, U.logo(r.logoid, r.symbol), U.el("span", { class: "tkr" }, r.symbol), addBtn, banBtn, bTag, r.is_new ? U.el("span", { class: "tag-new" }, "NEW") : null));
+            let flameEl = null;
+            if (r.news > 0) {
+              const cfgNews = (window.App && App.config && App.config.news) ? App.config.news : {};
+              const hrs = Number(cfgNews.recency_hours) || 12;
+              const winLbl = hrs >= 24 && hrs % 24 === 0 ? `${hrs / 24}d` : `${hrs}h`;
+              const srcLbl = cfgNews.benzinga_only ? "Benzinga " : "";
+              const ageLbl = r.news_ts ? ` · latest ${U.ago(r.news_ts)}` : "";
+              flameEl = U.el("span", {
+                class: "sym-news-flame" + (r.news_bz ? " bz" : ""),
+                title: `🔥 ${r.news} fresh ${srcLbl}headline${r.news === 1 ? "" : "s"} in last ${winLbl}${ageLbl}`,
+                "aria-label": `${r.news} fresh news headline${r.news === 1 ? "" : "s"}`,
+                onclick: (e) => {
+                  e.stopPropagation();
+                  Screener.select(r.ticker);
+                  if (window.News && News.switchSubtab && App.config?.news?.bamsec_mode === "tabs") {
+                    News.switchSubtab("wire");
+                  }
+                },
+              }, "🔥");
+            }
+            td.append(U.el("div", { class: "sym" }, U.logo(r.logoid, r.symbol), U.el("span", { class: "tkr" }, r.symbol), flameEl, addBtn, banBtn, bTag, r.is_new ? U.el("span", { class: "tag-new" }, "NEW") : null));
           } else if (c.k === "desc") {
             td.append(U.el("div", { class: "desc", title: r.desc }, r.desc));
           } else if (c.k === "news_ts") {

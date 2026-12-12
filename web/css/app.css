@@ -518,6 +518,20 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; font-var
 }
 .news-flag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: rgba(59,130,246,.15); color: #8fb6ff; }
 .news-flag.bz { background: rgba(255,122,26,.16); color: var(--bz); }
+.sym-news-flame {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  font-size: 13px; line-height: 1; cursor: pointer;
+  margin-left: -3px;
+  filter: drop-shadow(0 0 5px rgba(245, 176, 66, 0.55));
+  transition: transform .12s ease, filter .12s ease;
+}
+.sym-news-flame.bz {
+  filter: drop-shadow(0 0 6px rgba(255, 122, 26, 0.85));
+}
+.sym-news-flame:hover {
+  transform: scale(1.16);
+  filter: drop-shadow(0 0 8px rgba(255, 122, 26, 0.95));
+}
 .empty { padding: 40px; text-align: center; color: var(--muted); }
 .grid td.empty {
   height: auto;

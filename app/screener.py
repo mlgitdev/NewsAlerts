@@ -117,6 +117,7 @@ class ScreenerWorker(threading.Thread):
         self.telegram = telegram
         self.prefetch = NewsPrefetcher(news)
         self._states: dict[str, _ScreenState] = {}
+        self._rows_lock = threading.Lock()
         self._wake = threading.Event()
         self.last_rows: dict = {}
         self.status = {"ok": False, "error": "", "realtime": None, "last": 0, "backoff_sec": 0}
@@ -226,13 +227,16 @@ class ScreenerWorker(threading.Thread):
         st.seeded = True
 
         rows = [self._row(r, session, st, c, now) for r in raw]
+        prefetch_cb = self._on_prefetch_news if active else None
         for r in rows:
-            self.prefetch.want(r["ticker"])
+            self.prefetch.want(r["ticker"], prefetch_cb)
 
         if active:
-            self.last_rows = {"screen_id": screen["id"], "session": session, "rows": rows,
-                              "seeded": was_seeded}
-            self.emit("screener", self.last_rows)
+            payload_rows = {"screen_id": screen["id"], "session": session, "rows": rows,
+                            "seeded": was_seeded}
+            with self._rows_lock:
+                self.last_rows = payload_rows
+            self.emit("screener", payload_rows)
 
         if new_syms and screen.get("alert") and was_seeded:
             filter_banned = bool(c.get("filter_banned", False))
@@ -259,6 +263,49 @@ class ScreenerWorker(threading.Thread):
                             self.telegram.send_new_symbol_alert(screen["name"], session, row_data, latest_title)
                     self.prefetch.want(t, self._on_new_symbol_news, priority=True)
         return True
+
+    def _on_prefetch_news(self, ticker: str, _items: list[dict]) -> None:
+        self.reproject_news(ticker=ticker)
+
+    def reproject_news(self, ticker: str | None = None) -> bool:
+        """Re-evaluate cached news counts/timestamps on active screener rows immediately."""
+        c = self.cfg.get()
+        nc = c.get("news", {}) if isinstance(c, dict) else {}
+        hours = float(nc.get("recency_hours", 12))
+        bz_only = bool(nc.get("benzinga_only", False))
+        changed = False
+        updated_payload = None
+        with self._rows_lock:
+            lr = self.last_rows
+            if not lr or not lr.get("rows"):
+                return False
+            new_rows = []
+            for row in lr["rows"]:
+                if ticker is not None and row.get("ticker") != ticker:
+                    new_rows.append(row)
+                    continue
+                cached = self.news.cached(row["ticker"])
+                fresh = NewsService.recent(cached, hours, bz_only) if cached else []
+                new_cnt = len(fresh)
+                new_ts = fresh[0]["published"] if fresh else None
+                new_bz = any(i.get("provider") == "benzinga" for i in fresh)
+                if (row.get("news") != new_cnt or row.get("news_ts") != new_ts
+                        or bool(row.get("news_bz")) != new_bz):
+                    changed = True
+                    updated_row = dict(row)
+                    updated_row["news"] = new_cnt
+                    updated_row["news_ts"] = new_ts
+                    updated_row["news_bz"] = new_bz
+                    new_rows.append(updated_row)
+                else:
+                    new_rows.append(row)
+            if changed:
+                updated_payload = dict(lr)
+                updated_payload["rows"] = new_rows
+                self.last_rows = updated_payload
+        if changed and updated_payload is not None:
+            self.emit("screener", updated_payload)
+        return changed
 
     def _on_new_symbol_news(self, ticker: str, items: list[dict]) -> None:
         c = self.cfg.get()
