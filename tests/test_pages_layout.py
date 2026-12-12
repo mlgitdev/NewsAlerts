@@ -50,6 +50,13 @@ class TestGitHubPagesWikiLayout(unittest.TestCase):
         self.assertIn("/download/", footer)
         self.assertIn("https://github.com/mlgitdev/NewsAlerts/wiki", footer)
 
+    def test_spec_documents_pages_wiki_layout(self):
+        spec = (ROOT / "docs" / "SPEC.md").read_text(encoding="utf-8")
+        self.assertIn("_config.yml", spec)
+        self.assertIn("_layouts/default.html", spec)
+        self.assertIn("sidebar.html", spec)
+        self.assertIn("footer.html", spec)
+
 
 if __name__ == "__main__":
     unittest.main()

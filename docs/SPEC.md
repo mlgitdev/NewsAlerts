@@ -663,12 +663,26 @@ scripts/
   make_social_preview.py – deterministic hero pitch brochure generator (social_preview.png, hero.jpg)
   package_macos_dmg.sh   – macOS .app / DMG packager reading VERSION dynamically
   worktree.ps1 / .sh     – isolated git worktree automation
+_config.yml              – root GitHub Pages Jekyll config (defaults: layout=default, excludes non-site code dirs)
+_layouts/default.html    – dark-glass GitHub Wiki–style page shell (sticky header, 2-column content + sidebar, footer)
+_includes/
+  sidebar.html           – persistent Wiki-style right sidebar (Overview, Download Hub, docs/ & docs/wiki/ guides)
+  footer.html            – Wiki-parity institutional footer
+  styles.html            – dark-glass institutional CSS & responsive mobile <details> navigation (< 980px)
+docs/download.md         – GitHub Pages Download Hub (permalink: /download/, live latest-release resolver + static fallbacks)
 ```
 - Background workers (`ScreenerWorker`, `TapeWorker`, `NewsPrefetcher`, `TelegramService`, `PowerManager`) run as daemon threads and publish updates into `Bus` (`app/api.py`), which both the main window and pop-out tape window poll via `GET /api/events?after=<id>` (`350ms` interval) — eliminating COM/WebView cross-thread deadlocks.
 - Frontend modules invoke backend actions over localhost HTTP via the shared `_api` client in `web/js/util.js` (`fetch("/api/...")`), protected by `guard_local_csrf` in `app/server.py`.
 
-## 12. Dual Distribution Architecture, Download Hub & Release Packaging
-NewsAlerts v2.9.0 introduces a **Dual Distribution Model** supporting both zero-install portable execution and high-performance per-user installation with near-instant startup, paired with the official **GitHub Pages Download Hub** (`docs/download.md`, served at `https://mlgitdev.github.io/NewsAlerts/download` and linked from `README.md`, `docs/wiki/Home.md`, `#update-modal`, and **Settings → About**). PyInstaller bundles `web/`, `VERSION`, and `docs/releases/` (`NewsAlerts.spec`) so frozen binaries render What's New release notes offline.
+## 12. Dual Distribution Architecture, GitHub Pages Site & Release Packaging
+NewsAlerts v2.9.0 introduces a **Dual Distribution Model** supporting both zero-install portable execution and high-performance per-user installation with near-instant startup, paired with the root-deployed **GitHub Pages Wiki-Style Documentation & Download Site** (`https://mlgitdev.github.io/NewsAlerts/`). PyInstaller bundles `web/`, `VERSION`, and `docs/releases/` (`NewsAlerts.spec`) so frozen binaries render What's New release notes offline.
+
+### 12.0 Root-Deployed GitHub Pages Wiki-Style Site & Download Hub
+- **Zero-Plugin Folder-Based Jekyll Architecture**: GitHub Pages builds directly from `main` (`/`) using standard Jekyll conventions with no custom plugins or extra CI workflows:
+  - `_config.yml`: Sets `baseurl: /NewsAlerts`, Kramdown GFM rendering, `defaults` (`layout: default` applied to all rendered Markdown files), and `exclude` rules for Python/test/script/agent directories while keeping `assets/` and `docs/img/` published.
+  - `_layouts/default.html` + `_includes/` (`sidebar.html`, `footer.html`, `styles.html`): Wraps `README.md`, `docs/download.md`, `docs/*.md`, `docs/releases/*.md`, and `docs/wiki/*.md` in NewsAlerts' dark-glass institutional theme (`#080c14` / `#22c993`) with a sticky top header (`Home`, `Wiki Guides`, `Spec`, `Releases`, `⬇️ Download` CTA), a persistent right-hand Wiki-style navigation sidebar (`272px` on desktop, zero-JS collapsible `<details>` menu under `980px`) with automatic active-route highlighting, and a Wiki-parity footer.
+  - **Official Download Hub (`docs/download.md`, `permalink: /download/`)**: Served at `https://mlgitdev.github.io/NewsAlerts/download/` and linked from `README.md`, `docs/wiki/Home.md`, `#update-modal`, and **Settings → About**, providing OS-grouped Windows x64 (`Setup.exe` + Portable ZIP), macOS arm64 (`.dmg` + `.tar.gz`), and Linux x64 (`.tar.gz`) downloads with progressive-enhancement GitHub Releases resolution and static fallback URLs.
+  - **Link & Contract Integrity (`tests/test_pages_layout.py`)**: Verifies `_config.yml` defaults/excludes, layout include wiring, and that every internal link in `_includes/sidebar.html` resolves to a real Markdown page in the repository.
 
 ### 12.1 Distribution Formats
 
