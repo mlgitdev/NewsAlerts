@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title and page.title != site.title %}{{ page.title }} · {{ site.title }}{% else %}{{ site.title }} — Momentum Screener, Tape &amp; News Terminal{% endif %}</title>
+  <meta name="description" content="{{ page.description | default: site.description }}">
+  <link rel="icon" type="image/png" href="{{ '/assets/app_icon_transparent.png' | relative_url }}">
+  {% include styles.html %}
+</head>
+<body>
+  <header class="na-topbar">
+    <div class="na-topbar-inner">
+      <a class="na-brand" href="{{ '/' | relative_url }}">
+        <img src="{{ '/assets/app_icon_transparent.png' | relative_url }}" alt="NewsAlerts Logo" width="28" height="28">
+        <span class="na-brand-name">NewsAlerts</span>
+        <span class="na-brand-tag">Docs</span>
+      </a>
+      <nav class="na-topnav" aria-label="Primary links">
+        <a class="na-nav-pill{% if page.url == '/' or page.url == '/index.html' %} active{% endif %}" href="{{ '/' | relative_url }}">Home</a>
+        <a class="na-nav-pill{% if page.url contains '/docs/wiki/' %} active{% endif %}" href="{{ '/docs/wiki/Home' | relative_url }}">Wiki Guides</a>
+        <a class="na-nav-pill{% if page.url contains '/docs/SPEC' %} active{% endif %}" href="{{ '/docs/SPEC' | relative_url }}">Spec</a>
+        <a class="na-nav-pill{% if page.url contains '/docs/RELEASES' or page.url contains '/docs/releases/' %} active{% endif %}" href="{{ '/docs/RELEASES' | relative_url }}">Releases</a>
+        <a class="na-nav-cta{% if page.url contains '/download' %} active{% endif %}" href="{{ '/download/' | relative_url }}">⬇️ Download</a>
+        <a class="na-nav-pill na-nav-ext" href="https://github.com/mlgitdev/NewsAlerts" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="na-shell">
+    <details class="na-mobile-nav">
+      <summary>☰ Navigation &amp; Wiki Sidebar</summary>
+      <div class="na-mobile-nav-body">
+        {% include sidebar.html %}
+      </div>
+    </details>
+
+    <div class="na-layout">
+      <main class="na-main" role="main">
+        <article class="na-article">
+          {{ content }}
+        </article>
+      </main>
+
+      <aside class="na-sidebar" aria-label="Documentation and Wiki navigation">
+        {% include sidebar.html %}
+      </aside>
+    </div>
+  </div>
+
+  {% include footer.html %}
+</body>
+</html>

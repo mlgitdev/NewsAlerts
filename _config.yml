@@ -1,0 +1,46 @@
+title: NewsAlerts
+description: Institutional-grade US small-cap momentum screener, high-of-day tape, and news intelligence terminal.
+baseurl: /NewsAlerts
+url: https://mlgitdev.github.io
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+
+exclude:
+  - .agents
+  - .github
+  - .venv
+  - .worktrees
+  - app
+  - build
+  - dist
+  - installer
+  - scratch
+  - scripts
+  - tests
+  - web
+  - AGENTS.md
+  - CONTRIBUTING.md
+  - Makefile
+  - NewsAlerts.spec
+  - VERSION
+  - build.bat
+  - build.ps1
+  - install.sh
+  - keys.toml.example
+  - make.bat
+  - requirements.txt
+  - run.bat
+  - run.sh
+  - run_app.py
+  - docs/AGENTS.md
+  - docs/wiki/_Sidebar.md
+  - docs/wiki/_Footer.md
