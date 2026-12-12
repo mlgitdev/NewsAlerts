@@ -1,0 +1,55 @@
+"""Contract tests for folder-based GitHub Pages Wiki-style layout (_config.yml, _layouts, _includes)."""
+from __future__ import annotations
+
+import html
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class TestGitHubPagesWikiLayout(unittest.TestCase):
+    def test_config_yml_enables_default_layout_and_excludes_code_dirs(self):
+        cfg = (ROOT / "_config.yml").read_text(encoding="utf-8")
+        self.assertIn("baseurl: /NewsAlerts", cfg)
+        self.assertIn("layout: default", cfg)
+        for excluded in ("app", "tests", "scripts", ".venv", ".worktrees", "docs/wiki/_Sidebar.md", "docs/wiki/_Footer.md"):
+            self.assertIn(excluded, cfg)
+        # assets/ and docs/img/ must NOT be excluded so images load on Pages
+        self.assertNotIn("\n  - assets\n", cfg)
+        self.assertNotIn("\n  - docs/img\n", cfg)
+
+    def test_default_layout_wires_styles_sidebar_content_and_footer(self):
+        layout = (ROOT / "_layouts" / "default.html").read_text(encoding="utf-8")
+        self.assertIn("{% include styles.html %}", layout)
+        self.assertIn("{% include sidebar.html %}", layout)
+        self.assertIn("{{ content }}", layout)
+        self.assertIn("{% include footer.html %}", layout)
+
+    def test_sidebar_internal_links_resolve_to_existing_repo_pages(self):
+        sidebar = (ROOT / "_includes" / "sidebar.html").read_text(encoding="utf-8")
+        # Extract all relative_url Liquid paths in sidebar.html
+        paths = re.findall(r"\{\{\s*'([^']+)'\s*\|\s*relative_url\s*\}\}", sidebar)
+        self.assertGreater(len(paths), 12)
+        for raw_p in paths:
+            p = html.unescape(raw_p)
+            if p == "/":
+                self.assertTrue((ROOT / "README.md").is_file())
+            elif p == "/download/":
+                self.assertTrue((ROOT / "docs" / "download.md").is_file())
+            else:
+                rel = p.lstrip("/")
+                target = ROOT / f"{rel}.md"
+                self.assertTrue(target.is_file(), f"Sidebar link '{p}' does not resolve to {target}")
+
+    def test_footer_contains_wiki_parity_links(self):
+        footer = (ROOT / "_includes" / "footer.html").read_text(encoding="utf-8")
+        self.assertIn("NewsAlerts", footer)
+        self.assertIn("@mlgitdev", footer)
+        self.assertIn("/download/", footer)
+        self.assertIn("https://github.com/mlgitdev/NewsAlerts/wiki", footer)
+
+
+if __name__ == "__main__":
+    unittest.main()

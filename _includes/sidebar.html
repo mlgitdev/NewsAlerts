@@ -1,0 +1,48 @@
+<nav class="na-side-card">
+  <div class="na-side-section">
+    <div class="na-side-heading">NewsAlerts Terminal</div>
+    <ul class="na-side-list">
+      <li><a class="{% if page.url == '/' or page.url == '/index.html' %}active{% endif %}" href="{{ '/' | relative_url }}">🏠 Home Overview</a></li>
+      <li><a class="na-side-download{% if page.url contains '/download' %} active{% endif %}" href="{{ '/download/' | relative_url }}">⬇️ Download Hub</a></li>
+      <li><a class="{% if page.url contains '/docs/INSTALLATION' %}active{% endif %}" href="{{ '/docs/INSTALLATION' | relative_url }}">📦 Installation Guide</a></li>
+      <li><a class="{% if page.url contains '/docs/CONFIGURATION' %}active{% endif %}" href="{{ '/docs/CONFIGURATION' | relative_url }}">⚙️ Configuration</a></li>
+      <li><a class="{% if page.url contains '/docs/DIRECTORIES' %}active{% endif %}" href="{{ '/docs/DIRECTORIES' | relative_url }}">📁 App Directories</a></li>
+    </ul>
+  </div>
+
+  <div class="na-side-section">
+    <div class="na-side-heading">Wiki Guides</div>
+    <ul class="na-side-list">
+      <li><a class="{% if page.url contains '/docs/wiki/Home' %}active{% endif %}" href="{{ '/docs/wiki/Home' | relative_url }}">Wiki Home</a></li>
+      <li><a class="{% if page.url contains '/docs/wiki/TradingView-Integration' %}active{% endif %}" href="{{ '/docs/wiki/TradingView-Integration-&amp;-Charts' | relative_url }}">TradingView &amp; Charts</a></li>
+      <li><a class="{% if page.url contains '/docs/wiki/Real-Time-Momentum-Screener' %}active{% endif %}" href="{{ '/docs/wiki/Real-Time-Momentum-Screener' | relative_url }}">Momentum Screener</a></li>
+      <li><a class="{% if page.url contains '/docs/wiki/Running-Momentum-Tape' %}active{% endif %}" href="{{ '/docs/wiki/Running-Momentum-Tape' | relative_url }}">Running Tape</a></li>
+      <li><a class="{% if page.url contains '/docs/wiki/Multi-Strategy-Rules-Engine' %}active{% endif %}" href="{{ '/docs/wiki/Multi-Strategy-Rules-Engine' | relative_url }}">Multi-Strategy Rules</a></li>
+      <li><a class="{% if page.url contains '/docs/wiki/Catalyst-News-Wire' %}active{% endif %}" href="{{ '/docs/wiki/Catalyst-News-Wire-&amp;-Benzinga' | relative_url }}">Catalyst News Wire</a></li>
+      <li><a class="{% if page.url contains '/docs/wiki/Short-Borrow-Locates' %}active{% endif %}" href="{{ '/docs/wiki/Short-Borrow-Locates-(Alpaca-&amp;-TradingView)' | relative_url }}">Short Borrow Locates</a></li>
+      <li><a class="{% if page.url contains '/docs/wiki/Audio-Alerts' %}active{% endif %}" href="{{ '/docs/wiki/Audio-Alerts-&amp;-Volume-Controls' | relative_url }}">Audio Alerts &amp; Volume</a></li>
+      <li><a class="{% if page.url contains '/docs/wiki/Telegram-Push-Notifications' %}active{% endif %}" href="{{ '/docs/wiki/Telegram-Push-Notifications' | relative_url }}">Telegram Notifications</a></li>
+    </ul>
+  </div>
+
+  <div class="na-side-section">
+    <div class="na-side-heading">Operations &amp; Reference</div>
+    <ul class="na-side-list">
+      <li><a class="{% if page.url contains '/docs/SPEC' %}active{% endif %}" href="{{ '/docs/SPEC' | relative_url }}">Architecture Spec (SSOT)</a></li>
+      <li><a class="{% if page.url contains '/docs/RELEASES' or page.url contains '/docs/releases/' %}active{% endif %}" href="{{ '/docs/RELEASES' | relative_url }}">Release History</a></li>
+      <li><a class="{% if page.url contains '/docs/wiki/Configuration-' %}active{% endif %}" href="{{ '/docs/wiki/Configuration-&amp;-Secrets-Guide' | relative_url }}">Config &amp; Secrets Guide</a></li>
+      <li><a class="{% if page.url contains '/docs/wiki/Keyboard-Shortcuts' %}active{% endif %}" href="{{ '/docs/wiki/Keyboard-Shortcuts-&amp;-Hotkeys' | relative_url }}">Keyboard Shortcuts</a></li>
+      <li><a class="{% if page.url contains '/docs/wiki/Building-' %}active{% endif %}" href="{{ '/docs/wiki/Building-&amp;-Packaging-From-Source' | relative_url }}">Build &amp; Packaging</a></li>
+    </ul>
+  </div>
+
+  <div class="na-side-section">
+    <div class="na-side-heading">Repository</div>
+    <ul class="na-side-list">
+      <li><a href="https://github.com/mlgitdev/NewsAlerts" target="_blank" rel="noopener">GitHub Repository ↗</a></li>
+      <li><a href="https://github.com/mlgitdev/NewsAlerts/releases" target="_blank" rel="noopener">GitHub Releases ↗</a></li>
+      <li><a href="https://github.com/mlgitdev/NewsAlerts/wiki" target="_blank" rel="noopener">GitHub Wiki ↗</a></li>
+      <li><a href="https://github.com/mlgitdev/NewsAlerts/issues" target="_blank" rel="noopener">Issues &amp; Roadmap ↗</a></li>
+    </ul>
+  </div>
+</nav>
