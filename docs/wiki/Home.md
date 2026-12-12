@@ -9,7 +9,7 @@ Built on a native, ultra-responsive architecture (`pywebview` + Vanilla ES6+/CSS
     <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/terminal.png" alt="NewsAlerts Real-Time Momentum Terminal" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 10px 30px rgba(0,0,0,0.5);" />
   </a>
   <br>
-  <small><em>Live institutional terminal capture (v3.0.0 — Default iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icons, compact topbar <code>💧 70%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>), high-of-day momentum tape with <code>↑ Back to Top</code> pill, TradingView cloud watchlist selector, 1-click topbar Prevent Screen Lock toggle, dual in-app audio &amp; Telegram alert toggles, interactive topbar 🚫 Banned filter, catalyst news wire, and BamSEC SEC filings intelligence.</em></small>
+  <small><em>Live institutional terminal capture (v3.4.0 — iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icons, compact topbar <code>💧 76%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames, resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) showing Company Origin &amp; Exchange Listing, high-of-day momentum tape, TradingView cloud watchlist selector, 1-click topbar Prevent Screen Lock toggle, dual in-app audio &amp; Telegram alert toggles, interactive topbar 🚫 Banned filter, and BamSEC SEC filings intelligence.</em></small>
 </p>
 
 ---

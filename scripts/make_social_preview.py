@@ -113,19 +113,19 @@ def create_social_preview(output_path: Path):
     draw.text((48, 124), "Real-Time Momentum Intelligence", font=font_bold_26, fill=(52, 211, 153))
 
     sub_line1 = "Institutional-grade US small-cap momentum screener, high-of-day"
-    sub_line2 = "running tape, zero-lag catalyst news, and BamSEC SEC EDGAR filings."
+    sub_line2 = "tape, catalyst wire + Stock Info split view, and BamSEC filings."
     draw.text((48, 158), sub_line1, font=font_reg_14, fill=(148, 163, 184))
     draw.text((48, 178), sub_line2, font=font_reg_14, fill=(148, 163, 184))
 
-    # Core + v3.0.0 Flagship Features (with crisp indicator dots)
+    # Core + v3.4.0 Flagship Features (with crisp indicator dots)
     bullets = [
-        ((56, 189, 248), "iOS Frosted Glass UI (v3.0)", "Rounded glass chrome, hover slider & Standard mode"),
-        ((34, 201, 147), "Multi-Tab Screener & Alerts", "+ Add, duplicate, inline x close & Telegram bells"),
-        ((34, 211, 238), "Running Momentum Tape", "HOD & squeeze prints with Back-to-Top jump pill"),
-        ((251, 191, 36), "Zero-Lag Catalyst Wire", "Real-time Benzinga PRs without retail delay"),
-        ((244, 63, 94), "BamSEC SEC Filings Radar", "Spot shelf registrations (F-3/S-3) & dilution risk"),
-        ((59, 130, 246), "TradingView Cloud Sync", "Real-time cloud watchlists & 1-click quick-add"),
-        ((168, 85, 247), "Locates & Keep-Awake", "ETB/HTB/NO BORROW badges + topbar lock guard"),
+        ((56, 189, 248), "iOS Frosted Glass UI", "Rounded chrome, 0-100% slider & Standard mode"),
+        ((34, 201, 147), "Screener & News Flame", "Multi-tab presets, fresh-news badge & bells"),
+        ((34, 211, 238), "Stock Info Split View", "Exchange, origin radar & resizable splitter"),
+        ((251, 191, 36), "Running Momentum Tape", "HOD & squeeze prints with Back-to-Top pill"),
+        ((244, 63, 94), "Zero-Lag Wire & BamSEC", "Benzinga PRs + F-3 / S-3 / 424B SEC radar"),
+        ((59, 130, 246), "TV Cloud & Locates", "1-click watchlists + ETB / HTB / NO BORROW"),
+        ((168, 85, 247), "Updates & Download Hub", "What's New modal, live checks & multi-OS hub"),
     ]
 
     by = 216
@@ -228,7 +228,7 @@ def create_social_preview(output_path: Path):
         )
         img.paste(strat_rounded, (sx, sy), strat_rounded)
 
-    # 8. Overlaid Live Momentum Alert Card (matching live v3.0.0 Glass terminal capture)
+    # 8. Overlaid Live Momentum Alert Card (matching live v3.4.0 Glass terminal capture)
     bx, by_card = 910, 356
     bw, bh = 324, 68
     b_shadow = Image.new("RGBA", (bw + 40, bh + 40), (0, 0, 0, 0))
@@ -260,11 +260,11 @@ def create_social_preview(output_path: Path):
     )
     draw = ImageDraw.Draw(img)
     draw.text((bx + 20, by_card + 12), "!", font=font_bold_15, fill=(52, 211, 153))
-    draw.text((bx + 42, by_card + 12), "CCTG", font=font_bold_15, fill=(255, 255, 255))
-    draw.text((bx + 90, by_card + 12), "+145.95%", font=font_bold_15, fill=(74, 222, 128))
-    draw.rounded_rectangle([bx + 172, by_card + 13, bx + 208, by_card + 29], radius=4, fill=(234, 179, 8, 255))
-    draw.text((bx + 178, by_card + 14), "HTB", font=font_mono_11, fill=(0, 0, 0))
-    draw.text((bx + 42, by_card + 39), "654K Float · 20.4M Vol · 1060x rVol", font=font_mono_11, fill=(56, 189, 248))
+    draw.text((bx + 42, by_card + 12), "CABO", font=font_bold_15, fill=(255, 255, 255))
+    draw.text((bx + 92, by_card + 12), "+168.71%", font=font_bold_15, fill=(74, 222, 128))
+    draw.rounded_rectangle([bx + 174, by_card + 13, bx + 210, by_card + 29], radius=4, fill=(234, 179, 8, 255))
+    draw.text((bx + 180, by_card + 14), "HTB", font=font_mono_11, fill=(0, 0, 0))
+    draw.text((bx + 42, by_card + 39), "4.72M Float · 55.6M Vol · 61x rVol", font=font_mono_11, fill=(56, 189, 248))
 
     # 9. Overlaid BamSEC SEC Filings Card
     fx, fy = 910, 438
@@ -297,12 +297,12 @@ def create_social_preview(output_path: Path):
         outline=(244, 63, 94, 150),
     )
     draw = ImageDraw.Draw(img)
-    draw.text((fx + 17, fy + 14), "33 SEC", font=font_mono_11, fill=(251, 113, 133))
+    draw.text((fx + 17, fy + 14), "42 SEC", font=font_mono_11, fill=(251, 113, 133))
     draw.text((fx + 70, fy + 12), "BamSEC", font=font_bold_15, fill=(255, 255, 255))
     draw.text((fx + 132, fy + 13), "EDGAR Dilution Radar", font=font_bold_14, fill=(244, 63, 94))
     draw.text((fx + 70, fy + 39), "F-3 / S-3 / 424B · Drawer & Sub-Tabs", font=font_mono_11, fill=(148, 163, 184))
 
-    # 10. Overlaid v3.0.0 iOS Glass & Desk Controls Highlight Card
+    # 10. Overlaid v3.4.0 Stock Info Split & Origin Intelligence Card
     dx, dy = 910, 520
     dw, dh = 324, 60
     d_shadow = Image.new("RGBA", (dw + 40, dh + 40), (0, 0, 0, 0))
@@ -326,8 +326,8 @@ def create_social_preview(output_path: Path):
         fill=(56, 189, 248, 255),
     )
     draw = ImageDraw.Draw(img)
-    draw.text((dx + 16, dy + 11), "iOS Frosted Glass · Desk Controls", font=font_bold_14, fill=(255, 255, 255))
-    draw.text((dx + 16, dy + 34), "0-100% Slider · Rounded UI · Back to Top", font=font_mono_11, fill=(125, 211, 252))
+    draw.text((dx + 16, dy + 11), "Wire + Stock Info Split · Origin", font=font_bold_14, fill=(255, 255, 255))
+    draw.text((dx + 16, dy + 34), "Resizable Split · Foreign Risk · Updates", font=font_mono_11, fill=(125, 211, 252))
 
     # Save PNG and JPG versions
     output_path.parent.mkdir(parents=True, exist_ok=True)
