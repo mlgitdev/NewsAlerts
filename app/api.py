@@ -120,6 +120,8 @@ class Api:
             a.sounds.set_volume(int(ac["volume"]))
         if hasattr(a, "power") and a.power is not None:
             a.power.apply_config(c)
+        if hasattr(a, "screener") and hasattr(a.screener, "reproject_news"):
+            a.screener.reproject_news()
         a.screener.poke()
         a.bus.emit("config", c)
         return True
@@ -176,6 +178,8 @@ class Api:
         a = self._app
         c = a.cfg.get()
         items = a.news.get(ticker, force=force)
+        if hasattr(a, "screener") and hasattr(a.screener, "reproject_news"):
+            a.screener.reproject_news(ticker=ticker)
         return {
             "ticker": ticker,
             "items": NewsService.recent(items, c["news"]["recency_hours"], c["news"]["benzinga_only"]),

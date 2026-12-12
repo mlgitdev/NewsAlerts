@@ -407,6 +407,8 @@ Values accept suffixes `K`, `M`, `B` (e.g. `300K`, `25M`).
 Symbol · Name · Price · Chg % · *Session* price · *Session* chg % · Float · *Session* vol · Vol ·
 Rel vol at time · Rel vol · Mkt cap · Sector · 📰 (recent-news flag) · First seen.
 
+- **Inline Ticker News Flame (`.sym-news-flame`)**: In the Screener's `Symbol` column (Screener only — intentionally excluded from Running Tape rows to prevent visual overload), a glowing `🔥` indicator renders directly beside the ticker name whenever cached headlines match both the active `news.recency_hours` timeframe and `news.benzinga_only` filter (`r.news > 0`). Clicking the flame selects the ticker and focuses the Wire News view. Toggling `Benzinga only`, changing `recency_hours`, completing background `NewsPrefetcher` fetches, or clicking a symbol triggers `ScreenerWorker.reproject_news()` to re-evaluate `last_rows` immediately without an extra TradingView scanner POST.
+
 In Regular session the "Session" columns are hidden (they duplicate Price/Chg/Vol).
 Click header to sort; sort persisted per screen. Positive values green, negative red.
 
