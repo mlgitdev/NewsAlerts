@@ -248,6 +248,7 @@ A lightweight cross-platform desktop trading terminal (`Windows x64`, `macOS arm
 </table>
 
 ## 2. Tech stack
+
 | Layer | Choice | Why |
 |---|---|---|
 | Backend | Python 3.11 (Windows x64, macOS arm64, Linux x64) | Native execution, zero Node/Electron runtime |
@@ -523,6 +524,7 @@ The right-hand pane combines real-time catalyst PR headlines with deep SEC EDGAR
 - **Floating Back-to-Top Pill (`#tape-scroll-top`)**: Whenever the user scrolls down past `24px` in the Running Tape (in either the embedded pane or detached `web/tape.html`), a dark-glass `↑ Back to Top` pill appears automatically inside `.tape-float-bar` (bottom-centered at `bottom: 18px`) alongside `#tape-new-events` without overlap. Clicking `#tape-scroll-top` immediately jumps back to `scrollTop = 0` (avoiding mid-flight cancellation during live tape cascades) while preserving manual pause state (`Tape.paused`); returning to top automatically hides `#tape-scroll-top` and clears unpaused `scrolledNew` state.
 
 ### 8.2 Predefined strategies (toggle list like the Warrior screenshot)
+
 | Strategy | Rule (defaults, all editable in Settings) |
 |---|---|
 | Low Float – Former Momo Stock | float < 20M, 52w high ≥ 2× price, rel vol ≥ 1.5 |
