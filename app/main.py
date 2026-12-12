@@ -21,6 +21,7 @@ try:
     from .tape import TapeWorker
     from .telegram import TelegramService
     from .tv_client import TVClient
+    from .updates import UpdateService
     from .version import get_version
 except ImportError:
     from app.api import Api, Bus
@@ -36,6 +37,7 @@ except ImportError:
     from app.tape import TapeWorker
     from app.telegram import TelegramService
     from app.tv_client import TVClient
+    from app.updates import UpdateService
     from app.version import get_version
 
 if getattr(sys, "frozen", False):
@@ -84,6 +86,7 @@ class App:
         self.sounds.muted = is_paused
         self.power = PowerManager()
         self.power.apply_config(c)
+        self.updates = UpdateService()
         self.screener = ScreenerWorker(self.cfg, self.client, self.news, self.sounds, self.bus.emit, self.borrow, self.telegram)
         self.tape = TapeWorker(self.cfg, self.client, self.sounds, self.bus.emit, self.borrow, self.telegram)
         self.api = Api(self)
@@ -120,6 +123,12 @@ class App:
         def start_workers():
             self.screener.start()
             self.tape.start()
+            uc = self.cfg.get().get("updates", {})
+            if uc.get("check_on_startup", True):
+                def _on_update(res):
+                    if res and res.get("should_notify"):
+                        self.bus.emit("update_available", res)
+                self.updates.check_async(get_version(), uc.get("skipped_version", ""), _on_update)
 
         try:
             webview.start(start_workers, debug="--debug" in sys.argv, private_mode=False,

@@ -404,6 +404,43 @@ def make_app(api, web_dir: Path) -> Bottle:
             log.exception("Error in /api/version: %s", e)
             return json_resp({"error": str(e)})
 
+    @app.route("/api/whats_new", method=["GET"])
+    def get_whats_new():
+        try:
+            return json_resp(api.get_whats_new())
+        except Exception as e:
+            log.exception("Error in /api/whats_new: %s", e)
+            return json_resp({"should_show": False, "error": str(e)})
+
+    @app.route("/api/mark_whats_new_seen", method=["POST"])
+    def mark_whats_new_seen():
+        try:
+            data = request.json if isinstance(request.json, dict) else {}
+            ver = data.get("version", "")
+            return json_resp(api.mark_whats_new_seen(ver))
+        except Exception as e:
+            log.exception("Error in /api/mark_whats_new_seen: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
+    @app.route("/api/check_update", method=["GET"])
+    def check_update():
+        force = request.query.get("force", "0") in ("1", "true", "True")
+        try:
+            return json_resp(api.check_update(force=force))
+        except Exception as e:
+            log.exception("Error in /api/check_update: %s", e)
+            return json_resp({"ok": False, "update_available": False, "should_notify": False, "error": str(e)})
+
+    @app.route("/api/skip_update_version", method=["POST"])
+    def skip_update_version():
+        try:
+            data = request.json if isinstance(request.json, dict) else {}
+            ver = data.get("version", "")
+            return json_resp(api.skip_update_version(ver))
+        except Exception as e:
+            log.exception("Error in /api/skip_update_version: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
     return app
 
 

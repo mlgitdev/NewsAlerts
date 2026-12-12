@@ -245,6 +245,11 @@ DEFAULT_CONFIG = {
         "tape_height": 300,
         "theme": "glass",
         "glass_intensity": 65,
+        "last_seen_version": "",
+    },
+    "updates": {
+        "check_on_startup": True,
+        "skipped_version": "",
     },
 }
 
@@ -276,6 +281,8 @@ def _merge(base: dict, override: dict) -> dict:
         except (TypeError, ValueError):
             clamped = 65
         out["ui"]["glass_intensity"] = max(0, min(100, clamped))
+        last_seen = out["ui"].get("last_seen_version", "")
+        out["ui"]["last_seen_version"] = str(last_seen).strip() if last_seen is not None else ""
     if "news" in out and isinstance(out["news"], dict):
         out["news"]["stock_info_split"] = bool(out["news"].get("stock_info_split", False))
         raw_split = out["news"].get("stock_info_split_pct", 55)
@@ -286,6 +293,12 @@ def _merge(base: dict, override: dict) -> dict:
         except (TypeError, ValueError):
             split_pct = 55
         out["news"]["stock_info_split_pct"] = max(20, min(80, split_pct))
+    if "updates" not in out or not isinstance(out["updates"], dict):
+        out["updates"] = {"check_on_startup": True, "skipped_version": ""}
+    else:
+        out["updates"]["check_on_startup"] = bool(out["updates"].get("check_on_startup", True))
+        skipped = out["updates"].get("skipped_version", "")
+        out["updates"]["skipped_version"] = str(skipped).strip() if skipped is not None else ""
     return out
 
 

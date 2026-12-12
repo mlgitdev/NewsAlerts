@@ -13,11 +13,22 @@
 <p align="center">
   <a href="https://github.com/mlgitdev/NewsAlerts/actions/workflows/ci.yml"><img src="https://github.com/mlgitdev/NewsAlerts/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
   <a href="https://github.com/mlgitdev/NewsAlerts/actions/workflows/secret-scan.yml"><img src="https://github.com/mlgitdev/NewsAlerts/actions/workflows/secret-scan.yml/badge.svg" alt="Secret Scanning" /></a>
+  <a href="https://mlgitdev.github.io/NewsAlerts/download"><img src="https://img.shields.io/badge/Download-Hub%20(Win%20%7C%20macOS%20%7C%20Linux)-22c993?logo=githubpages" alt="Download NewsAlerts" /></a>
   <a href="https://github.com/mlgitdev/NewsAlerts/releases"><img src="https://img.shields.io/github/v/release/mlgitdev/NewsAlerts?color=10b981&label=SemVer%20Release&logo=semver" alt="Latest SemVer Release" /></a>
   <a href="https://github.com/mlgitdev/NewsAlerts/wiki"><img src="https://img.shields.io/badge/GitHub-Wiki%20Docs-blue?logo=gitbook" alt="GitHub Wiki Documentation" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20macOS%20arm64%20%7C%20Linux-blue" alt="Supported Platforms" />
   <img src="https://img.shields.io/badge/Package%20Gate-Verified-purple" alt="Package Verification Gate" />
 </p>
+
+---
+
+## ⬇️ Download NewsAlerts
+
+> **Official Multi-OS Download Hub:** **[https://mlgitdev.github.io/NewsAlerts/download](https://mlgitdev.github.io/NewsAlerts/download)**  
+> Always up to date with the latest verified binaries for **Windows x64** (Instant-Launch Installer & Portable ZIP), **macOS arm64** (`.dmg` & `.tar.gz`), and **Linux x64** (`.tar.gz`).
+
+- 🌐 **[Open the NewsAlerts Download Hub ↗](https://mlgitdev.github.io/NewsAlerts/download)** *(Recommended — auto-resolves latest installer & portable links)*
+- 📦 **[Browse All GitHub Releases & Release Notes ↗](https://github.com/mlgitdev/NewsAlerts/releases)**
 
 ---
 

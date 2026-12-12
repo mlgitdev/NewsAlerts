@@ -106,11 +106,13 @@
     App.sub("new_symbols", onNewSymbols);
     App.sub("tape_popped", setTapePopped);
     App.sub("config", onConfig);
+    App.sub("update_available", handleUpdateNotification);
 
     initSplitters();
 
     lastEventId = state.last_event_id || 0;
     startEventPolling();
+    initUpdatesAndWhatsNew();
   }
 
   let lastEventId = 0;
@@ -906,7 +908,11 @@
           return;
         }
         let handled = false;
-        if (window.Settings && Settings.isOpen && Settings.isOpen()) {
+        if (closeWhatsNewModal()) {
+          handled = true;
+        } else if (closeUpdateModal()) {
+          handled = true;
+        } else if (window.Settings && Settings.isOpen && Settings.isOpen()) {
           Settings.close();
           handled = true;
         }
@@ -1191,6 +1197,185 @@
       brand.title = `NewsAlerts ${formatted} (SemVer 2.0.0) — Click to view About & System Info`;
     }
   }
+
+  // --------------------------------------------------- What's New & Update Modals
+  let _whatsNewMarkOnClose = false;
+  let _whatsNewVersion = "";
+  let _queuedUpdate = null;
+  let _shownUpdateVersion = "";
+  let _activeUpdateInfo = null;
+
+  function isWhatsNewOpen() {
+    const bg = U.$("#whats-new-modal");
+    return !!(bg && bg.classList.contains("show"));
+  }
+
+  function closeWhatsNewModal() {
+    const bg = U.$("#whats-new-modal");
+    if (!bg || !bg.classList.contains("show")) return false;
+    bg.classList.remove("show");
+    if (_whatsNewMarkOnClose) {
+      _whatsNewMarkOnClose = false;
+      const ver = _whatsNewVersion || App.version || "";
+      if (App.config) {
+        if (!App.config.ui) App.config.ui = {};
+        App.config.ui.last_seen_version = ver;
+      }
+      App._lastSave = Date.now();
+      App.api().mark_whats_new_seen(ver).catch(() => {});
+    }
+    if (_queuedUpdate) {
+      const nextUpdate = _queuedUpdate;
+      _queuedUpdate = null;
+      setTimeout(() => openUpdateModal(nextUpdate), 180);
+    }
+    return true;
+  }
+
+  function openWhatsNewModal(data, markOnClose = true) {
+    const bg = U.$("#whats-new-modal");
+    const badge = U.$("#whats-new-badge");
+    const title = U.$("#whats-new-title");
+    const body = U.$("#whats-new-body");
+    if (!bg || !body || !data) return;
+    _whatsNewVersion = data.version || App.version || "";
+    _whatsNewMarkOnClose = !!markOnClose;
+
+    const tag = data.tag || (_whatsNewVersion ? `v${_whatsNewVersion}` : "");
+    if (badge) badge.textContent = tag || "Release";
+    if (title) {
+      title.textContent = data.is_fresh_install && markOnClose
+        ? `✨ Welcome to NewsAlerts ${tag}`
+        : `✨ What's New in NewsAlerts ${tag}`;
+    }
+    body.innerHTML = data.html || `<p class="wn-p">Release notes for ${U.esc(tag)}.</p>`;
+    body.scrollTop = 0;
+
+    const btnAll = U.$("#whats-new-all-releases");
+    const btnOk = U.$("#whats-new-ok");
+    const btnClose = U.$("#whats-new-close");
+    if (btnAll) {
+      btnAll.onclick = () => {
+        App.api().open_url(data.release_url || "https://github.com/mlgitdev/NewsAlerts/releases");
+      };
+    }
+    if (btnOk) btnOk.onclick = () => closeWhatsNewModal();
+    if (btnClose) btnClose.onclick = () => closeWhatsNewModal();
+    bg.onclick = (e) => {
+      if (e.target === bg) closeWhatsNewModal();
+    };
+    bg.classList.add("show");
+  }
+
+  function closeUpdateModal() {
+    const bg = U.$("#update-modal");
+    if (!bg || !bg.classList.contains("show")) return false;
+    bg.classList.remove("show");
+    _activeUpdateInfo = null;
+    return true;
+  }
+
+  function openUpdateModal(info) {
+    if (!info || !info.latest_version) return;
+    const bg = U.$("#update-modal");
+    const badge = U.$("#update-modal-badge");
+    const title = U.$("#update-modal-title");
+    const body = U.$("#update-modal-body");
+    if (!bg || !body) return;
+
+    _activeUpdateInfo = info;
+    _shownUpdateVersion = info.latest_version;
+    const curTag = `v${info.current_version || App.version || ""}`;
+    const latTag = info.latest_tag || `v${info.latest_version}`;
+    if (badge) badge.textContent = latTag;
+    if (title) title.textContent = `Update Available — ${latTag}`;
+
+    const pubDate = info.published_at ? String(info.published_at).slice(0, 10) : "";
+    const summaryWrap = U.el("div", { class: "update-modal-content" },
+      U.el("div", { class: "update-ver-banner" },
+        U.el("span", { class: "update-ver-pill current" }, curTag),
+        U.el("span", { class: "update-ver-arrow" }, "→"),
+        U.el("span", { class: "update-ver-pill latest" }, latTag),
+        pubDate ? U.el("span", { class: "update-ver-date" }, `Released ${pubDate}`) : null
+      ),
+      U.el("p", { class: "update-lead" },
+        "A newer version of NewsAlerts is ready to download from the official Download Hub."
+      )
+    );
+    if (info.body_html) {
+      const notesBox = U.el("div", { class: "update-notes-box wn-body", html: info.body_html });
+      summaryWrap.append(notesBox);
+    }
+    body.replaceChildren(summaryWrap);
+
+    const btnDl = U.$("#update-btn-download");
+    const btnSkip = U.$("#update-btn-skip");
+    const btnLater = U.$("#update-btn-later");
+    const btnClose = U.$("#update-modal-close");
+
+    if (btnDl) {
+      btnDl.textContent = `⬇ Download ${latTag}`;
+      btnDl.onclick = () => {
+        App.api().open_url(info.download_url || "https://mlgitdev.github.io/NewsAlerts/download");
+        closeUpdateModal();
+      };
+    }
+    if (btnSkip) {
+      btnSkip.onclick = async () => {
+        const ver = info.latest_version;
+        if (App.config) {
+          if (!App.config.updates) App.config.updates = {};
+          App.config.updates.skipped_version = ver;
+        }
+        App._lastSave = Date.now();
+        try {
+          await App.api().skip_update_version(ver);
+        } catch (e) {}
+        closeUpdateModal();
+        U.toast("info", `Skipped ${latTag}`, "You won't be prompted for this version on startup. You can still download it anytime from Settings → About.", null, 4500);
+      };
+    }
+    if (btnLater) btnLater.onclick = () => closeUpdateModal();
+    if (btnClose) btnClose.onclick = () => closeUpdateModal();
+    bg.onclick = (e) => {
+      if (e.target === bg) closeUpdateModal();
+    };
+    bg.classList.add("show");
+  }
+
+  function handleUpdateNotification(info) {
+    if (!info || !info.ok || !info.should_notify || !info.latest_version) return;
+    if (_shownUpdateVersion === info.latest_version) return;
+    if (isWhatsNewOpen()) {
+      _queuedUpdate = info;
+      return;
+    }
+    openUpdateModal(info);
+  }
+
+  async function initUpdatesAndWhatsNew() {
+    try {
+      const wn = await App.api().get_whats_new();
+      if (wn && wn.should_show) {
+        openWhatsNewModal(wn, true);
+      }
+    } catch (e) {}
+
+    if (App.config?.updates?.check_on_startup !== false) {
+      App.api().check_update(false).then((res) => {
+        handleUpdateNotification(res);
+      }).catch(() => {});
+    }
+  }
+
+  App.openWhatsNew = async function () {
+    try {
+      const wn = await App.api().get_whats_new();
+      if (wn) openWhatsNewModal(wn, false);
+    } catch (e) {
+      U.toast("err", "Unable to load release notes", String(e));
+    }
+  };
 
   window.addEventListener("DOMContentLoaded", init);
 })();

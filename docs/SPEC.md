@@ -603,8 +603,8 @@ Settings modal (`#settings`, 9 tabs): **General & TV Login** · **Short Borrow**
 - **Storage Transparency & Direct Directory Access**: Settings → About and Settings → Backup & Sync display the active resolved OS directory (`APP_DIR`) on disk alongside a one-click `📂 Open App Data Folder` button (`POST /api/open_app_dir`, spawning Windows Explorer, macOS Finder, or Linux file manager) and `↺ Restore Factory Defaults` (`POST /api/reset_config`). Full Backup `.json` exports sanitize credentials by default unless explicitly opted in.
 - **Local HTTP API Security & Concurrency**: Mutating `POST /api/*` routes enforce localhost `Origin`/`Referer` verification (`guard_local_csrf` in `app/server.py`, blocking cross-site CSRF with HTTP 403). All responses disable caching (`Cache-Control: no-cache, no-store, must-revalidate`).
 - **Local HTTP API Routes (`app/server.py` ↔ `web/js/util.js`)**:
-  - **GET**: `/api/state`, `/api/events?after=<id>`, `/api/version`, `/api/tv_watchlists`, `/api/news`, `/api/story`, `/api/quote`, `/api/bamsec`, `/api/stock_info`.
-  - **POST (CSRF-guarded)**: `/api/config`, `/api/reset_config`, `/api/open_app_dir`, `/api/set_power`, `/api/set_volume`, `/api/set_focused`, `/api/set_on_top`, `/api/play_sound`, `/api/play_alert`, `/api/open_url`, `/api/open_chart`, `/api/pop_tape`, `/api/refresh`, `/api/clear_tape`, `/api/select_symbol`, `/api/tv_watchlist/select`, `/api/tv_watchlist/add`, `/api/ban_symbol`, `/api/unban_symbol`, `/api/toggle_filter_banned`, `/api/test_telegram`, `/api/test_alpaca`.
+  - **GET**: `/api/state`, `/api/events?after=<id>`, `/api/version`, `/api/whats_new`, `/api/check_update?force=0|1`, `/api/tv_watchlists`, `/api/news`, `/api/story`, `/api/quote`, `/api/bamsec`, `/api/stock_info`.
+  - **POST (CSRF-guarded)**: `/api/config`, `/api/reset_config`, `/api/open_app_dir`, `/api/set_power`, `/api/set_volume`, `/api/set_focused`, `/api/set_on_top`, `/api/play_sound`, `/api/play_alert`, `/api/open_url`, `/api/open_chart`, `/api/pop_tape`, `/api/refresh`, `/api/clear_tape`, `/api/select_symbol`, `/api/tv_watchlist/select`, `/api/tv_watchlist/add`, `/api/ban_symbol`, `/api/unban_symbol`, `/api/toggle_filter_banned`, `/api/test_telegram`, `/api/test_alpaca`, `/api/mark_whats_new_seen`, `/api/skip_update_version`.
 - **Keyboard Shortcuts & Modifier Combos**: Hotkeys support both single keys (`m`, `t`, `Space`, `s`, `r`, `Escape`, `Enter`, `1`–`5`) and modifier combinations (default `toggle_telegram: "Ctrl+Shift+T"`), honoring user remappings cleanly.
 - **Credential Storage Architecture**: Credentials entered in the GUI are stored in `<APP_DIR>/config.json` with password masking and atomic writes. Alternatively, a standalone `<APP_DIR>/keys.toml` file can be used for separated secret management (which takes priority when present).
 - **Broker Closing-Only & Banned Stock Filter**:
@@ -620,6 +620,11 @@ Settings modal (`#settings`, 9 tabs): **General & TV Login** · **Short Borrow**
   - Configurable in **Settings → General & TV Login** under *Window & Appearance* (with live preview and Cancel rollback) and from the topbar `#btn-glass-theme` hover popover (`#glass-popover`), persisted under `config.json -> ui`:
     - `ui.theme` (`"glass"` | `"standard"`, default `"glass"`): Enables the default **iOS Frosted Glass** theme (`body.theme-glass`) or classic **Standard** dark theme (`body.theme-standard`).
     - `ui.glass_intensity` (`0`–`100`, default `65`, clamped in both `app/config.py` and `web/js/util.js`): Controls frosted blur (`6px`–`20px`), saturation, specular border sheen, and translucency with a strict non-transparent readability floor (surface alpha `0.86` → `0.60`).
+    - `ui.last_seen_version` (string, default `""`): Tracks the last version dismissed in the **What's New** modal (`#whats-new-modal`).
+- **Post-Upgrade "What's New" Modal, Startup Update Notifier & Settings → About Checker (`app/updates.py`, `updates`)**:
+  - **Post-Upgrade & Fresh-Install "What's New" (`#whats-new-modal`)**: Opens automatically on launch whenever `ui.last_seen_version` is empty (fresh install) or strictly older than the running SemVer (`SemVer(current) > SemVer(last_seen_version)`). Reads offline bundled `docs/releases/vX.Y.Z.md` (included in `NewsAlerts.spec` `datas`), renders Markdown through an XSS-safe subset renderer (`render_release_notes_html`), persists `ui.last_seen_version` on dismiss (`POST /api/mark_whats_new_seen`), and can be re-opened anytime from **Settings → About → `✨ What's New`**.
+  - **Startup Update Notifier (`#update-modal`)**: Non-blocking check against `https://api.github.com/repos/mlgitdev/NewsAlerts/releases/latest` (6s timeout, 15-minute TTL cache, silent offline degradation) governed by `updates.check_on_startup` (bool, default `true`) and `updates.skipped_version` (string, default `""`). Offers **`⬇ Download`** (opens the official GitHub Pages Download Hub `https://mlgitdev.github.io/NewsAlerts/download`), **`Skip This Version`** (`POST /api/skip_update_version`), and **`Remind Me Later`**. Strictly sequenced after `#whats-new-modal` so the two modals never stack.
+  - **Settings → About Live Update Card (`#about-update-card`)**: Automatically queries `/api/check_update?force=0` when opened (with manual `↻ Check for Updates` forced refresh), displaying current status, a direct **`⬇ Download vX.Y.Z`** button whenever a newer release exists (even if skipped on startup), a **`✨ What's New`** button, and the **`Check for updates on startup`** toggle.
 - **Power & Keep-Awake Controls (`power`)**:
   - Configurable in **Settings → General & TV Login** under *Power & Keep-Awake*, persisted under `config.json -> power`:
     - `prevent_lock` (bool, default `false`): Prevents automatic screen lock / screensaver while keeping system and displays awake. Also exposed directly as a 1-click **Prevent Screen Lock** toggle button (`#btn-prevent-lock`) in the topbar (`POST /api/set_power`), bidirectionally synchronized with General Settings.
@@ -648,6 +653,7 @@ app/
   telegram.py      – async Telegram Bot API worker with queue lock checks, HTML escaping & 429 retry_after backoff
   sounds.py        – cross-platform sound discovery, volume scaling, throttled async playback
   power.py         – cross-platform keep-awake manager (prevent lock, sleep, monitors off) on a dedicated thread
+  updates.py       – offline bundled What's New release-notes renderer & cached GitHub Releases update checker
 web/
   index.html, tape.html
   css/app.css
@@ -662,8 +668,8 @@ scripts/
 - Background workers (`ScreenerWorker`, `TapeWorker`, `NewsPrefetcher`, `TelegramService`, `PowerManager`) run as daemon threads and publish updates into `Bus` (`app/api.py`), which both the main window and pop-out tape window poll via `GET /api/events?after=<id>` (`350ms` interval) — eliminating COM/WebView cross-thread deadlocks.
 - Frontend modules invoke backend actions over localhost HTTP via the shared `_api` client in `web/js/util.js` (`fetch("/api/...")`), protected by `guard_local_csrf` in `app/server.py`.
 
-## 12. Dual Distribution Architecture & Release Packaging
-NewsAlerts v2.9.0 introduces a **Dual Distribution Model** supporting both zero-install portable execution and high-performance per-user installation with near-instant startup.
+## 12. Dual Distribution Architecture, Download Hub & Release Packaging
+NewsAlerts v2.9.0 introduces a **Dual Distribution Model** supporting both zero-install portable execution and high-performance per-user installation with near-instant startup, paired with the official **GitHub Pages Download Hub** (`docs/download.md`, served at `https://mlgitdev.github.io/NewsAlerts/download` and linked from `README.md`, `docs/wiki/Home.md`, `#update-modal`, and **Settings → About**). PyInstaller bundles `web/`, `VERSION`, and `docs/releases/` (`NewsAlerts.spec`) so frozen binaries render What's New release notes offline.
 
 ### 12.1 Distribution Formats
 

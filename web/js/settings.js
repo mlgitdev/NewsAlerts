@@ -1030,6 +1030,7 @@
     },
 
     tab_about(c) {
+      if (!c.updates) c.updates = { check_on_startup: true, skipped_version: "" };
       const wrap = U.el("div", { class: "about-pane" });
       const ver = App.version || "";
       const sem = App.semver || { major: 0, minor: 0, patch: 0 };
@@ -1040,6 +1041,115 @@
           U.el("div", { class: "about-ver" }, `v${ver} (SemVer 2.0.0)`)
         )
       );
+
+      // Software Updates & Release Notes Card
+      const updateStatusEl = U.el("div", { class: "about-update-status", id: "about-update-status" },
+        U.el("span", { class: "muted" }, "Checking GitHub Releases for updates…")
+      );
+      const updateActionsEl = U.el("div", { class: "about-update-actions", id: "about-update-actions" });
+
+      const btnCheck = U.el("button", {
+        class: "btn sm",
+        type: "button",
+        id: "btn-about-check-update",
+      }, "↻ Check for Updates");
+
+      const btnWhatsNew = U.el("button", {
+        class: "btn sm",
+        type: "button",
+        id: "btn-about-whats-new",
+        onclick: () => {
+          if (App.openWhatsNew) App.openWhatsNew();
+        },
+      }, "✨ What's New");
+
+      const startupCb = U.el("input", {
+        type: "checkbox",
+        id: "about-check-on-startup",
+      });
+      startupCb.checked = c.updates.check_on_startup !== false;
+      startupCb.onchange = () => {
+        c.updates.check_on_startup = !!startupCb.checked;
+      };
+      const startupLbl = U.el("label", { class: "about-startup-check", for: "about-check-on-startup" },
+        startupCb,
+        U.el("span", {}, "Check for updates on startup")
+      );
+
+      const renderUpdateResult = (res) => {
+        updateStatusEl.replaceChildren();
+        updateActionsEl.replaceChildren();
+        if (res && res.ok && res.update_available) {
+          const latTag = res.latest_tag || `v${res.latest_version}`;
+          updateStatusEl.append(
+            U.el("span", { class: "update-status-pill available" }, `🚀 Update Available: ${latTag}`),
+            res.skipped
+              ? U.el("span", { class: "update-skipped-tag" }, "(Skipped on startup)")
+              : null
+          );
+          const dlBtn = U.el("button", {
+            class: "btn sm primary",
+            type: "button",
+            id: "btn-about-download-update",
+            onclick: () => App.api().open_url(res.download_url || "https://mlgitdev.github.io/NewsAlerts/download"),
+          }, `⬇ Download ${latTag}`);
+          updateActionsEl.append(dlBtn, btnCheck, btnWhatsNew);
+        } else if (res && res.ok) {
+          updateStatusEl.append(
+            U.el("span", { class: "update-status-pill uptodate" }, `✓ You're up to date (v${res.current_version || ver})`)
+          );
+          updateActionsEl.append(btnCheck, btnWhatsNew);
+        } else {
+          updateStatusEl.append(
+            U.el("span", { class: "update-status-pill offline" }, "Unable to check for updates right now")
+          );
+          const dlFallback = U.el("button", {
+            class: "btn sm",
+            type: "button",
+            onclick: () => App.api().open_url("https://mlgitdev.github.io/NewsAlerts/download"),
+          }, "⬇ Download Page ↗");
+          updateActionsEl.append(btnCheck, dlFallback, btnWhatsNew);
+        }
+      };
+
+      const runUpdateCheck = async (force = false) => {
+        btnCheck.disabled = true;
+        btnCheck.textContent = "Checking…";
+        if (force) {
+          updateStatusEl.replaceChildren(U.el("span", { class: "muted" }, "Checking GitHub Releases…"));
+        }
+        try {
+          const res = await App.api().check_update(force);
+          renderUpdateResult(res);
+        } catch (e) {
+          renderUpdateResult({ ok: false, error: String(e) });
+        } finally {
+          btnCheck.disabled = false;
+          btnCheck.textContent = "↻ Check for Updates";
+        }
+      };
+      btnCheck.onclick = () => runUpdateCheck(true);
+
+      updateActionsEl.append(btnCheck, btnWhatsNew);
+      const updateCard = U.el("div", { class: "about-update-card", id: "about-update-card" },
+        U.el("div", { class: "about-update-row" },
+          U.el("div", { class: "about-update-left" },
+            U.el("div", { class: "about-update-title" }, "Software Updates"),
+            updateStatusEl
+          ),
+          updateActionsEl
+        ),
+        U.el("div", { class: "about-update-foot" }, startupLbl)
+      );
+
+      // Automatically check using cached startup result when About tab opens
+      runUpdateCheck(false);
+
+      const linkDownload = U.el("a", {
+        href: "https://mlgitdev.github.io/NewsAlerts/download",
+        target: "_blank",
+        style: "color:var(--up);text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;"
+      }, "mlgitdev.github.io/NewsAlerts/download ↗");
 
       const linkGh = U.el("a", {
         href: "https://github.com/mlgitdev/NewsAlerts",
@@ -1056,6 +1166,7 @@
       const grid = U.el("div", { class: "form-grid", style: "margin-top:12px" });
       grid.append(
         U.el("h3", {}, "Project & Documentation"),
+        ...Settings.field("Download Hub", linkDownload, "Official Windows, macOS, and Linux installers & portable bundles"),
         ...Settings.field("GitHub Repository", linkGh, "Source code, release downloads, and issue tracker"),
         ...Settings.field("Documentation Wiki", linkWiki, "Terminal manual, rules engine, and strategy guides"),
         U.el("h3", {}, "System & Storage Transparency"),
@@ -1088,7 +1199,7 @@
         ...Settings.field("Push Notifications", U.el("span", { style: "color:var(--text)" }, "Telegram Asynchronous Queue Worker"))
       );
 
-      wrap.append(hero, grid);
+      wrap.append(hero, updateCard, grid);
       return wrap;
     },
   };
