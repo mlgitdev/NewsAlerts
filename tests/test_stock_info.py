@@ -139,12 +139,40 @@ class TestStockInfoRouteAndFrontendContracts(unittest.TestCase):
 
         self.assertIn('id="subtab-info"', idx_html)
         self.assertIn('id="stock-info-view"', idx_html)
+        self.assertIn('id="news-split-host"', idx_html)
+        self.assertIn('id="news-info-split-bar"', idx_html)
+        self.assertIn('id="btn-news-split-toggle"', idx_html)
         self.assertIn("get_stock_info", util_js)
         self.assertIn("renderStockInfo", news_js)
+        self.assertIn("toggleSplitView", news_js)
+        self.assertIn("initSplitBar", news_js)
         self.assertIn("origin-foreign", css)
+        self.assertIn(".news-split-host.is-split", css)
+        self.assertIn(".news-info-split-bar", css)
         self.assertIn("/api/stock_info", spec)
+        self.assertIn("stock_info_split", spec)
         self.assertIn("profile.py", spec)
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "3.3.0")
+        from app.version import SemVer
+        ver = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertGreaterEqual(SemVer.parse(ver), SemVer.parse("3.3.0"))
+        self.assertIn(f"v{ver}", (ROOT / "docs" / "wiki" / "_Footer.md").read_text(encoding="utf-8"))
+
+    def test_stock_info_split_config_defaults_and_clamping(self):
+        from app.config import DEFAULT_CONFIG, _merge
+
+        self.assertIn("stock_info_split", DEFAULT_CONFIG["news"])
+        self.assertFalse(DEFAULT_CONFIG["news"]["stock_info_split"])
+        self.assertEqual(DEFAULT_CONFIG["news"]["stock_info_split_pct"], 55)
+
+        merged_low = _merge(DEFAULT_CONFIG, {"news": {"stock_info_split": True, "stock_info_split_pct": 5}})
+        self.assertTrue(merged_low["news"]["stock_info_split"])
+        self.assertEqual(merged_low["news"]["stock_info_split_pct"], 20)
+
+        merged_high = _merge(DEFAULT_CONFIG, {"news": {"stock_info_split_pct": 99}})
+        self.assertEqual(merged_high["news"]["stock_info_split_pct"], 80)
+
+        merged_bad = _merge(DEFAULT_CONFIG, {"news": {"stock_info_split_pct": True}})
+        self.assertEqual(merged_bad["news"]["stock_info_split_pct"], 55)
 
 
 if __name__ == "__main__":

@@ -2374,3 +2374,81 @@ body.theme-glass .si-card {
   font-size: 11px;
   padding: 2px 9px;
 }
+
+/* Optional Resizable Split View: Wire News (top) + Stock Info (bottom) */
+.news-split-host {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.news-wire-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.news-split-host.is-split .news-wire-pane {
+  flex: 0 0 calc(var(--news-split-pct, 55%) - 4px);
+  min-height: 54px;
+  max-height: calc(100% - 62px);
+}
+.news-split-host.is-split .stock-info-view {
+  flex: 1 1 0;
+  min-height: 54px;
+}
+.news-pane.split-active .bamsec-drawer-body {
+  max-height: 92px;
+}
+.news-info-split-bar {
+  height: 8px;
+  flex: 0 0 8px;
+  cursor: row-resize;
+  position: relative;
+  background: rgba(255, 255, 255, 0.025);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+  touch-action: none;
+  transition: background .14s ease, border-color .14s ease;
+}
+.news-info-split-bar::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 42px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.38);
+  transition: background .14s ease, width .14s ease;
+}
+.news-info-split-bar:hover,
+.news-info-split-bar.dragging {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+.news-info-split-bar:hover::after,
+.news-info-split-bar.dragging::after {
+  background: var(--cyan);
+  width: 56px;
+}
+.btn-split-toggle {
+  margin-right: 4px;
+}
+.btn-split-toggle.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: var(--cyan);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.22);
+}
+body.theme-glass .btn-split-toggle {
+  border-radius: 999px;
+}
+body.theme-glass .news-info-split-bar {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, calc(var(--g-border-a) * 0.85));
+}

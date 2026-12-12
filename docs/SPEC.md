@@ -445,8 +445,12 @@ The right-hand pane combines real-time catalyst PR headlines with deep SEC EDGAR
 - **Auto-Refresh**: Background refresh every 30s while a ticker is selected; new headlines trigger subtle border pulse (+ optional audio bell).
 - **Empty State**: Hero graphic with immediate guidance to select a symbol from the Screener or Tape, or enter a custom US symbol.
 
-### 7.2.1 Stock Info & Company Origin Tab (`#subtab-info`, `#stock-info-view`)
+### 7.2.1 Stock Info & Company Origin Tab (`#subtab-info`, `#stock-info-view`) & Optional Resizable Split View
 - **Always Reachable Sub-Tab**: Whenever a symbol is selected in the right-hand pane, `#news-subtabs` remains visible with **`🏢 Stock Info`** directly beside **`📰 Wire News`** (in BamSEC `drawer`, `tabs`, and `disabled` modes, while still honoring full BamSEC DOM/network opt-out). Clicking the header metadata subtitle also jumps directly to Stock Info.
+- **Optional Wire News + Stock Info Resizable Split View (`#btn-news-split-toggle`, `#news-split-host`, `#news-info-split-bar`)**:
+  - Toggle button (`◫ Split`) inside `#news-subtabs` shows **Wire News** (top) and **Stock Info** (bottom) simultaneously without switching tabs, auto-loading Stock Info on every symbol switch.
+  - Interactive horizontal splitter (`#news-info-split-bar`) lets traders drag to resize the relative pane split (`20%`–`80%`, double-click resets `50/50`), persisted atomically in `config.json` under `news.stock_info_split` (bool, default `false`) and `news.stock_info_split_pct` (int `20`–`80`, default `55`).
+  - Works seamlessly alongside BamSEC Drawer, Tabs, and Disabled modes across both iOS Frosted Glass and Standard themes.
 - **Origin & Exchange Listing Card**: Displays exchange listing (`NASDAQ` / `NYSE` / `AMEX` + full exchange name), **Country / Origin** (`app/profile.py` from TradingView scanner), highlighted amber **Foreign Issuer** badge (`.origin-foreign`) for non-US countries or non-US ISIN incorporation prefixes (e.g. Hong Kong, China, Cayman Islands `KY`), headquarters location, security type (`Common Stock` / `ADR`), founded year, listing date, and ISIN/CUSIP.
 - **Trading & Float Snapshot Card**: Market Cap, Float & Float % of Shares Outstanding, Shares Outstanding, 52W Range, 10d/30d Avg Volume, live Bid/Ask + Size, VWAP, Beta, Borrow Status (`ETB`/`HTB`/`NO BORROW`), and Marginable flag.
 - **Company Overview Card**: Full company name, Sector & Industry, Employees, CEO, strictly `http://`/`https://`-validated Website button (`POST /api/open_url`), and concise plain-text business overview.

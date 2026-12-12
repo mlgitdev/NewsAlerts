@@ -194,6 +194,8 @@ DEFAULT_CONFIG = {
         "bamsec_enabled": True,
         "bamsec_mode": "drawer",
         "bamsec_drawer_open": True,
+        "stock_info_split": False,
+        "stock_info_split_pct": 55,
     },
     "screens": [
         {
@@ -274,6 +276,16 @@ def _merge(base: dict, override: dict) -> dict:
         except (TypeError, ValueError):
             clamped = 65
         out["ui"]["glass_intensity"] = max(0, min(100, clamped))
+    if "news" in out and isinstance(out["news"], dict):
+        out["news"]["stock_info_split"] = bool(out["news"].get("stock_info_split", False))
+        raw_split = out["news"].get("stock_info_split_pct", 55)
+        try:
+            if isinstance(raw_split, bool):
+                raise ValueError("bool not allowed")
+            split_pct = int(round(float(raw_split)))
+        except (TypeError, ValueError):
+            split_pct = 55
+        out["news"]["stock_info_split_pct"] = max(20, min(80, split_pct))
     return out
 
 
