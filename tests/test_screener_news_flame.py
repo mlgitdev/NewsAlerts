@@ -140,8 +140,11 @@ class TestScreenerNewsFlameFrontendAndDocs(unittest.TestCase):
         self.assertIn(".sym-news-flame", css)
 
     def test_version_3_2_0_html_parity_and_spec_docs(self):
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "3.2.0")
-        self.assertIn("v3.2.0", (ROOT / "docs" / "wiki" / "_Footer.md").read_text(encoding="utf-8"))
+        from app.version import SemVer
+
+        ver = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertGreaterEqual(SemVer.parse(ver), SemVer.parse("3.2.0"))
+        self.assertIn(f"v{ver}", (ROOT / "docs" / "wiki" / "_Footer.md").read_text(encoding="utf-8"))
         spec = (ROOT / "docs" / "SPEC.md").read_text(encoding="utf-8")
         self.assertIn("sym-news-flame", spec)
 

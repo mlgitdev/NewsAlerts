@@ -37,6 +37,7 @@ All official releases are produced deterministically through GitHub Actions:
 
 ## Release History
 
+- [v3.3.0 Release Notes](releases/v3.3.0.md) — Added always-reachable `🏢 Stock Info` tab beside `📰 Wire News` with optional resizable Split View (`◫ Split`), displaying exchange listing, country/foreign-origin amber warning badge (plus ISIN jurisdiction), company overview, and live float/Bid-Ask/VWAP/borrow snapshot backed by `app/profile.py` and `GET /api/stock_info` (Resolves #104).
 - [v3.2.0 Release Notes](releases/v3.2.0.md) — Added Screener ticker `🔥` fresh-news flame indicator synced live to `Benzinga only` and `recency_hours` settings via instant `ScreenerWorker.reproject_news()` without extra scanner POSTs (Resolves #105).
 - [v3.1.1 Release Notes](releases/v3.1.1.md) — Added cross-thread TradingView scanner request pacing (`0.65s` slot spacing) across Screener, Tape, and quote lookups, adaptive exponential backoff (`10s → 20s → 40s → 60s`) honoring `Retry-After`, early background-screen short-circuiting during cooldown, and topbar `#status-pill` amber cooldown state (`Retry Xs · HH:MM:SS`) that keeps the ET clock visible and supports click-to-retry (Resolves #102).
 - [v3.1.0 Release Notes](releases/v3.1.0.md) — Hardened screener recovery on HTTP 403/scan errors with active-tab priority, centered empty/loading states, and `↻ Retry now` action; added a live `Online`/`Syncing…`/`Offline` news wire status pill on the `Benzinga only` toolbar; and sanitized raw HTML HTTP error bodies with a bounded topbar `#status-pill` (Resolves #98, #99, #100).

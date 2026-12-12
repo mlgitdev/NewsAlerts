@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="shortcut icon" href="favicon.ico">
-  <link rel="stylesheet" href="css/app.css?v=16">
+  <link rel="stylesheet" href="css/app.css?v=17">
 </head>
 <body>
   <div class="app">
@@ -168,23 +168,36 @@
             <div class="news-chips-row" id="news-chips"></div>
           </div>
 
-          <!-- BAMSEC SUB-TABS (When in Tabs mode) -->
+          <!-- NEWS PANE SUB-TABS (Wire News · Stock Info · BamSEC Filings) -->
           <div class="news-subtabs" id="news-subtabs" style="display:none">
-            <button class="news-subtab active" data-subtab="wire" id="subtab-wire">📰 Wire News</button>
-            <button class="news-subtab" data-subtab="bamsec" id="subtab-bamsec">
-              <span>📑 BamSEC Filings</span>
+            <button class="news-subtab active" data-subtab="wire" id="subtab-wire" title="Wire News headlines">📰 Wire</button>
+            <button class="news-subtab" data-subtab="info" id="subtab-info" title="Stock Info & Company Origin">🏢 Info</button>
+            <button class="news-subtab" data-subtab="bamsec" id="subtab-bamsec" title="BamSEC SEC EDGAR Filings">
+              <span>📑 BamSEC</span>
               <span class="subtab-badge" id="bamsec-tab-badge">0</span>
             </button>
             <div class="spacer"></div>
-            <button class="btn-mode-toggle" id="btn-bamsec-mode-toggle" title="Switch between Drawer and Sub-Tabs layout">⊞ Tabs View</button>
+            <button class="btn-mode-toggle btn-split-toggle" id="btn-news-split-toggle" type="button" aria-pressed="false" title="Split View: show Wire News and Stock Info together with a draggable splitter">◫ Split</button>
+            <button class="btn-mode-toggle" id="btn-bamsec-mode-toggle" title="Switch BamSEC between Drawer and Sub-Tabs layout">⊞ Tabs</button>
           </div>
 
           <!-- COLLAPSIBLE BAMSEC DRAWER (When in Drawer mode) -->
           <div class="bamsec-drawer" id="bamsec-drawer" style="display:none"></div>
 
-          <!-- REGULAR NEWS WIRE CONTROLS & FEED -->
-          <div class="news-tools" id="news-tools"></div>
-          <div class="pane-body" id="news-list"></div>
+          <!-- WIRE NEWS + STOCK INFO SPLIT HOST -->
+          <div class="news-split-host" id="news-split-host">
+            <div class="news-wire-pane" id="news-wire-pane">
+              <!-- REGULAR NEWS WIRE CONTROLS & FEED -->
+              <div class="news-tools" id="news-tools"></div>
+              <div class="pane-body" id="news-list"></div>
+            </div>
+
+            <!-- DRAGGABLE INTERNAL SPLITTER (Wire News <-> Stock Info) -->
+            <div class="news-info-split-bar" id="news-info-split-bar" role="separator" aria-orientation="horizontal" aria-label="Resize Wire News and Stock Info panes" title="Drag to resize Wire News and Stock Info panes (double-click to reset 50/50)" style="display:none"></div>
+
+            <!-- STOCK INFO & COMPANY ORIGIN VIEW -->
+            <div class="pane-body stock-info-view" id="stock-info-view" style="display:none"></div>
+          </div>
 
           <!-- BAMSEC FULL TAB VIEW (When BamSEC tab is active) -->
           <div class="pane-body bamsec-full-view" id="bamsec-full-view" style="display:none"></div>
@@ -241,11 +254,11 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="js/util.js?v=16"></script>
-  <script src="js/screener.js?v=16"></script>
-  <script src="js/news.js?v=16"></script>
-  <script src="js/tape.js?v=16"></script>
-  <script src="js/settings.js?v=16"></script>
-  <script src="js/app.js?v=16"></script>
+  <script src="js/util.js?v=17"></script>
+  <script src="js/screener.js?v=17"></script>
+  <script src="js/news.js?v=17"></script>
+  <script src="js/tape.js?v=17"></script>
+  <script src="js/settings.js?v=17"></script>
+  <script src="js/app.js?v=17"></script>
 </body>
 </html>

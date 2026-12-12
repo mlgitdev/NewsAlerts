@@ -14,6 +14,7 @@ try:
     from .config import APP_DIR, Config
     from .news import AlpacaNews, CombinedNews, NewsService, TradingViewNews
     from .power import PowerManager
+    from .profile import StockProfileService
     from .screener import ScreenerWorker
     from .server import start_server
     from .sounds import SoundPlayer
@@ -28,6 +29,7 @@ except ImportError:
     from app.config import APP_DIR, Config
     from app.news import AlpacaNews, CombinedNews, NewsService, TradingViewNews
     from app.power import PowerManager
+    from app.profile import StockProfileService
     from app.screener import ScreenerWorker
     from app.server import start_server
     from app.sounds import SoundPlayer
@@ -69,6 +71,7 @@ class App:
         self.alp_news = AlpacaNews(self.borrow.key_id, self.borrow.secret_key)
         self.news = NewsService(CombinedNews([self.alp_news, tv_news]))
         self.bamsec = BamSECService()
+        self.profiles = StockProfileService(self.client, self.borrow)
         ac = c.get("alerts", {})
         is_paused = bool(ac.get("mute", False))
         self.telegram = TelegramService(
