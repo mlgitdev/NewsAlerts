@@ -2452,3 +2452,118 @@ body.theme-glass .news-info-split-bar {
   background: rgba(255, 255, 255, 0.035);
   border-color: rgba(255, 255, 255, calc(var(--g-border-a) * 0.85));
 }
+
+/* ---------------------------------------------------------------------------
+   What's New Modal, Update Notifier Modal & Settings -> About Update Card
+   --------------------------------------------------------------------------- */
+.modal-bg.modal-priority { z-index: 68; }
+.modal.modal-compact { width: min(640px, 92vw); max-height: 84vh; }
+.modal-title-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.modal-badge {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+  font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.3px;
+  background: rgba(34, 201, 147, 0.16); color: var(--up);
+  border: 1px solid rgba(34, 201, 147, 0.38); white-space: nowrap;
+}
+.modal-badge.badge-update {
+  background: rgba(59, 130, 246, 0.18); color: #60a5fa;
+  border-color: rgba(59, 130, 246, 0.42);
+}
+
+.wn-body { font-size: 13px; line-height: 1.55; color: var(--text); }
+.wn-body .wn-h1 { margin: 0 0 10px; font-size: 15px; font-weight: 750; color: #fff; }
+.wn-body .wn-h2 {
+  margin: 14px 0 6px; font-size: 13.5px; font-weight: 700; color: var(--text);
+  padding-bottom: 4px; border-bottom: 1px solid var(--border);
+}
+.wn-body .wn-h3 { margin: 10px 0 4px; font-size: 12.5px; font-weight: 650; color: #93c5fd; }
+.wn-body .wn-p { margin: 6px 0; color: var(--text-2); }
+.wn-body .wn-list { margin: 6px 0 10px; padding-left: 20px; color: var(--text-2); }
+.wn-body .wn-list li { margin: 4px 0; }
+.wn-body .wn-hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+.wn-body code {
+  font-family: var(--mono); font-size: 11.5px; padding: 1px 5px; border-radius: 5px;
+  background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border-2); color: #93c5fd;
+}
+.wn-body a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.wn-body a:hover { text-decoration: underline; }
+.wn-body strong { color: var(--text); font-weight: 650; }
+
+.update-modal-content { display: flex; flex-direction: column; gap: 12px; }
+.update-ver-banner {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: 12px;
+  background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25);
+}
+.update-ver-pill {
+  font-family: var(--mono); font-size: 12.5px; font-weight: 700;
+  padding: 3px 9px; border-radius: 999px;
+}
+.update-ver-pill.current {
+  background: rgba(148, 163, 184, 0.14); color: var(--text-2);
+  border: 1px solid var(--border-2);
+}
+.update-ver-pill.latest {
+  background: rgba(34, 201, 147, 0.18); color: var(--up);
+  border: 1px solid rgba(34, 201, 147, 0.42);
+}
+.update-ver-arrow { color: var(--muted); font-weight: 700; }
+.update-ver-date { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+.update-lead { margin: 0; font-size: 13px; color: var(--text-2); }
+.update-notes-box {
+  max-height: 260px; overflow: auto; padding: 12px 14px; border-radius: 10px;
+  background: rgba(10, 14, 24, 0.65); border: 1px solid var(--border-2);
+}
+.update-modal-foot { flex-wrap: wrap; }
+
+.about-update-card {
+  background: var(--panel-2); border: 1px solid var(--border-2); border-radius: 12px;
+  padding: 14px 16px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px;
+}
+.about-update-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.about-update-left { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.about-update-title {
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-2);
+}
+.about-update-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.about-update-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.about-update-foot {
+  padding-top: 8px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.about-startup-check {
+  display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); cursor: pointer;
+}
+.update-status-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 650;
+}
+.update-status-pill.available {
+  background: rgba(34, 201, 147, 0.16); color: var(--up);
+  border: 1px solid rgba(34, 201, 147, 0.40);
+}
+.update-status-pill.uptodate {
+  background: rgba(59, 130, 246, 0.12); color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.30);
+}
+.update-status-pill.offline {
+  background: rgba(148, 163, 184, 0.12); color: var(--muted);
+  border: 1px solid var(--border-2);
+}
+.update-skipped-tag {
+  font-size: 11px; color: var(--amber); font-weight: 600;
+}
+
+body.theme-glass .about-update-card {
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, var(--g-border-a));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--g-spec-a) * 0.7));
+}
+body.theme-glass .update-notes-box {
+  border-radius: 14px;
+  background: rgba(8, 12, 22, 0.56);
+  border-color: rgba(255, 255, 255, calc(var(--g-border-a) * 0.9));
+}

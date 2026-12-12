@@ -22,6 +22,7 @@ webview_submodules = collect_submodules('webview')
 datas = [
     ('web', 'web'),
     ('VERSION', '.'),
+    ('docs/releases', 'docs/releases'),
 ] + tzdata_datas + bottle_datas + webview_datas
 
 # Hidden imports that dynamic loaders or reflection might miss

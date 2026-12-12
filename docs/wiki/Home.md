@@ -18,6 +18,7 @@ Built on a native, ultra-responsive architecture (`pywebview` + Vanilla ES6+/CSS
 
 | Topic | Description |
 | :--- | :--- |
+| **[⬇️ Official Download Hub](https://mlgitdev.github.io/NewsAlerts/download)** | Direct verified downloads for **Windows x64**, **macOS arm64**, and **Linux x64** |
 | **[TradingView Integration & Charts](TradingView-Integration-&-Charts)** | Real-time session feeds, **Cloud Watchlist Sync**, and **One-Click Chart Popout** |
 | **[Real-Time Momentum Screener](Real-Time-Momentum-Screener)** | Sub-second low-float screener, live `NEW` badges, dynamic criteria filtering |
 | **[Running Momentum Tape](Running-Momentum-Tape)** | Warrior-Trading style HOD & squeeze breakout prints with 4-day persistence & quick-filter dropdown |

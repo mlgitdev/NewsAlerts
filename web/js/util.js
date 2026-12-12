@@ -100,6 +100,18 @@
     }).then((r) => r.json()),
     open_app_dir: () => fetch("/api/open_app_dir", { method: "POST" }).then((r) => r.json()),
     reset_config: () => fetch("/api/reset_config", { method: "POST" }).then((r) => r.json()),
+    get_whats_new: () => fetch("/api/whats_new").then((r) => r.json()),
+    mark_whats_new_seen: (version) => fetch("/api/mark_whats_new_seen", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ version: version || "" }),
+    }).then((r) => r.json()),
+    check_update: (force) => fetch(`/api/check_update?force=${force ? "1" : "0"}`).then((r) => r.json()),
+    skip_update_version: (version) => fetch("/api/skip_update_version", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ version: version || "" }),
+    }).then((r) => r.json()),
   };
 
 

@@ -93,6 +93,41 @@ class Api:
         """Return Semantic Version metadata to frontend callers."""
         return get_version_info()
 
+    # ------------------------------------------------- updates & what's new
+    def _updates_service(self):
+        svc = getattr(self._app, "updates", None)
+        if svc is None:
+            from .updates import UpdateService
+            svc = UpdateService()
+            self._app.updates = svc
+        return svc
+
+    def get_whats_new(self) -> dict:
+        c = self._app.cfg.get()
+        last_seen = c.get("ui", {}).get("last_seen_version", "")
+        return self._updates_service().get_whats_new(get_version(), last_seen)
+
+    def mark_whats_new_seen(self, version: str = "") -> dict:
+        ver = str(version or get_version()).strip().lstrip("vV") or get_version()
+        cfg = self._app.cfg.get()
+        cfg.setdefault("ui", {})["last_seen_version"] = ver
+        self._app.cfg.update(cfg)
+        self._app.bus.emit("config", cfg)
+        return {"ok": True, "last_seen_version": ver}
+
+    def check_update(self, force: bool = False) -> dict:
+        c = self._app.cfg.get()
+        skipped = c.get("updates", {}).get("skipped_version", "")
+        return self._updates_service().check_for_update(get_version(), skipped_version=skipped, force=bool(force))
+
+    def skip_update_version(self, version: str = "") -> dict:
+        ver = str(version or "").strip().lstrip("vV")
+        cfg = self._app.cfg.get()
+        cfg.setdefault("updates", {"check_on_startup": True, "skipped_version": ""})["skipped_version"] = ver
+        self._app.cfg.update(cfg)
+        self._app.bus.emit("config", cfg)
+        return {"ok": True, "skipped_version": ver}
+
     def poll_events(self, after_id: int = 0):
         return self._app.bus.poll(int(after_id))
 

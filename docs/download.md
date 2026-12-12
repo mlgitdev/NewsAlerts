@@ -1,0 +1,102 @@
+---
+layout: default
+title: Download NewsAlerts
+permalink: /download/
+description: Official multi-OS downloads for NewsAlerts — Institutional US small-cap momentum screener, tape & news terminal.
+---
+
+# ⬇️ Download NewsAlerts
+
+**Institutional-grade, real-time US small-cap momentum screener, high-of-day tape, and news intelligence terminal.**  
+Native desktop binaries for **Windows x64**, **macOS arm64 (Apple Silicon)**, and **Linux x64** — strictly zero Node.js or Electron overhead.
+
+<p id="na-release-status" style="padding:10px 14px; border-radius:8px; border:1px solid #30363d; background:#161b22; color:#c9d1d9; font-size:14px;">
+  📦 Latest Stable Release: <strong id="na-latest-tag">Latest on GitHub Releases</strong> ·
+  <a id="na-release-notes-link" href="https://github.com/mlgitdev/NewsAlerts/releases/latest">View Full Release Notes ↗</a>
+</p>
+
+---
+
+## 🪟 Windows (x64)
+
+| Package | Best For | Direct Download |
+| :--- | :--- | :--- |
+| **Windows Installer (`Setup.exe`)** | Sub-300ms launch (`%LOCALAPPDATA%\Programs\NewsAlerts`), Start Menu & Desktop shortcuts, clean uninstall | <a id="na-win-setup" href="https://github.com/mlgitdev/NewsAlerts/releases/latest"><strong>⬇️ Download Windows Installer</strong></a> |
+| **Portable ZIP (`NewsAlerts-Windows-x64.zip`)** | Zero-install standalone executable (`NewsAlerts.exe`), ideal for USB / portable setups | <a id="na-win-zip" href="https://github.com/mlgitdev/NewsAlerts/releases/latest/download/NewsAlerts-Windows-x64.zip"><strong>⬇️ Download Windows Portable ZIP</strong></a> |
+
+**Quick Start (Windows):**
+1. Run `NewsAlerts-Setup-vX.Y.Z.exe` (recommended for instant startup) **or** extract `NewsAlerts-Windows-x64.zip` and double-click `NewsAlerts.exe`.
+2. Open **Settings** (`S`) to connect your optional TradingView session cookies, Alpaca Short Borrow keys, and Telegram bot token.
+
+---
+
+## 🍎 macOS (Apple Silicon `arm64`)
+
+| Package | Best For | Direct Download |
+| :--- | :--- | :--- |
+| **macOS Disk Image (`.dmg`)** | Drag-and-drop `NewsAlerts.app` directly into `/Applications` | <a id="na-mac-dmg" href="https://github.com/mlgitdev/NewsAlerts/releases/latest/download/NewsAlerts-macOS-arm64.dmg"><strong>⬇️ Download macOS DMG</strong></a> |
+| **macOS Archive (`.tar.gz`)** | Portable `.app` bundle archive | <a id="na-mac-tar" href="https://github.com/mlgitdev/NewsAlerts/releases/latest/download/NewsAlerts-macOS-arm64.tar.gz"><strong>⬇️ Download macOS tar.gz</strong></a> |
+
+**Quick Start (macOS):**
+1. Open `NewsAlerts-macOS-arm64.dmg` and drag `NewsAlerts.app` to **Applications**.
+2. On first launch, right-click → **Open** if Gatekeeper prompts for an unsigned developer binary.
+
+---
+
+## 🐧 Linux (x64)
+
+| Package | Best For | Direct Download |
+| :--- | :--- | :--- |
+| **Linux Bundle (`.tar.gz`)** | Standalone binary + `.desktop` launcher + `install.sh` | <a id="na-linux-tar" href="https://github.com/mlgitdev/NewsAlerts/releases/latest/download/NewsAlerts-Linux-x64.tar.gz"><strong>⬇️ Download Linux x64 tar.gz</strong></a> |
+
+**Quick Start (Linux):**
+```bash
+tar -xzf NewsAlerts-Linux-x64.tar.gz
+cd NewsAlerts-Linux-x64
+./install.sh
+```
+
+---
+
+## 🛡️ Verification, Releases & Documentation
+
+- **All Releases & Checksums**: [github.com/mlgitdev/NewsAlerts/releases](https://github.com/mlgitdev/NewsAlerts/releases)
+- **GitHub Repository**: [github.com/mlgitdev/NewsAlerts](https://github.com/mlgitdev/NewsAlerts)
+- **Documentation Wiki**: [NewsAlerts Wiki](https://github.com/mlgitdev/NewsAlerts/wiki)
+- **Package Verification Gate**: Every release passes deterministic multi-OS binary inspection and automated secret-leak auditing before publication.
+
+<script>
+(function () {
+  var API_URL = "https://api.github.com/repos/mlgitdev/NewsAlerts/releases/latest";
+  fetch(API_URL, { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel || !rel.tag_name) return;
+      var tag = rel.tag_name;
+      var date = rel.published_at ? " (" + rel.published_at.slice(0, 10) + ")" : "";
+      var tagEl = document.getElementById("na-latest-tag");
+      if (tagEl) tagEl.textContent = tag + date;
+      var notesEl = document.getElementById("na-release-notes-link");
+      if (notesEl && rel.html_url && /^https:\/\//.test(rel.html_url)) {
+        notesEl.href = rel.html_url;
+        notesEl.textContent = "Release Notes for " + tag + " ↗";
+      }
+      var assets = Array.isArray(rel.assets) ? rel.assets : [];
+      function findAsset(pred) {
+        for (var i = 0; i < assets.length; i++) {
+          if (assets[i] && pred(assets[i].name || "") && /^https:\/\//.test(assets[i].browser_download_url || "")) {
+            return assets[i];
+          }
+        }
+        return null;
+      }
+      var setupAsset = findAsset(function (n) { return /^NewsAlerts-Setup-.*\.exe$/i.test(n); });
+      var winSetupEl = document.getElementById("na-win-setup");
+      if (winSetupEl && setupAsset) {
+        winSetupEl.href = setupAsset.browser_download_url;
+        winSetupEl.innerHTML = "<strong>⬇️ Download " + setupAsset.name + "</strong>";
+      }
+    })
+    .catch(function () { /* Static fallback links remain active */ });
+})();
+</script>
