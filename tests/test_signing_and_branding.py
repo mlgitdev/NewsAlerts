@@ -73,6 +73,26 @@ class TestSigningAndBranding(unittest.TestCase):
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn("the_forging_company_mark.png", text, f"{rel} should display studio mark beside NewsAlerts logo")
 
+    def test_security_and_code_of_conduct_files_exist_with_contact_method(self):
+        sec_path = ROOT / "SECURITY.md"
+        coc_path = ROOT / "CODE_OF_CONDUCT.md"
+        self.assertTrue(sec_path.is_file(), "SECURITY.md must exist at repo root")
+        self.assertTrue(coc_path.is_file(), "CODE_OF_CONDUCT.md must exist at repo root")
+
+        sec = sec_path.read_text(encoding="utf-8")
+        self.assertIn("# Security Policy", sec)
+        self.assertIn("## Supported Versions", sec)
+        self.assertIn("## Reporting a Vulnerability", sec)
+        self.assertIn("3.5.x", sec)
+        self.assertIn("theforgingcompany-info@lekars.com", sec)
+        self.assertNotIn("5.1.x", sec)
+
+        coc = coc_path.read_text(encoding="utf-8")
+        self.assertIn("Contributor Covenant Code of Conduct", coc)
+        self.assertIn("theforgingcompany-info@lekars.com", coc)
+        self.assertNotIn("[INSERT", coc)
+        self.assertNotIn("at Contact method", coc)
+
     def test_pages_sidebar_footer_and_download_hub_include_branding_and_policy(self):
         sidebar = (ROOT / "_includes" / "sidebar.html").read_text(encoding="utf-8")
         self.assertIn("/docs/CODE_SIGNING_POLICY", sidebar)
