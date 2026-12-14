@@ -16,8 +16,9 @@ class TestSigningAndBranding(unittest.TestCase):
         self.assertIn("The Forging Company", policy)
         self.assertNotIn("Forgering", policy)
         self.assertIn("theforgingcompany-info@lekars.com", policy)
-        self.assertIn("https://newsalerts.theforgingcompany.lekars.com", policy)
+        self.assertIn("https://app.theforgingcompany.lekars.com/NewsAlerts/", policy)
         self.assertNotIn("https://newsalerts.lekars.com", policy)
+        self.assertNotIn("https://newsalerts.theforgingcompany.lekars.com", policy)
         self.assertIn(
             "Free code signing provided by SignPath.io, certificate by SignPath Foundation.",
             policy,
