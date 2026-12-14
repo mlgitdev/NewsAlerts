@@ -1,6 +1,6 @@
 # Release Download Metrics — `mlgitdev/NewsAlerts`
 
-> Last snapshot: `2026-12-14T18:54:27Z` (UTC) · Automated via GitHub Releases API (`download_count`).
+> Last snapshot: `2026-12-14T19:18:48Z` (UTC) · Automated via GitHub Releases API (`download_count`).
 > Note: GitHub does not track `Code > Download ZIP` or auto-generated release source archives.
 
 ## Latest Summary
@@ -11,6 +11,10 @@
 | Total Asset Downloads | **195** | 0 |
 | Binary/Installer Downloads (excl. `.md`) | **165** | 0 |
 | Stars / Forks | 5 / 0 | — |
+| Cumulative Page Views (since 2026-11-30, 14d) | **33** | — |
+| Cumulative Git Clones (since 2026-11-30, 14d) | **901** | — |
+| 14-Day Page Views (Total / Unique) | 33 / 16 | — |
+| 14-Day Git Clones (Total / Unique) | 901 / 255 | — |
 
 ## Downloads by Asset Type
 

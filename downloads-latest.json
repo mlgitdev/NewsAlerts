@@ -1,7 +1,8 @@
 {
   "repo": "mlgitdev/NewsAlerts",
-  "snapshot_utc": "2026-12-14T18:54:27Z",
+  "snapshot_utc": "2026-12-14T19:18:48Z",
   "date_utc": "2026-12-14",
+  "traffic_since": "2026-11-30",
   "summary": {
     "date_utc": "2026-12-14",
     "releases_count": 34,
@@ -18,10 +19,13 @@
     "other": 0,
     "stars": 5,
     "forks": 0,
-    "views_14d": null,
-    "views_14d_uniques": null,
-    "clones_14d": null,
-    "clones_14d_uniques": null
+    "views_14d": 33,
+    "views_14d_uniques": 16,
+    "clones_14d": 901,
+    "clones_14d_uniques": 255,
+    "cumulative_views": 33,
+    "cumulative_clones": 901,
+    "traffic_tracked_days": 14
   },
   "releases": [
     {
@@ -1364,5 +1368,6 @@
         }
       ]
     }
-  ]
+  ],
+  "readme_updated": false
 }
