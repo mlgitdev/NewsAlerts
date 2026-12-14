@@ -110,6 +110,10 @@ button, input, select { font: inherit; color: inherit; }
   border-color: rgba(34, 201, 147, 0.5);
   transform: scale(1.05);
 }
+.brand:hover .brand-studio-badge {
+  border-color: rgba(224, 122, 43, 0.55);
+  box-shadow: 0 0 12px rgba(224, 122, 43, 0.25);
+}
 .brand:hover .brand-ver {
   background: rgba(34, 201, 147, 0.22);
   border-color: rgba(34, 201, 147, 0.6);
@@ -125,6 +129,16 @@ button, input, select { font: inherit; color: inherit; }
   color: var(--mint); font-weight: 600; letter-spacing: 0.3px; line-height: 1.3;
   transition: all .15s ease;
 }
+.brand-logos { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.brand-logo-sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.14); flex-shrink: 0; }
+.brand-studio-badge {
+  width: 24px; height: 24px; border-radius: 6px;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  flex-shrink: 0; transition: all .15s ease;
+}
+.brand-studio-badge img { width: 18px; height: 18px; object-fit: contain; display: block; }
 .brand-logo {
   width: 28px; height: 28px; border-radius: 7px; overflow: hidden;
   display: grid; place-items: center; box-shadow: 0 0 12px rgba(34, 201, 147, 0.35);
@@ -2103,6 +2117,10 @@ body.theme-glass .brand { border-radius: 13px; }
 body.theme-glass .brand-logo {
   border-radius: 10px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(34, 201, 147, 0.22);
+}
+body.theme-glass .brand-studio-badge {
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
 }
 body.theme-glass .brand-ver { border-radius: 999px; }
 

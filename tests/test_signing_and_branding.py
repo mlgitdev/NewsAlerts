@@ -69,6 +69,10 @@ class TestSigningAndBranding(unittest.TestCase):
             self.assertIn("the_forging_company_logo.png", text, f"{rel} should embed the studio logo")
             self.assertNotIn("Forgering", text, f"{rel} should not contain the typo 'Forgering'")
 
+        for rel in ("web/index.html", "_layouts/default.html"):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("the_forging_company_mark.png", text, f"{rel} should display studio mark beside NewsAlerts logo")
+
     def test_pages_sidebar_footer_and_download_hub_include_branding_and_policy(self):
         sidebar = (ROOT / "_includes" / "sidebar.html").read_text(encoding="utf-8")
         self.assertIn("/docs/CODE_SIGNING_POLICY", sidebar)

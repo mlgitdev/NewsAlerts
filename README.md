@@ -5,8 +5,12 @@
 </p>
 
 <p align="center">
-  <img src="assets/app_icon_transparent.png" alt="NewsAlerts Logo" width="80" height="80" style="vertical-align:middle; margin-right:12px;" />
-  <br>
+  <img src="assets/app_icon_transparent.png" alt="NewsAlerts Logo" width="76" height="76" style="vertical-align:middle;" />
+  <span style="display:inline-block; vertical-align:middle; margin:0 16px; color:#334155; font-size:28px; font-weight:200;">|</span>
+  <a href="https://newsalerts.theforgingcompany.lekars.com" style="text-decoration:none;">
+    <img src="assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="48" style="vertical-align:middle;" />
+  </a>
+  <br><br>
   <b>Institutional-grade, real-time US small-cap momentum screener, high-of-day tape, and news intelligence terminal.</b>
   <br>
   <sub>Published by <b>The Forging Company</b> — <em>Software built to endure</em> · Open Source under <b>Apache License 2.0</b></sub>
