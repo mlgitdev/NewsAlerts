@@ -64,15 +64,24 @@ class TestGitHubPagesWikiLayout(unittest.TestCase):
             if path.name == "AGENTS.md":
                 continue
             lines = path.read_text(encoding="utf-8").splitlines()
+            raw_details_depth = 0
             for idx, line in enumerate(lines, 1):
                 stripped = line.strip()
+                if re.match(r"^<details(?:\s[^>]*)?>", stripped, re.IGNORECASE):
+                    if not re.search(r'markdown\s*=\s*"1"', stripped, re.IGNORECASE):
+                        raw_details_depth += 1
+                if re.match(r"^</details>", stripped, re.IGNORECASE) and raw_details_depth > 0:
+                    raw_details_depth -= 1
                 if stripped.startswith("|") and ("—" in stripped or "–" in stripped) and re.fullmatch(r"[\s|:\-—–]+", stripped):
                     violations.append(f"{path.relative_to(ROOT)}:{idx} non-ASCII table delimiter")
                 if idx > 1 and stripped.startswith("|") and stripped.endswith("|") and stripped.count("|") >= 3:
-                    prev = lines[idx - 2].strip()
-                    if prev and not prev.startswith("|") and not prev.startswith("<!--"):
-                        if idx < len(lines) and re.fullmatch(r"[\s|:\-—–]+", lines[idx].strip()):
+                    is_table_header = idx < len(lines) and bool(re.fullmatch(r"[\s|:\-—–]+", lines[idx].strip()))
+                    if is_table_header:
+                        prev = lines[idx - 2].strip()
+                        if prev and not prev.startswith("|"):
                             violations.append(f"{path.relative_to(ROOT)}:{idx} missing blank line before pipe table")
+                        if raw_details_depth > 0:
+                            violations.append(f"{path.relative_to(ROOT)}:{idx} pipe table inside raw <details> block (Kramdown ignores it)")
         self.assertEqual(violations, [], f"Kramdown table formatting errors found: {violations}")
 
 

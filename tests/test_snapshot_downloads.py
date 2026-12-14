@@ -293,6 +293,10 @@ class TestSnapshotDownloads(unittest.TestCase):
             self.assertIn("# Footer", text1)
             self.assertIn("**195**", text1)
             self.assertIn("Cumulative Page Views *(since 2026-11-30, 14d)*", text1)
+            # Kramdown requires blank lines around marker comments and HTML <table> inside <details>
+            self.assertIn("<!-- DOWNLOAD_ANALYTICS:START -->\n\n| Metric |", text1)
+            self.assertIn("<table>", text1)
+            self.assertIn("<td>Windows Setup (.exe)</td>", text1)
 
             # Same numbers on next day -> MUST suppress no-op timestamp-only rewrite!
             block_day2_same = self.mod.build_readme_analytics_block("mlgitdev/NewsAlerts", "2026-12-15", row, "2026-11-30")

@@ -370,14 +370,21 @@ def build_readme_analytics_block(
         "<details>",
         "<summary>📦 Breakdown by Platform & Asset Type</summary>",
         "",
-        "| Asset Category | Cumulative Downloads |",
-        "|---|---:|",
+        "<table>",
+        "  <thead>",
+        '    <tr><th align="left">Asset Category</th><th align="right">Cumulative Downloads</th></tr>',
+        "  </thead>",
+        "  <tbody>",
     ])
     for cat in CATEGORIES:
         count = int(latest_row.get(cat, 0) or 0)
         if count > 0 or cat != "other":
-            lines.append(f"| {CATEGORY_LABELS[cat]} | {_fmt_int(count)} |")
+            lines.append(
+                f'    <tr><td>{CATEGORY_LABELS[cat]}</td><td align="right">{_fmt_int(count)}</td></tr>'
+            )
     lines.extend([
+        "  </tbody>",
+        "</table>",
         "",
         "</details>",
         "",
@@ -408,13 +415,18 @@ def update_readme_file(readme_path: Path, block_markdown: str) -> bool:
 
     inner_start = start_idx + len(README_START_MARKER)
     existing_inner = original[inner_start:end_idx]
-    if _normalize_for_diff(existing_inner) == _normalize_for_diff(block_markdown):
+    has_blank_padding = (
+        existing_inner.startswith(("\n\n", "\r\n\r\n"))
+        and existing_inner.endswith(("\n\n", "\r\n\r\n"))
+    )
+    if has_blank_padding and _normalize_for_diff(existing_inner) == _normalize_for_diff(block_markdown):
         return False
 
-    # Preserve existing file's dominant line ending style (CRLF vs LF) cleanly
+    # Preserve existing file's dominant line ending style (CRLF vs LF) cleanly,
+    # keeping blank lines after START and before END so Jekyll/Kramdown parses the pipe table.
     eol = "\r\n" if "\r\n" in original else "\n"
     normalized_block = block_markdown.replace("\r\n", "\n").replace("\n", eol)
-    updated = original[:inner_start] + eol + normalized_block + eol + original[end_idx:]
+    updated = original[:inner_start] + eol + eol + normalized_block + eol + eol + original[end_idx:]
 
     tmp_path = readme_path.with_name(f".{readme_path.name}.tmp.{os.getpid()}")
     with tmp_path.open("w", encoding="utf-8", newline="") as fh:
