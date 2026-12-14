@@ -33,6 +33,7 @@
 ### 📊 Download Analytics
 
 <!-- DOWNLOAD_ANALYTICS:START -->
+
 | Metric | Lifetime Total | Recent / Change |
 |---|---:|---:|
 | **Release Asset Downloads** | **195** | 0 vs prior snapshot |
@@ -45,18 +46,24 @@
 <details>
 <summary>📦 Breakdown by Platform & Asset Type</summary>
 
-| Asset Category | Cumulative Downloads |
-|---|---:|
-| Windows Setup (.exe) | 36 |
-| Windows Portable (.zip) | 39 |
-| macOS Installer (.dmg) | 19 |
-| macOS Archive (.tar.gz) | 33 |
-| Linux Archive (.tar.gz) | 38 |
-| Release Notes (.md) | 30 |
+<table>
+  <thead>
+    <tr><th align="left">Asset Category</th><th align="right">Cumulative Downloads</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Windows Setup (.exe)</td><td align="right">36</td></tr>
+    <tr><td>Windows Portable (.zip)</td><td align="right">39</td></tr>
+    <tr><td>macOS Installer (.dmg)</td><td align="right">19</td></tr>
+    <tr><td>macOS Archive (.tar.gz)</td><td align="right">33</td></tr>
+    <tr><td>Linux Archive (.tar.gz)</td><td align="right">38</td></tr>
+    <tr><td>Release Notes (.md)</td><td align="right">30</td></tr>
+  </tbody>
+</table>
 
 </details>
 
 <sub>Snapshot updated: `2026-12-14` (UTC) · Full daily CSV time-series & per-release history on the [`metrics` branch](https://github.com/mlgitdev/NewsAlerts/tree/metrics). GitHub does not count `Code > Download ZIP` or auto-generated source archives.</sub>
+
 <!-- DOWNLOAD_ANALYTICS:END -->
 
 ---
