@@ -71,6 +71,6 @@ gh attestation verify .\NewsAlerts-Setup-v3.5.1.exe --owner mlgitdev
 
 ## 5. Security & Contact
 
-- **Homepage:** [newsalerts.lekars.com](https://newsalerts.lekars.com) *(redirects to [mlgitdev.github.io/NewsAlerts/](https://mlgitdev.github.io/NewsAlerts/))*
+- **Homepage:** [newsalerts.theforgingcompany.lekars.com](https://newsalerts.theforgingcompany.lekars.com) *(official studio app URL / [mlgitdev.github.io/NewsAlerts/](https://mlgitdev.github.io/NewsAlerts/))*
 - **Security / Code Signing Inquiries:** Open a GitHub issue or email `theforgingcompany-info@lekars.com` (**The Forging Company**, `lekars.com`).
 - **Source Code & Releases:** [github.com/mlgitdev/NewsAlerts](https://github.com/mlgitdev/NewsAlerts) · [Official Download Hub](../download/)

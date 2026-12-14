@@ -1222,7 +1222,7 @@
 
       const studioFooter = U.el("div", { class: "about-studio-footer", id: "about-studio-footer" },
         U.el("a", {
-          href: "https://newsalerts.lekars.com",
+          href: "https://newsalerts.theforgingcompany.lekars.com",
           target: "_blank",
           rel: "noopener",
           class: "about-studio-link",
