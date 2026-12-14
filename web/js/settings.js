@@ -1163,9 +1163,24 @@
         style: "color:var(--accent);text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;"
       }, "Project Documentation Wiki ↗");
 
+      const linkLicense = U.el("a", {
+        href: "https://github.com/mlgitdev/NewsAlerts/blob/main/LICENSE",
+        target: "_blank",
+        style: "color:var(--up);text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;"
+      }, "Apache License 2.0 ↗");
+
+      const linkSigning = U.el("a", {
+        href: "https://mlgitdev.github.io/NewsAlerts/docs/CODE_SIGNING_POLICY",
+        target: "_blank",
+        style: "color:var(--accent);text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;"
+      }, "Code Signing & Privacy Policy ↗");
+
       const grid = U.el("div", { class: "form-grid", style: "margin-top:12px" });
       grid.append(
         U.el("h3", {}, "Project & Documentation"),
+        ...Settings.field("Publisher", U.el("span", { style: "color:var(--text);font-weight:600" }, "The Forgering Company"), "Maintained by @mlgitdev · Free open-source momentum terminal"),
+        ...Settings.field("License", linkLicense, "OSI-approved open-source license with zero proprietary code"),
+        ...Settings.field("Code Signing Policy", linkSigning, "SignPath Foundation attribution, build provenance & zero-telemetry privacy policy"),
         ...Settings.field("Download Hub", linkDownload, "Official Windows, macOS, and Linux installers & portable bundles"),
         ...Settings.field("GitHub Repository", linkGh, "Source code, release downloads, and issue tracker"),
         ...Settings.field("Documentation Wiki", linkWiki, "Terminal manual, rules engine, and strategy guides"),
