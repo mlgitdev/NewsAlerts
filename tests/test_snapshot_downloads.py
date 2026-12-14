@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Tuple
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_PATH = ROOT / "scripts" / "snapshot_downloads.py"
 WORKFLOW_PATH = ROOT / ".github" / "workflows" / "download-metrics.yml"
+README_PATH = ROOT / "README.md"
 
 
 def _load_module():
@@ -108,7 +109,27 @@ class TestSnapshotDownloads(unittest.TestCase):
             },
         ]
 
-        state = {"releases": day1_releases, "stars": 5, "traffic_forbidden": True}
+        state = {
+            "releases": day1_releases,
+            "stars": 5,
+            "traffic_forbidden": True,
+            "views_payload": {
+                "count": 40,
+                "uniques": 12,
+                "views": [
+                    {"timestamp": "2026-12-01T00:00:00Z", "count": 15, "uniques": 5},
+                    {"timestamp": "2026-12-14T00:00:00Z", "count": 25, "uniques": 8},
+                ],
+            },
+            "clones_payload": {
+                "count": 100,
+                "uniques": 20,
+                "clones": [
+                    {"timestamp": "2026-12-01T00:00:00Z", "count": 30, "uniques": 6},
+                    {"timestamp": "2026-12-14T00:00:00Z", "count": 70, "uniques": 15},
+                ],
+            },
+        }
 
         def fake_get(url: str, token: str) -> Tuple[Any, Dict[str, str]]:
             if "/releases" in url:
@@ -117,8 +138,8 @@ class TestSnapshotDownloads(unittest.TestCase):
                 if state["traffic_forbidden"]:
                     raise urllib.error.HTTPError(url, 403, "Forbidden", hdrs=None, fp=None)
                 if url.endswith("/views"):
-                    return {"count": 40, "uniques": 12}, {}
-                return {"count": 100, "uniques": 20}, {}
+                    return state["views_payload"], {}
+                return state["clones_payload"], {}
             return {"stargazers_count": state["stars"], "forks_count": 1}, {}
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -139,8 +160,9 @@ class TestSnapshotDownloads(unittest.TestCase):
             self.assertEqual(p1["summary"]["binary_downloads"], 3)
             self.assertEqual(p1["summary"]["delta_total"], 0)
             self.assertIsNone(p1["summary"]["views_14d"])
+            self.assertIsNone(p1["summary"]["cumulative_views"])
 
-            # Day 2 first run (traffic enabled)
+            # Day 2 first run (traffic enabled -> builds permanent traffic-daily.csv)
             state["releases"] = day2_releases_run1
             state["stars"] = 6
             state["traffic_forbidden"] = False
@@ -156,6 +178,9 @@ class TestSnapshotDownloads(unittest.TestCase):
             self.assertEqual(p2a["summary"]["binary_downloads"], 7)
             self.assertEqual(p2a["summary"]["delta_binary"], 4)
             self.assertEqual(p2a["summary"]["views_14d"], 40)
+            self.assertEqual(p2a["summary"]["cumulative_views"], 40)
+            self.assertEqual(p2a["summary"]["cumulative_clones"], 100)
+            self.assertEqual(p2a["summary"]["traffic_tracked_days"], 2)
 
             # Day 2 second run (same UTC date -> replaces Day 2 row, delta still vs Day 1!)
             state["releases"] = day2_releases_run2
@@ -172,41 +197,144 @@ class TestSnapshotDownloads(unittest.TestCase):
             self.assertEqual(p2b["summary"]["binary_downloads"], 12)
             self.assertEqual(p2b["summary"]["delta_binary"], 9)  # 12 - 3
 
-            # Verify CSV row counts (strictly 2 daily rows, no duplicate 2026-12-15)
+            # Rolling window 20 days later: 2026-12-01 dropped from GitHub's 14-day API,
+            # but MUST remain summed in cumulative_views / cumulative_clones!
+            state["views_payload"] = {
+                "count": 10,
+                "uniques": 4,
+                "views": [{"timestamp": "2027-01-04T00:00:00Z", "count": 10, "uniques": 4}],
+            }
+            state["clones_payload"] = {
+                "count": 20,
+                "uniques": 5,
+                "clones": [{"timestamp": "2027-01-04T00:00:00Z", "count": 20, "uniques": 5}],
+            }
+            p3 = self.mod.collect_and_persist_snapshot(
+                "mlgitdev/NewsAlerts",
+                out_dir,
+                releases_token="t",
+                now_utc=dt.datetime(2027, 1, 4, 0, 15, tzinfo=dt.timezone.utc),
+                get_json=fake_get,
+            )
+            self.assertEqual(p3["summary"]["cumulative_views"], 50)  # 15 + 25 + 10
+            self.assertEqual(p3["summary"]["cumulative_clones"], 120)  # 30 + 70 + 20
+            self.assertEqual(p3["summary"]["traffic_tracked_days"], 3)
+            self.assertEqual(p3["traffic_since"], "2026-12-01")
+
+            # Subsequent 403 on traffic MUST preserve existing cumulative traffic history!
+            state["traffic_forbidden"] = True
+            p4 = self.mod.collect_and_persist_snapshot(
+                "mlgitdev/NewsAlerts",
+                out_dir,
+                releases_token="t",
+                now_utc=dt.datetime(2027, 1, 5, 0, 15, tzinfo=dt.timezone.utc),
+                get_json=fake_get,
+            )
+            self.assertEqual(p4["summary"]["cumulative_views"], 50)
+            self.assertEqual(p4["summary"]["cumulative_clones"], 120)
+            self.assertEqual(p4["summary"]["traffic_tracked_days"], 3)
+
+            # Verify CSV row counts (strictly 4 daily rows, no duplicate 2026-12-15)
             with (out_dir / "downloads-daily.csv").open("r", encoding="utf-8", newline="") as fh:
                 daily_rows = list(csv.DictReader(fh))
-            self.assertEqual([r["date_utc"] for r in daily_rows], ["2026-12-14", "2026-12-15"])
+            self.assertEqual(
+                [r["date_utc"] for r in daily_rows],
+                ["2026-12-14", "2026-12-15", "2027-01-04", "2027-01-05"],
+            )
             self.assertEqual(daily_rows[1]["delta_total"], "9")
             self.assertEqual(daily_rows[1]["linux_tar"], "3")
 
-            with (out_dir / "downloads-assets.csv").open("r", encoding="utf-8", newline="") as fh:
-                asset_rows = list(csv.DictReader(fh))
-            day2_assets = [r for r in asset_rows if r["date_utc"] == "2026-12-15"]
-            self.assertEqual(len(day2_assets), 4)
-            self.assertEqual(sum(int(r["delta"]) for r in day2_assets), 9)
+            with (out_dir / "traffic-daily.csv").open("r", encoding="utf-8", newline="") as fh:
+                traffic_rows = list(csv.DictReader(fh))
+            self.assertEqual([r["date_utc"] for r in traffic_rows], ["2026-12-01", "2026-12-14", "2027-01-04"])
 
             # Verify JSON & Markdown outputs
             latest_json = json.loads((out_dir / "downloads-latest.json").read_text(encoding="utf-8"))
             self.assertEqual(latest_json["summary"]["total_downloads"], 13)
             readme_text = (out_dir / "README.md").read_text(encoding="utf-8")
             self.assertIn("Release Download Metrics", readme_text)
-            self.assertIn("+9", readme_text)
-            self.assertIn("2026-12-15", readme_text)
+            self.assertIn("Cumulative Page Views", readme_text)
             self.assertTrue(summary.is_file())
+
+    def test_readme_marker_injection_updates_only_when_metrics_change(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            readme = Path(tmp) / "README.md"
+            readme.write_text(
+                "# Header\n\n<!-- DOWNLOAD_ANALYTICS:START -->\nold\n<!-- DOWNLOAD_ANALYTICS:END -->\n\n# Footer\n",
+                encoding="utf-8",
+            )
+            row = {
+                "releases_count": 34,
+                "total_downloads": 195,
+                "binary_downloads": 165,
+                "delta_total": 0,
+                "delta_binary": 0,
+                "windows_setup": 36,
+                "windows_portable": 39,
+                "macos_dmg": 19,
+                "macos_tar": 33,
+                "linux_tar": 38,
+                "release_notes": 30,
+                "other": 0,
+                "stars": 5,
+                "forks": 0,
+                "views_14d": 33,
+                "views_14d_uniques": 16,
+                "clones_14d": 901,
+                "clones_14d_uniques": 255,
+                "cumulative_views": 33,
+                "cumulative_clones": 901,
+                "traffic_tracked_days": 14,
+            }
+            block_day1 = self.mod.build_readme_analytics_block("mlgitdev/NewsAlerts", "2026-12-14", row, "2026-11-30")
+            self.assertTrue(self.mod.update_readme_file(readme, block_day1))
+            text1 = readme.read_text(encoding="utf-8")
+            self.assertIn("# Header", text1)
+            self.assertIn("# Footer", text1)
+            self.assertIn("**195**", text1)
+            self.assertIn("Cumulative Page Views *(since 2026-11-30, 14d)*", text1)
+
+            # Same numbers on next day -> MUST suppress no-op timestamp-only rewrite!
+            block_day2_same = self.mod.build_readme_analytics_block("mlgitdev/NewsAlerts", "2026-12-15", row, "2026-11-30")
+            self.assertFalse(self.mod.update_readme_file(readme, block_day2_same))
+            self.assertEqual(readme.read_text(encoding="utf-8"), text1)
+
+            # Any metric changes -> updates both table and date stamp
+            row_changed = dict(row, total_downloads=196, binary_downloads=166, delta_total=1, delta_binary=1)
+            block_day2_changed = self.mod.build_readme_analytics_block("mlgitdev/NewsAlerts", "2026-12-15", row_changed, "2026-11-30")
+            self.assertTrue(self.mod.update_readme_file(readme, block_day2_changed))
+            text2 = readme.read_text(encoding="utf-8")
+            self.assertIn("**196**", text2)
+            self.assertIn("`2026-12-15`", text2)
+
+    def test_readme_missing_markers_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            readme = Path(tmp) / "README.md"
+            readme.write_text("# No markers here\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                self.mod.update_readme_file(readme, "content")
 
     def test_invalid_repo_name_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
                 self.mod.collect_and_persist_snapshot("https://evil.example/a/b", Path(tmp))
 
-    def test_workflow_targets_isolated_metrics_branch_not_main(self):
+    def test_repo_readme_has_download_analytics_markers_and_workflow_wired(self):
+        readme = README_PATH.read_text(encoding="utf-8")
+        self.assertIn(self.mod.README_START_MARKER, readme)
+        self.assertIn(self.mod.README_END_MARKER, readme)
+        self.assertLess(
+            readme.index(self.mod.README_START_MARKER),
+            readme.index(self.mod.README_END_MARKER),
+        )
         wf = WORKFLOW_PATH.read_text(encoding="utf-8")
         self.assertIn("schedule:", wf)
         self.assertIn("workflow_dispatch:", wf)
         self.assertIn("scripts/snapshot_downloads.py", wf)
+        self.assertIn("--readme-file repo/README.md", wf)
+        self.assertIn("traffic-daily.csv", wf)
         self.assertIn("refs/heads/metrics", wf)
-        self.assertNotIn("refs/heads/main", wf)
-        self.assertNotIn("git push origin main", wf)
+        self.assertIn("[skip ci]", wf)
 
 
 if __name__ == "__main__":

@@ -30,6 +30,35 @@
 - 🌐 **[Open the NewsAlerts Download Hub ↗](https://mlgitdev.github.io/NewsAlerts/download)** *(Recommended — auto-resolves latest installer & portable links)*
 - 📦 **[Browse All GitHub Releases & Release Notes ↗](https://github.com/mlgitdev/NewsAlerts/releases)**
 
+### 📊 Download Analytics
+
+<!-- DOWNLOAD_ANALYTICS:START -->
+| Metric | Lifetime Total | Recent / Change |
+|---|---:|---:|
+| **Release Asset Downloads** | **195** | 0 vs prior snapshot |
+| **Binary & Installer Downloads** *(excl. `.md`)* | **165** | 0 vs prior snapshot |
+| Published Releases | 34 | SemVer multi-OS bundles |
+| Stars / Forks | 5 / 0 | Live GitHub repo count |
+| Cumulative Page Views *(since 2026-11-30, 14d)* | 33 | 14d: 33 (16 unique) |
+| Cumulative Git Clones *(since 2026-11-30, 14d)* | 901 | 14d: 901 (255 unique) |
+
+<details>
+<summary>📦 Breakdown by Platform & Asset Type</summary>
+
+| Asset Category | Cumulative Downloads |
+|---|---:|
+| Windows Setup (.exe) | 36 |
+| Windows Portable (.zip) | 39 |
+| macOS Installer (.dmg) | 19 |
+| macOS Archive (.tar.gz) | 33 |
+| Linux Archive (.tar.gz) | 38 |
+| Release Notes (.md) | 30 |
+
+</details>
+
+<sub>Snapshot updated: `2026-12-14` (UTC) · Full daily CSV time-series & per-release history on the [`metrics` branch](https://github.com/mlgitdev/NewsAlerts/tree/metrics). GitHub does not count `Code > Download ZIP` or auto-generated source archives.</sub>
+<!-- DOWNLOAD_ANALYTICS:END -->
+
 ---
 
 ## 🎯 The Problem & Why NewsAlerts
