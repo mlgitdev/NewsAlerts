@@ -1,6 +1,6 @@
 # CI & Release Workflows (`.github/`) Agent Guidelines
 
-This directory holds GitHub Actions workflows (`ci.yml`, `release.yml`, `secret-scan.yml`, `pr-validator.yml`, `issue-validator.yml`, `stale-issues.yml`) and PR/Issue templates. Follow [`.agents/principles.md`](../.agents/principles.md).
+This directory holds GitHub Actions workflows (`ci.yml`, `release.yml`, `secret-scan.yml`, `pr-validator.yml`, `issue-validator.yml`, `stale-issues.yml`, `download-metrics.yml`) and PR/Issue templates. Follow [`.agents/principles.md`](../.agents/principles.md).
 
 ## Waiting & Verification Discipline
 - **Watch the entire pipeline, not just initial PR checks.** `gh pr checks` only reflects jobs that have started; always use `.agents/skills/fix-ci/scripts/wait_for_ci.py` with explicit `--require` workflows and a `--settle` window so late-starting workflows are never missed.
