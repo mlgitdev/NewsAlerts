@@ -1,13 +1,17 @@
 ---
 layout: default
 title: Code Signing & Privacy Policy
-description: Official open-source code signing, build provenance, and privacy policy for NewsAlerts by The Forgering Company.
+description: Official open-source code signing, build provenance, and privacy policy for NewsAlerts by The Forging Company.
 ---
 
 # 🔐 Code Signing & Privacy Policy
 
+<p>
+  <img src="../assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="40" />
+</p>
+
 **Project:** NewsAlerts  
-**Brand / Publisher:** **The Forgering Company** (`lekars.com`)  
+**Brand / Publisher:** **The Forging Company** — *Software built to endure* (`lekars.com`)  
 **Repository:** [github.com/mlgitdev/NewsAlerts](https://github.com/mlgitdev/NewsAlerts)  
 **License:** [Apache License 2.0](../LICENSE) *(OSI-approved open-source license; zero proprietary or dual-licensed components)*
 
@@ -27,9 +31,9 @@ All changes to `main` flow exclusively through pull requests with automated Mult
 
 | Role | Responsibility | Members |
 | :--- | :--- | :--- |
-| **Authors** | Write and submit source code, documentation, and workflow pull requests | `@mlgitdev` (Mike Lekar — The Forgering Company) & public GitHub contributors via PR |
-| **Reviewers** | Review pull requests, verify test/QA evidence, and enforce security & spec parity | `@mlgitdev` (Mike Lekar — The Forgering Company) |
-| **Approvers** | Approve release merges into `main` and authorize official SignPath release signing requests | `@mlgitdev` (Mike Lekar — The Forgering Company) |
+| **Authors** | Write and submit source code, documentation, and workflow pull requests | `@mlgitdev` (Mike Lekar — The Forging Company) & public GitHub contributors via PR |
+| **Reviewers** | Review pull requests, verify test/QA evidence, and enforce security & spec parity | `@mlgitdev` (Mike Lekar — The Forging Company) |
+| **Approvers** | Approve release merges into `main` and authorize official SignPath release signing requests | `@mlgitdev` (Mike Lekar — The Forging Company) |
 
 ---
 
@@ -37,7 +41,7 @@ All changes to `main` flow exclusively through pull requests with automated Mult
 
 - **Trusted Build Environment:** Official binaries are built exclusively by GitHub Actions ([`.github/workflows/release.yml`](https://github.com/mlgitdev/NewsAlerts/blob/main/.github/workflows/release.yml)) directly from public commits on `main` — never from local developer workstations.
 - **Covered Windows Artifacts:**
-  - `NewsAlerts-Setup-vX.Y.Z.exe` (Inno Setup per-user Windows x64 installer, publisher `The Forgering Company`)
+  - `NewsAlerts-Setup-vX.Y.Z.exe` (Inno Setup per-user Windows x64 installer, publisher `The Forging Company`)
   - `NewsAlerts.exe` (PyInstaller standalone Windows x64 executable inside `NewsAlerts-Windows-x64.zip` and `NewsAlerts-App\`)
 - **Automated Verification Gate:** Before publication, every release passes `scripts/verify-packages.py` (PE header validation, archive structure checks, and zero-secret auditing) plus `SHA256SUMS.txt` generation and GitHub Build Provenance Attestations.
 - **How Users Can Verify Releases:**
@@ -56,7 +60,7 @@ gh attestation verify .\NewsAlerts-Setup-v3.5.1.exe --owner mlgitdev
 
 **NewsAlerts** is a local desktop application built with privacy and zero telemetry by design:
 
-- **Zero Telemetry or Tracking:** NewsAlerts does **not** collect, log, sell, or transmit usage analytics, crash telemetry, personal information, or trading activity to The Forgering Company or any third-party analytics service.
+- **Zero Telemetry or Tracking:** NewsAlerts does **not** collect, log, sell, or transmit usage analytics, crash telemetry, personal information, or trading activity to The Forging Company or any third-party analytics service.
 - **Local-Only Credential Storage:** Optional user credentials (TradingView session cookies, Alpaca API keys, Telegram bot tokens) are stored exclusively on the user's local machine inside the OS user configuration directory (`%APPDATA%\NewsAlerts\`, `~/Library/Application Support/NewsAlerts/`, or `~/.config/NewsAlerts/`) and are never transmitted anywhere except directly to the user-configured third-party provider APIs.
 - **Direct Outbound Connections:** Network requests initiated by the application go strictly to:
   1. Market data & news feeds configured by the user (TradingView, Benzinga/wire endpoints, BamSEC SEC EDGAR filings, Alpaca Markets short-borrow API).
@@ -67,5 +71,6 @@ gh attestation verify .\NewsAlerts-Setup-v3.5.1.exe --owner mlgitdev
 
 ## 5. Security & Contact
 
-- **Security / Code Signing Inquiries:** Open a GitHub issue or contact `@mlgitdev` (**The Forgering Company**, `lekars.com`).
+- **Homepage:** [newsalerts.lekars.com](https://newsalerts.lekars.com) *(redirects to [mlgitdev.github.io/NewsAlerts/](https://mlgitdev.github.io/NewsAlerts/))*
+- **Security / Code Signing Inquiries:** Open a GitHub issue or email `theforgingcompany-info@lekars.com` (**The Forging Company**, `lekars.com`).
 - **Source Code & Releases:** [github.com/mlgitdev/NewsAlerts](https://github.com/mlgitdev/NewsAlerts) · [Official Download Hub](../download/)

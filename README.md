@@ -9,7 +9,7 @@
   <br>
   <b>Institutional-grade, real-time US small-cap momentum screener, high-of-day tape, and news intelligence terminal.</b>
   <br>
-  <sub>Published by <b>The Forgering Company</b> · Open Source under <b>Apache License 2.0</b></sub>
+  <sub>Published by <b>The Forging Company</b> — <em>Software built to endure</em> · Open Source under <b>Apache License 2.0</b></sub>
 </p>
 
 <p align="center">
@@ -443,4 +443,10 @@ If package verification fails during a release run on `main`:
 
 ## 📄 License
 
-NewsAlerts is developed by **The Forgering Company** (maintained by [@mlgitdev](https://github.com/mlgitdev)) and licensed under the **[Apache License 2.0](LICENSE)**.
+NewsAlerts is developed by **The Forging Company** (*Software built to endure*, maintained by [@mlgitdev](https://github.com/mlgitdev)) and licensed under the **[Apache License 2.0](LICENSE)**.
+
+<p align="center">
+  <a href="https://newsalerts.lekars.com">
+    <img src="assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="44" />
+  </a>
+</p>

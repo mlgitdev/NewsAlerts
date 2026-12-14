@@ -7,7 +7,11 @@ description: Official multi-OS downloads for NewsAlerts — Institutional US sma
 
 # ⬇️ Download NewsAlerts
 
-**Institutional-grade, real-time US small-cap momentum screener, high-of-day tape, and news intelligence terminal by The Forgering Company.**  
+<p>
+  <img src="../assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="36" />
+</p>
+
+**Institutional-grade, real-time US small-cap momentum screener, high-of-day tape, and news intelligence terminal by The Forging Company.**  
 Native desktop binaries for **Windows x64**, **macOS arm64 (Apple Silicon)**, and **Linux x64** — open source under **Apache License 2.0**, with strictly zero Node.js or Electron overhead.
 
 <p id="na-release-status" style="padding:10px 14px; border-radius:8px; border:1px solid #30363d; background:#161b22; color:#c9d1d9; font-size:14px;">
@@ -61,7 +65,7 @@ cd NewsAlerts-Linux-x64
 ## 🛡️ Verification, Releases & Documentation
 
 - **All Releases & Checksums (`SHA256SUMS.txt`)**: [github.com/mlgitdev/NewsAlerts/releases](https://github.com/mlgitdev/NewsAlerts/releases)
-- **Code Signing & Privacy Policy**: [Code Signing Policy (The Forgering Company / SignPath Foundation)](../docs/CODE_SIGNING_POLICY)
+- **Code Signing & Privacy Policy**: [Code Signing Policy (The Forging Company / SignPath Foundation)](../docs/CODE_SIGNING_POLICY)
 - **GitHub Repository**: [github.com/mlgitdev/NewsAlerts](https://github.com/mlgitdev/NewsAlerts)
 - **Documentation Wiki**: [NewsAlerts Wiki](https://github.com/mlgitdev/NewsAlerts/wiki)
 - **Package Verification & Provenance**: Every release passes deterministic multi-OS binary inspection (`scripts/verify-packages.py`), secret-leak auditing, `SHA256SUMS.txt` hashing, and Sigstore-backed **GitHub Artifact Attestations** (`gh attestation verify <file> --owner mlgitdev`).

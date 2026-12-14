@@ -1,4 +1,4 @@
-"""Contract tests for The Forgering Company branding, SignPath Foundation policy, and release attestations."""
+"""Contract tests for The Forging Company branding, SignPath Foundation policy, and release attestations."""
 from __future__ import annotations
 
 import re
@@ -13,7 +13,9 @@ class TestSigningAndBranding(unittest.TestCase):
         policy_path = ROOT / "docs" / "CODE_SIGNING_POLICY.md"
         self.assertTrue(policy_path.is_file(), "docs/CODE_SIGNING_POLICY.md must exist")
         policy = policy_path.read_text(encoding="utf-8")
-        self.assertIn("The Forgering Company", policy)
+        self.assertIn("The Forging Company", policy)
+        self.assertNotIn("Forgering", policy)
+        self.assertIn("theforgingcompany-info@lekars.com", policy)
         self.assertIn(
             "Free code signing provided by SignPath.io, certificate by SignPath Foundation.",
             policy,
@@ -27,7 +29,7 @@ class TestSigningAndBranding(unittest.TestCase):
     def test_readme_branded_apache_and_no_proprietary_claim(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertNotIn("project is proprietary", readme.lower())
-        self.assertIn("The Forgering Company", readme)
+        self.assertIn("The Forging Company", readme)
         self.assertIn("Apache License 2.0", readme)
         self.assertIn("docs/CODE_SIGNING_POLICY.md", readme)
         self.assertIn(
@@ -35,24 +37,45 @@ class TestSigningAndBranding(unittest.TestCase):
             readme,
         )
 
-    def test_installer_and_about_ui_branded_for_the_forgering_company(self):
+    def test_installer_and_about_ui_branded_for_the_forging_company(self):
         iss = (ROOT / "installer" / "NewsAlerts.iss").read_text(encoding="utf-8")
-        self.assertIn('#define MyAppPublisher "The Forgering Company"', iss)
+        self.assertIn('#define MyAppPublisher "The Forging Company"', iss)
 
         settings_js = (ROOT / "web" / "js" / "settings.js").read_text(encoding="utf-8")
-        self.assertIn("The Forgering Company", settings_js)
+        self.assertIn("The Forging Company", settings_js)
+        self.assertIn("Software built to endure", settings_js)
+        self.assertIn("the_forging_company_mark.png", settings_js)
+        self.assertIn("the_forging_company_logo.png", settings_js)
         self.assertIn("Apache License 2.0", settings_js)
         self.assertIn("CODE_SIGNING_POLICY", settings_js)
+
+    def test_brand_logo_png_assets_exist_and_are_wired(self):
+        for rel in (
+            "assets/the_forging_company_mark.png",
+            "assets/the_forging_company_logo.png",
+            "web/img/the_forging_company_mark.png",
+            "web/img/the_forging_company_logo.png",
+        ):
+            p = ROOT / rel
+            self.assertTrue(p.is_file(), f"Missing brand asset: {rel}")
+            data = p.read_bytes()
+            self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"), f"{rel} is not a valid PNG")
+            self.assertGreater(len(data), 1000, f"{rel} appears unexpectedly tiny")
+
+        for rel in ("README.md", "_includes/footer.html", "docs/wiki/_Footer.md", "docs/CODE_SIGNING_POLICY.md", "docs/download.md"):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("the_forging_company_logo.png", text, f"{rel} should embed the studio logo")
+            self.assertNotIn("Forgering", text, f"{rel} should not contain the typo 'Forgering'")
 
     def test_pages_sidebar_footer_and_download_hub_include_branding_and_policy(self):
         sidebar = (ROOT / "_includes" / "sidebar.html").read_text(encoding="utf-8")
         self.assertIn("/docs/CODE_SIGNING_POLICY", sidebar)
 
         footer = (ROOT / "_includes" / "footer.html").read_text(encoding="utf-8")
-        self.assertIn("The Forgering Company", footer)
+        self.assertIn("The Forging Company", footer)
 
         download = (ROOT / "docs" / "download.md").read_text(encoding="utf-8")
-        self.assertIn("The Forgering Company", download)
+        self.assertIn("The Forging Company", download)
         self.assertIn("SHA256SUMS.txt", download)
         self.assertIn("CODE_SIGNING_POLICY", download)
 
@@ -70,10 +93,10 @@ class TestSigningAndBranding(unittest.TestCase):
 
         wiki_footer = (ROOT / "docs" / "wiki" / "_Footer.md").read_text(encoding="utf-8")
         self.assertIn(f"NewsAlerts v{ver}", wiki_footer)
-        self.assertIn("The Forgering Company", wiki_footer)
+        self.assertIn("The Forging Company", wiki_footer)
 
         spec = (ROOT / "docs" / "SPEC.md").read_text(encoding="utf-8")
-        self.assertIn("The Forgering Company", spec)
+        self.assertIn("The Forging Company", spec)
         self.assertIn("CODE_SIGNING_POLICY.md", spec)
         self.assertIn("SHA256SUMS.txt", spec)
         self.assertIn("attest-build-provenance", spec)
