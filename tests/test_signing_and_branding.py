@@ -99,6 +99,8 @@ class TestSigningAndBranding(unittest.TestCase):
 
         footer = (ROOT / "_includes" / "footer.html").read_text(encoding="utf-8")
         self.assertIn("The Forging Company", footer)
+        self.assertIn("https://freedns.afraid.org/", footer)
+        self.assertIn(">Free DNS<", footer)
 
         download = (ROOT / "docs" / "download.md").read_text(encoding="utf-8")
         self.assertIn("The Forging Company", download)

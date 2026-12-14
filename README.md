@@ -453,4 +453,6 @@ NewsAlerts is developed by **The Forging Company** (*Software built to endure*, 
   <a href="https://newsalerts.theforgingcompany.lekars.com">
     <img src="assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="44" />
   </a>
+  <br>
+  <sub>DNS powered by <a href="https://freedns.afraid.org/">Free DNS</a></sub>
 </p>
