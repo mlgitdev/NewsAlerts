@@ -20,6 +20,30 @@
     exchange: { label: "Exchange", list: ["NASDAQ", "NYSE", "AMEX"] },
   };
   const SESS_PREFIX = { pre: "Pre-mkt", post: "Post-mkt", regular: "" };
+  const VOL_HIGHLIGHT_MIN = 1e6;
+
+  function volHighlightClass(colKey, row, sessKey) {
+    if (!row) return "";
+    if (colKey === "sv") {
+      if (sessKey !== "pre" && sessKey !== "post") return "";
+      const v = Number(row.sv);
+      if (!Number.isFinite(v) || v < VOL_HIGHLIGHT_MIN) return "";
+      return sessKey === "pre" ? "vol-hi vol-hi-pre" : "vol-hi vol-hi-post";
+    }
+    if (colKey === "volume") {
+      if (sessKey !== "regular") return "";
+      const v = Number(row.volume);
+      return Number.isFinite(v) && v >= VOL_HIGHLIGHT_MIN ? "vol-hi vol-hi-regular" : "";
+    }
+    return "";
+  }
+
+  function volHighlightTitle(colKey, row, sessKey) {
+    if (!volHighlightClass(colKey, row, sessKey)) return "";
+    const val = colKey === "sv" ? row.sv : row.volume;
+    const lbl = { pre: "Pre-market", regular: "Regular market", post: "Post-market" }[sessKey] || "Session";
+    return `${lbl} volume ≥ 1M (${U.big(val)})`;
+  }
 
   const COLS = [
     { k: "symbol", label: "Symbol", l: 1 },
@@ -29,8 +53,8 @@
     { k: "sp", label: "{S} price", sess: 1, f: (r) => U.price(r.sp) },
     { k: "sc", label: "{S} chg %", sess: 1, f: (r) => U.pct(r.sc), c: (r) => U.cls(r.sc) },
     { k: "float", label: "Float", f: (r) => U.big(r.float) },
-    { k: "sv", label: "{S} vol", sess: 1, f: (r) => U.big(r.sv) },
-    { k: "volume", label: "Vol", f: (r) => U.big(r.volume) },
+    { k: "sv", label: "{S} vol", sess: 1, f: (r) => U.big(r.sv), c: (r, s) => volHighlightClass("sv", r, s), t: (r, s) => volHighlightTitle("sv", r, s) },
+    { k: "volume", label: "Vol", f: (r) => U.big(r.volume), c: (r, s) => volHighlightClass("volume", r, s), t: (r, s) => volHighlightTitle("volume", r, s) },
     { k: "relvol_t", label: "Rel vol<br>at time", f: (r) => U.dec(r.relvol_t), c: (r) => (r.relvol_t >= 2 ? "up" : "") },
     { k: "relvol", label: "Rel vol", f: (r) => U.dec(r.relvol), c: (r) => (r.relvol >= 2 ? "up" : "") },
     { k: "mcap", label: "Mkt cap", f: (r) => U.big(r.mcap) },
@@ -525,7 +549,14 @@
             else td.append(U.el("span", { class: "muted" }, "—"));
           } else {
             td.textContent = c.f(r);
-            if (c.c) { const k = c.c(r); if (k) td.classList.add(k); }
+            if (c.c) {
+              const k = c.c(r, sessKey);
+              if (k) td.classList.add(...String(k).split(/\s+/).filter(Boolean));
+            }
+            if (c.t) {
+              const tip = c.t(r, sessKey);
+              if (tip) td.title = tip;
+            }
           }
           tr.append(td);
         }
@@ -533,6 +564,7 @@
       }
       Screener.tbody.replaceChildren(frag);
     },
+    volHighlightClass,
   };
   window.Screener = Screener;
 })();
