@@ -408,6 +408,11 @@ Symbol · Name · Price · Chg % · *Session* price · *Session* chg % · Float 
 Rel vol at time · Rel vol · Mkt cap · Sector · 📰 (recent-news flag) · First seen.
 
 - **Inline Ticker News Flame (`.sym-news-flame`)**: In the Screener's `Symbol` column (Screener only — intentionally excluded from Running Tape rows to prevent visual overload), a glowing `🔥` indicator renders directly beside the ticker name whenever cached headlines match both the active `news.recency_hours` timeframe and `news.benzinga_only` filter (`r.news > 0`). Clicking the flame selects the ticker and focuses the Wire News view. Toggling `Benzinga only`, changing `recency_hours`, completing background `NewsPrefetcher` fetches, or clicking a symbol triggers `ScreenerWorker.reproject_news()` to re-evaluate `last_rows` immediately without an extra TradingView scanner POST.
+- **Session-Aware Volume ≥ 1M Highlighting (`.vol-hi`, `.vol-hi-pre`, `.vol-hi-regular`, `.vol-hi-post`)**: Screener volume cells highlight automatically when volume reaches `≥ 1,000,000` (`VOL_HIGHLIGHT_MIN = 1e6`) strictly scoped to the active market session (`Screener.volHighlightClass`):
+  - **Pre-market (`pre`)**: Highlights `Pre-mkt vol` (`sv`) `≥ 1M` in warm amber (`.vol-hi-pre`); the regular `Vol` (`volume`) column is **not** highlighted.
+  - **Regular hours (`regular`)**: Highlights `Vol` (`volume`) `≥ 1M` in electric cyan (`.vol-hi-regular`).
+  - **Post-market (`post`)**: Highlights `Post-mkt vol` (`sv`) `≥ 1M` in violet (`.vol-hi-post`); the regular `Vol` (`volume`) column is **not** highlighted.
+  - Applies identically across explicit session tabs and `Auto` session resolution, with explanatory hover tooltips and zero per-cell `backdrop-filter`.
 
 In Regular session the "Session" columns are hidden (they duplicate Price/Chg/Vol).
 Click header to sort; sort persisted per screen. Positive values green, negative red.
