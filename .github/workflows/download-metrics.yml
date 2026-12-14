@@ -1,0 +1,70 @@
+name: Release Download Metrics Snapshot
+
+on:
+  schedule:
+    # Run daily at 00:15 UTC (offset from :00 to avoid GitHub cron queue spikes)
+    - cron: "15 0 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-metrics-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    name: Snapshot Release Downloads
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository scripts
+        uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prepare isolated metrics branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh auth setup-git
+          git init metrics-data
+          cd metrics-data
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads origin metrics >/dev/null 2>&1; then
+            git fetch --depth=1 origin metrics
+            git checkout -B metrics FETCH_HEAD
+          else
+            git checkout --orphan metrics
+          fi
+
+      - name: Collect Release Download Snapshot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          METRICS_TRAFFIC_TOKEN: ${{ secrets.METRICS_TRAFFIC_TOKEN }}
+        run: |
+          python3 repo/scripts/snapshot_downloads.py \
+            --repo "${GITHUB_REPOSITORY}" \
+            --output-dir metrics-data \
+            --summary-file "${GITHUB_STEP_SUMMARY}"
+
+      - name: Commit and Push Metrics Branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd metrics-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads-daily.csv downloads-assets.csv downloads-latest.json README.md
+          if git diff --cached --quiet; then
+            echo "No metric changes to commit."
+            exit 0
+          fi
+          DATE_UTC=$(date -u +%Y-%m-%d)
+          git commit -m "chore(metrics): snapshot release downloads (${DATE_UTC})"
+          git push origin HEAD:refs/heads/metrics
