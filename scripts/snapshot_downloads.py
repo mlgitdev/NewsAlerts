@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Snapshot GitHub Release asset download metrics into time-series CSV/JSON/Markdown.
+"""Snapshot GitHub Release asset download metrics and cumulative traffic into CSV/JSON/Markdown.
 
 Designed for zero-dependency execution on Python 3.11+ (stdlib only) inside a
-scheduled GitHub Actions workflow or locally. Persists idempotent daily rows so
-re-running on the same UTC date updates that day's snapshot without duplicating
-entries or corrupting deltas.
+scheduled GitHub Actions workflow or locally:
+- Persists idempotent daily release download rows (`downloads-daily.csv`,
+  `downloads-assets.csv`), permanent day-by-day traffic history beyond GitHub's
+  14-day rolling window (`traffic-daily.csv`), latest structured JSON
+  (`downloads-latest.json`), and a Markdown dashboard (`README.md`) in
+  `--output-dir` (typically the isolated `metrics` orphan branch).
+- Optionally updates a marker-bounded Download Analytics section in the main
+  repository `README.md` (`--readme-file`), skipping no-op timestamp-only
+  rewrites when metrics have not changed.
 """
 from __future__ import annotations
 
@@ -15,7 +21,6 @@ import json
 import os
 import re
 import subprocess
-import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -25,6 +30,10 @@ API_ROOT = "https://api.github.com"
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 NEXT_LINK_RE = re.compile(r'<([^>]+)>;\s*rel="next"')
 MAX_PAGES = 100
+
+README_START_MARKER = "<!-- DOWNLOAD_ANALYTICS:START -->"
+README_END_MARKER = "<!-- DOWNLOAD_ANALYTICS:END -->"
+UPDATED_STAMP_RE = re.compile(r"Snapshot updated: `[^`]+` \(UTC\)")
 
 CATEGORIES = (
     "windows_setup",
@@ -66,6 +75,9 @@ DAILY_COLUMNS = (
     "views_14d_uniques",
     "clones_14d",
     "clones_14d_uniques",
+    "cumulative_views",
+    "cumulative_clones",
+    "traffic_tracked_days",
 )
 
 ASSET_COLUMNS = (
@@ -76,6 +88,14 @@ ASSET_COLUMNS = (
     "category",
     "downloads",
     "delta",
+)
+
+TRAFFIC_DAILY_COLUMNS = (
+    "date_utc",
+    "views",
+    "views_uniques",
+    "clones",
+    "clones_uniques",
 )
 
 
@@ -185,30 +205,95 @@ def fetch_optional_traffic(
     repo: str,
     token: str = "",
     get_json: Callable[[str, str], Tuple[Any, Dict[str, str]]] = http_get_json,
-) -> Dict[str, Optional[int]]:
-    """Fetch rolling 14-day traffic if token has permission; return None fields on 401/403/404."""
-    result: Dict[str, Optional[int]] = {
+) -> Dict[str, Any]:
+    """Fetch rolling 14-day traffic + daily buckets if permitted; return empty/None on 401/403/404."""
+    result: Dict[str, Any] = {
         "views_14d": None,
         "views_14d_uniques": None,
         "clones_14d": None,
         "clones_14d_uniques": None,
+        "daily_views": {},
+        "daily_clones": {},
     }
     if not token:
         return result
-    for endpoint, count_key, uniq_key in (
-        ("views", "views_14d", "views_14d_uniques"),
-        ("clones", "clones_14d", "clones_14d_uniques"),
+    for endpoint, count_key, uniq_key, bucket_key, daily_key in (
+        ("views", "views_14d", "views_14d_uniques", "views", "daily_views"),
+        ("clones", "clones_14d", "clones_14d_uniques", "clones", "daily_clones"),
     ):
         try:
             data, _ = get_json(f"{API_ROOT}/repos/{repo}/traffic/{endpoint}", token)
             if isinstance(data, dict):
                 result[count_key] = int(data.get("count", 0) or 0)
                 result[uniq_key] = int(data.get("uniques", 0) or 0)
+                daily_map: Dict[str, Tuple[int, int]] = {}
+                for entry in data.get(bucket_key) or []:
+                    ts_raw = str(entry.get("timestamp") or "")
+                    day = ts_raw.split("T", 1)[0] if ts_raw else ""
+                    if re.match(r"^\d{4}-\d{2}-\d{2}$", day):
+                        daily_map[day] = (
+                            int(entry.get("count", 0) or 0),
+                            int(entry.get("uniques", 0) or 0),
+                        )
+                result[daily_key] = daily_map
         except urllib.error.HTTPError as exc:
             if exc.code in (401, 403, 404):
                 continue
             raise
     return result
+
+
+def merge_traffic_history(
+    existing_rows: List[Dict[str, str]],
+    daily_views: Dict[str, Tuple[int, int]],
+    daily_clones: Dict[str, Tuple[int, int]],
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Merge fresh 14-day traffic buckets into permanent day-by-day history and compute cumulative sums."""
+    by_date: Dict[str, Dict[str, Any]] = {}
+    for row in existing_rows:
+        day = str(row.get("date_utc") or "").strip()
+        if not day:
+            continue
+        by_date[day] = {
+            "date_utc": day,
+            "views": int(row.get("views", 0) or 0),
+            "views_uniques": int(row.get("views_uniques", 0) or 0),
+            "clones": int(row.get("clones", 0) or 0),
+            "clones_uniques": int(row.get("clones_uniques", 0) or 0),
+        }
+
+    for day, (cnt, uniq) in daily_views.items():
+        rec = by_date.setdefault(
+            day,
+            {"date_utc": day, "views": 0, "views_uniques": 0, "clones": 0, "clones_uniques": 0},
+        )
+        rec["views"] = int(cnt)
+        rec["views_uniques"] = int(uniq)
+
+    for day, (cnt, uniq) in daily_clones.items():
+        rec = by_date.setdefault(
+            day,
+            {"date_utc": day, "views": 0, "views_uniques": 0, "clones": 0, "clones_uniques": 0},
+        )
+        rec["clones"] = int(cnt)
+        rec["clones_uniques"] = int(uniq)
+
+    merged = [by_date[d] for d in sorted(by_date)]
+    if merged:
+        totals = {
+            "cumulative_views": sum(r["views"] for r in merged),
+            "cumulative_clones": sum(r["clones"] for r in merged),
+            "traffic_tracked_days": len(merged),
+            "traffic_since": merged[0]["date_utc"],
+        }
+    else:
+        totals = {
+            "cumulative_views": None,
+            "cumulative_clones": None,
+            "traffic_tracked_days": 0,
+            "traffic_since": "",
+        }
+    return merged, totals
 
 
 def _atomic_write_text(path: Path, content: str) -> None:
@@ -242,14 +327,111 @@ def _fmt_delta(val: int) -> str:
     return str(val)
 
 
+def _fmt_int(val: Any) -> str:
+    return f"{int(val):,}"
+
+
+def build_readme_analytics_block(
+    repo: str,
+    date_utc: str,
+    latest_row: Dict[str, Any],
+    traffic_since: str = "",
+) -> str:
+    """Build the compact Markdown analytics dashboard embedded inside main README.md."""
+    delta_total = int(latest_row.get("delta_total", 0) or 0)
+    delta_binary = int(latest_row.get("delta_binary", 0) or 0)
+    lines: List[str] = [
+        "| Metric | Lifetime Total | Recent / Change |",
+        "|---|---:|---:|",
+        f"| **Release Asset Downloads** | **{_fmt_int(latest_row['total_downloads'])}** | {_fmt_delta(delta_total)} vs prior snapshot |",
+        f"| **Binary & Installer Downloads** *(excl. `.md`)* | **{_fmt_int(latest_row['binary_downloads'])}** | {_fmt_delta(delta_binary)} vs prior snapshot |",
+        f"| Published Releases | {_fmt_int(latest_row['releases_count'])} | SemVer multi-OS bundles |",
+        f"| Stars / Forks | {_fmt_int(latest_row['stars'])} / {_fmt_int(latest_row['forks'])} | Live GitHub repo count |",
+    ]
+
+    cum_views = latest_row.get("cumulative_views")
+    cum_clones = latest_row.get("cumulative_clones")
+    tracked_days = int(latest_row.get("traffic_tracked_days") or 0)
+    if cum_views not in (None, "") and tracked_days > 0:
+        since_note = f"since {traffic_since}, {tracked_days}d" if traffic_since else f"{tracked_days}d"
+        v14 = latest_row.get("views_14d")
+        v14u = latest_row.get("views_14d_uniques")
+        v14_txt = f"14d: {_fmt_int(v14)} ({_fmt_int(v14u)} unique)" if v14 not in (None, "") else "rolling 14d preserved"
+        lines.append(f"| Cumulative Page Views *({since_note})* | {_fmt_int(cum_views)} | {v14_txt} |")
+    if cum_clones not in (None, "") and tracked_days > 0:
+        since_note = f"since {traffic_since}, {tracked_days}d" if traffic_since else f"{tracked_days}d"
+        c14 = latest_row.get("clones_14d")
+        c14u = latest_row.get("clones_14d_uniques")
+        c14_txt = f"14d: {_fmt_int(c14)} ({_fmt_int(c14u)} unique)" if c14 not in (None, "") else "rolling 14d preserved"
+        lines.append(f"| Cumulative Git Clones *({since_note})* | {_fmt_int(cum_clones)} | {c14_txt} |")
+
+    lines.extend([
+        "",
+        "<details>",
+        "<summary>📦 Breakdown by Platform & Asset Type</summary>",
+        "",
+        "| Asset Category | Cumulative Downloads |",
+        "|---|---:|",
+    ])
+    for cat in CATEGORIES:
+        count = int(latest_row.get(cat, 0) or 0)
+        if count > 0 or cat != "other":
+            lines.append(f"| {CATEGORY_LABELS[cat]} | {_fmt_int(count)} |")
+    lines.extend([
+        "",
+        "</details>",
+        "",
+        f"<sub>Snapshot updated: `{date_utc}` (UTC) · Full daily CSV time-series & per-release history on the "
+        f"[`metrics` branch](https://github.com/{repo}/tree/metrics). "
+        f"GitHub does not count `Code > Download ZIP` or auto-generated source archives.</sub>",
+    ])
+    return "\n".join(lines)
+
+
+def _normalize_for_diff(block: str) -> str:
+    return UPDATED_STAMP_RE.sub("Snapshot updated: `<DATE>` (UTC)", block.strip())
+
+
+def update_readme_file(readme_path: Path, block_markdown: str) -> bool:
+    """Replace content between DOWNLOAD_ANALYTICS markers in README.md if metrics changed.
+
+    Returns True if the file was updated, False if metrics were identical (skipping
+    no-op timestamp-only rewrites).
+    """
+    original = readme_path.read_text(encoding="utf-8")
+    start_idx = original.find(README_START_MARKER)
+    end_idx = original.find(README_END_MARKER)
+    if start_idx == -1 or end_idx == -1 or end_idx < start_idx:
+        raise ValueError(
+            f"Missing {README_START_MARKER} ... {README_END_MARKER} markers in {readme_path}"
+        )
+
+    inner_start = start_idx + len(README_START_MARKER)
+    existing_inner = original[inner_start:end_idx]
+    if _normalize_for_diff(existing_inner) == _normalize_for_diff(block_markdown):
+        return False
+
+    # Preserve existing file's dominant line ending style (CRLF vs LF) cleanly
+    eol = "\r\n" if "\r\n" in original else "\n"
+    normalized_block = block_markdown.replace("\r\n", "\n").replace("\n", eol)
+    updated = original[:inner_start] + eol + normalized_block + eol + original[end_idx:]
+
+    tmp_path = readme_path.with_name(f".{readme_path.name}.tmp.{os.getpid()}")
+    with tmp_path.open("w", encoding="utf-8", newline="") as fh:
+        fh.write(updated)
+    os.replace(tmp_path, readme_path)
+    return True
+
+
 def build_markdown_report(
     repo: str,
     snapshot_utc: str,
     daily_rows: List[Dict[str, Any]],
     latest_releases: List[Dict[str, Any]],
     latest_row: Dict[str, Any],
+    traffic_since: str = "",
 ) -> str:
-    """Render a concise Markdown dashboard for both the metrics branch README and Actions Job Summary."""
+    """Render a full Markdown dashboard for both the metrics branch README and Actions Job Summary."""
     lines: List[str] = [
         f"# Release Download Metrics — `{repo}`",
         "",
@@ -265,6 +447,13 @@ def build_markdown_report(
         f"| Binary/Installer Downloads (excl. `.md`) | **{latest_row['binary_downloads']}** | {_fmt_delta(int(latest_row['delta_binary']))} |",
         f"| Stars / Forks | {latest_row['stars']} / {latest_row['forks']} | — |",
     ]
+    tracked_days = int(latest_row.get("traffic_tracked_days") or 0)
+    if latest_row.get("cumulative_views") not in (None, "") and tracked_days > 0:
+        since_lbl = f"since {traffic_since}, {tracked_days}d" if traffic_since else f"{tracked_days}d"
+        lines.append(f"| Cumulative Page Views ({since_lbl}) | **{latest_row['cumulative_views']}** | — |")
+    if latest_row.get("cumulative_clones") not in (None, "") and tracked_days > 0:
+        since_lbl = f"since {traffic_since}, {tracked_days}d" if traffic_since else f"{tracked_days}d"
+        lines.append(f"| Cumulative Git Clones ({since_lbl}) | **{latest_row['cumulative_clones']}** | — |")
     if latest_row.get("views_14d") not in (None, ""):
         lines.append(
             f"| 14-Day Page Views (Total / Unique) | {latest_row['views_14d']} / {latest_row['views_14d_uniques']} | — |"
@@ -330,6 +519,7 @@ def collect_and_persist_snapshot(
     traffic_token: str = "",
     now_utc: Optional[dt.datetime] = None,
     summary_file: Optional[Path] = None,
+    readme_file: Optional[Path] = None,
     get_json: Callable[[str, str], Tuple[Any, Dict[str, str]]] = http_get_json,
 ) -> Dict[str, Any]:
     """Fetch current metrics, merge idempotently with historical CSVs, and write outputs."""
@@ -350,11 +540,19 @@ def collect_and_persist_snapshot(
 
     daily_path = output_dir / "downloads-daily.csv"
     assets_path = output_dir / "downloads-assets.csv"
+    traffic_path = output_dir / "traffic-daily.csv"
     latest_json_path = output_dir / "downloads-latest.json"
     readme_path = output_dir / "README.md"
 
     existing_daily = _read_csv_rows(daily_path)
     existing_assets = _read_csv_rows(assets_path)
+    existing_traffic = _read_csv_rows(traffic_path)
+
+    merged_traffic, traffic_totals = merge_traffic_history(
+        existing_traffic,
+        traffic["daily_views"],
+        traffic["daily_clones"],
+    )
 
     # Identify most recent prior snapshot date strictly earlier than today (idempotent on re-run)
     prior_daily_rows = [r for r in existing_daily if r.get("date_utc", "") < date_utc]
@@ -449,7 +647,13 @@ def collect_and_persist_snapshot(
         **category_totals,
         "stars": repo_info["stars"],
         "forks": repo_info["forks"],
-        **traffic,
+        "views_14d": traffic["views_14d"],
+        "views_14d_uniques": traffic["views_14d_uniques"],
+        "clones_14d": traffic["clones_14d"],
+        "clones_14d_uniques": traffic["clones_14d_uniques"],
+        "cumulative_views": traffic_totals["cumulative_views"],
+        "cumulative_clones": traffic_totals["cumulative_clones"],
+        "traffic_tracked_days": traffic_totals["traffic_tracked_days"],
     }
 
     # Merge idempotently: keep all other dates, replace today's row(s)
@@ -466,8 +670,10 @@ def collect_and_persist_snapshot(
         "repo": repo,
         "snapshot_utc": snapshot_iso,
         "date_utc": date_utc,
+        "traffic_since": traffic_totals["traffic_since"],
         "summary": latest_daily_row,
         "releases": latest_releases_summary,
+        "readme_updated": False,
     }
 
     markdown = build_markdown_report(
@@ -476,12 +682,23 @@ def collect_and_persist_snapshot(
         daily_rows=merged_daily,
         latest_releases=latest_releases_summary,
         latest_row=latest_daily_row,
+        traffic_since=traffic_totals["traffic_since"],
     )
 
     _atomic_write_csv(daily_path, DAILY_COLUMNS, merged_daily)
     _atomic_write_csv(assets_path, ASSET_COLUMNS, merged_assets)
+    _atomic_write_csv(traffic_path, TRAFFIC_DAILY_COLUMNS, merged_traffic)
     _atomic_write_text(latest_json_path, json.dumps(latest_payload, indent=2) + "\n")
     _atomic_write_text(readme_path, markdown)
+
+    if readme_file is not None:
+        block = build_readme_analytics_block(
+            repo=repo,
+            date_utc=date_utc,
+            latest_row=latest_daily_row,
+            traffic_since=traffic_totals["traffic_since"],
+        )
+        latest_payload["readme_updated"] = update_readme_file(readme_file, block)
 
     if summary_file is not None:
         summary_file.parent.mkdir(parents=True, exist_ok=True)
@@ -493,7 +710,7 @@ def collect_and_persist_snapshot(
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Snapshot GitHub Release asset download counts into CSV/JSON/Markdown.",
+        description="Snapshot GitHub Release asset download counts and cumulative traffic.",
     )
     parser.add_argument(
         "--repo",
@@ -503,7 +720,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument(
         "--output-dir",
         required=True,
-        help="Directory where downloads-daily.csv, downloads-assets.csv, downloads-latest.json, and README.md are written",
+        help="Directory where CSVs, downloads-latest.json, and metrics README.md are written",
+    )
+    parser.add_argument(
+        "--readme-file",
+        default="",
+        help="Optional main README.md path to update between DOWNLOAD_ANALYTICS markers",
     )
     parser.add_argument(
         "--summary-file",
@@ -524,6 +746,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     releases_token = _resolve_token(("GITHUB_TOKEN", "GH_TOKEN"), allow_gh_cli=True)
     traffic_token = _resolve_token(("METRICS_TRAFFIC_TOKEN",), allow_gh_cli=False) or releases_token
     summary_path = Path(args.summary_file) if args.summary_file else None
+    readme_path = Path(args.readme_file) if args.readme_file else None
 
     payload = collect_and_persist_snapshot(
         repo=args.repo,
@@ -532,13 +755,21 @@ def main(argv: Optional[List[str]] = None) -> int:
         traffic_token=traffic_token,
         now_utc=now_utc,
         summary_file=summary_path,
+        readme_file=readme_path,
     )
     s = payload["summary"]
+    traffic_msg = ""
+    if s.get("cumulative_views") is not None:
+        traffic_msg = (
+            f", cumulative views={s['cumulative_views']} / clones={s['cumulative_clones']} "
+            f"({s['traffic_tracked_days']}d)"
+        )
     print(
         f"[OK] Snapshot {payload['date_utc']} for {payload['repo']}: "
         f"{s['releases_count']} releases, {s['total_downloads']} total downloads "
         f"({_fmt_delta(s['delta_total'])}), {s['binary_downloads']} binaries "
-        f"({_fmt_delta(s['delta_binary'])})"
+        f"({_fmt_delta(s['delta_binary'])}){traffic_msg}"
+        f" [readme_updated={payload['readme_updated']}]"
     )
     return 0
 
