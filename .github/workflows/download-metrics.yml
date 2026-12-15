@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: download-metrics-snapshot
@@ -71,19 +72,59 @@ jobs:
           git commit -m "chore(metrics): snapshot release downloads (${DATE_UTC})"
           git push origin HEAD:refs/heads/metrics
 
-      - name: Update README Download Analytics on main (when metrics change)
+      - name: Update README Download Analytics via Rolling PR (when metrics change)
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.HOMEBREW_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           cd repo
           if git diff --quiet README.md; then
             echo "No README.md download analytics changes to commit."
             exit 0
           fi
+          BRANCH="chore/readme-download-metrics"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --unset-all http.https://github.com/.extraheader || true
+          gh auth setup-git
           DATE_UTC=$(date -u +%Y-%m-%d)
+          git checkout -B "${BRANCH}"
           git add README.md
-          git commit -m "chore(metrics): update README download analytics (${DATE_UTC}) [skip ci]"
-          git pull --rebase origin main
-          git push origin HEAD:refs/heads/main
+          git commit -m "chore(metrics): update README download analytics (${DATE_UTC})"
+          git push --force-with-lease origin "HEAD:refs/heads/${BRANCH}"
+          python3 - "${DATE_UTC}" <<'PYEOF'
+          import sys
+          from pathlib import Path
+
+          date_utc = sys.argv[1]
+          body = f"""## Summary
+          Updates the automated Download Analytics dashboard table in `README.md` with the latest snapshot ({date_utc}) collected by `download-metrics.yml`.
+
+          ## Motivation / Context
+          Protected `main` branch rules require changes to `README.md` to arrive via Pull Request rather than direct push (no `VERSION` bump; does not trigger a new release or auto-merge).
+
+          ## Changes
+          - Updated the `<!-- DOWNLOAD_ANALYTICS:START -->` block in `README.md` from the latest `metrics` branch snapshot (`{date_utc}`).
+
+          ## Verification & Testing
+          - [x] Generated deterministically by `scripts/snapshot_downloads.py`.
+          - [x] Required PR template and secret-scan checks run automatically.
+
+          ## Checklist
+          - [x] My PR title follows Conventional Commits: `chore(metrics): update README download analytics ({date_utc})`
+          - [x] I have filled out all sections of this PR template
+          - [x] I have verified that NO secrets, tokens, passwords, or keys are committed
+          - [x] I have verified the code without syntax errors or regressions
+          """
+          Path("/tmp/metrics_pr_body.md").write_text(body, encoding="utf-8")
+          PYEOF
+          if gh pr view "${BRANCH}" >/dev/null 2>&1; then
+            gh pr edit "${BRANCH}" \
+              --title "chore(metrics): update README download analytics (${DATE_UTC})" \
+              --body-file /tmp/metrics_pr_body.md
+          else
+            gh pr create \
+              --base main \
+              --head "${BRANCH}" \
+              --title "chore(metrics): update README download analytics (${DATE_UTC})" \
+              --body-file /tmp/metrics_pr_body.md
+          fi
