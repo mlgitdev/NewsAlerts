@@ -1,0 +1,58 @@
+name: Homebrew PR Verification & Auto-Merge
+
+on:
+  pull_request:
+    branches: [ main ]
+    types: [ opened, synchronize, reopened, ready_for_review ]
+    paths:
+      - 'Formula/newsalerts.rb'
+      - 'Casks/newsalerts.rb'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  verify-and-automerge:
+    name: Verify Homebrew Checksums & Auto-Merge
+    # Strictly scoped: ONLY non-fork chore/homebrew-v* PRs targeting main are ever eligible.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.draft == false &&
+      startsWith(github.event.pull_request.head.ref, 'chore/homebrew-v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR Head & Fetch Main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch Origin Main
+        run: git fetch origin main
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify Diff Scope, Live Release SHA-256 Digests & Deterministic Render
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/verify_homebrew_pr.py \
+            --repo "${{ github.repository }}" \
+            --pr "${{ github.event.pull_request.number }}" \
+            --head-ref "${{ github.event.pull_request.head.ref }}" \
+            --base-ref "${{ github.event.pull_request.base.ref }}" \
+            --same-repo
+
+      - name: Validate Ruby Syntax
+        run: ruby -c Formula/newsalerts.rb Casks/newsalerts.rb
+
+      - name: Enable Auto-Merge (Squash & Delete Branch)
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr merge "${{ github.event.pull_request.number }}" --auto --squash --delete-branch
