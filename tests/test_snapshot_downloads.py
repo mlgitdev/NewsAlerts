@@ -338,7 +338,11 @@ class TestSnapshotDownloads(unittest.TestCase):
         self.assertIn("--readme-file repo/README.md", wf)
         self.assertIn("traffic-daily.csv", wf)
         self.assertIn("refs/heads/metrics", wf)
-        self.assertIn("[skip ci]", wf)
+        self.assertIn("pull-requests: write", wf)
+        self.assertIn("chore/readme-download-metrics", wf)
+        self.assertIn("gh pr create", wf)
+        self.assertNotIn("refs/heads/main", wf)
+        self.assertNotIn("--auto", wf)
 
 
 if __name__ == "__main__":
