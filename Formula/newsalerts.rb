@@ -6,7 +6,7 @@ class Newsalerts < Formula
 
   on_macos do
     url "https://github.com/mlgitdev/NewsAlerts/releases/download/v3.6.1/NewsAlerts-macOS-arm64.tar.gz"
-    sha256 "9d5e20b7b582c15dd4d8e5695606079752ec2a806a246d3fe40aa29df5379110"
+    sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   end
 
   # Architecture-independent Python + Web assets: supports both Linux x86_64 (x64) and Linux arm64 (aarch64)
