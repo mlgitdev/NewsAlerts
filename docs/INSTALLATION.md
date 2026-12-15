@@ -66,9 +66,36 @@ make build
 
 ---
 
-## 3. macOS (Apple Silicon arm64 / Intel) Step-by-Step
+## 3. macOS (Apple Silicon arm64) Step-by-Step
 
-### Option A: Universal Makefile / Quick Launcher
+### Option A: Homebrew Cask or Formula (Recommended)
+NewsAlerts hosts its own Homebrew tap directly in this repository (`Formula/newsalerts.rb` and `Casks/newsalerts.rb`), automatically updated on every GitHub Release:
+
+```bash
+# Add the NewsAlerts tap once
+brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts
+
+# Install standalone NewsAlerts.app (zero Python setup; add --appdir=~/Applications for no-admin user installs)
+brew install --cask mlgitdev/newsalerts/newsalerts
+
+# If Gatekeeper blocks first launch (unsigned bundle), clear quarantine:
+xattr -dr com.apple.quarantine /Applications/NewsAlerts.app
+# (or ~/Applications/NewsAlerts.app when using --appdir=~/Applications)
+
+# Or install the CLI Formula (runs under Homebrew's signed Python 3.11 — ideal for corporate/MDM Macs)
+brew install --formula mlgitdev/newsalerts/newsalerts
+newsalerts
+```
+
+**Upgrading & Uninstalling:**
+```bash
+brew upgrade --cask mlgitdev/newsalerts/newsalerts   # or: brew upgrade --formula mlgitdev/newsalerts/newsalerts
+brew uninstall --cask --zap mlgitdev/newsalerts/newsalerts
+```
+
+> **Gatekeeper & Corporate MDM Note:** Because `NewsAlerts-macOS-arm64.dmg` is currently unsigned, clear quarantine via `xattr -dr com.apple.quarantine /Applications/NewsAlerts.app` (or **System Settings → Privacy & Security → Open Anyway**). On corporate/MDM-enrolled Macs that block unsigned `.app` bundles, use `brew install --formula mlgitdev/newsalerts/newsalerts` instead.
+
+### Option B: Universal Makefile / Quick Launcher
 ```bash
 git clone https://github.com/mlgitdev/NewsAlerts.git
 cd NewsAlerts
@@ -76,7 +103,7 @@ make run
 # (Or: ./run.sh)
 ```
 
-### Option B: System-Wide Installer
+### Option C: System-Wide Installer
 ```bash
 chmod +x install.sh
 ./install.sh
@@ -85,7 +112,9 @@ This configures a dedicated virtual environment and installs a `newsalerts` comm
 
 ---
 
-## 4. Linux (Ubuntu, Debian, Fedora, Arch) Step-by-Step
+## 4. Linux (`x64` & `arm64` — Ubuntu, Debian, Fedora, Arch) Step-by-Step
+
+Both the Homebrew Formula and the release tarball are architecture-independent and run natively on **Linux `x86_64` (`x64`)** as well as **Linux `arm64` (`aarch64`)** — including Linux ARM64 VMs running on Apple Silicon Macs.
 
 ### Prerequisites
 NewsAlerts uses `pywebview`, which interfaces with the system's WebKit2GTK engine.
@@ -93,20 +122,28 @@ NewsAlerts uses `pywebview`, which interfaces with the system's WebKit2GTK engin
 **Ubuntu / Debian / Mint:**
 ```bash
 sudo apt update
-sudo apt install python3 python3-venv python3-pip libgirepository1.0-dev libcairo2-dev gir1.2-webkit2-4.1
+sudo apt install python3 python3-venv python3-pip python3-gi libgirepository1.0-dev libcairo2-dev gir1.2-webkit2-4.1 gir1.2-gtk-3.0
 ```
 
 **Fedora / RHEL:**
 ```bash
-sudo dnf install python3 python3-pip webkit2gtk4.1
+sudo dnf install python3 python3-pip python3-gobject webkit2gtk4.1 gtk3
 ```
 
 **Arch Linux:**
 ```bash
-sudo pacman -S python webkit2gtk-4.1
+sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3
 ```
 
-### Running & Installation
+### Option A: Homebrew on Linux (Recommended)
+```bash
+brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts
+brew install --formula mlgitdev/newsalerts/newsalerts
+newsalerts
+```
+Upgrade anytime with `brew upgrade newsalerts`. The Formula creates a lightweight Homebrew Python 3.11 virtualenv with `--system-site-packages` so it uses your distro's native WebKit2GTK runtime cleanly.
+
+### Option B: Running & Installation from Source
 ```bash
 git clone https://github.com/mlgitdev/NewsAlerts.git
 cd NewsAlerts
@@ -117,6 +154,8 @@ make run
 # Or install system desktop launcher and application icon
 ./install.sh
 ```
+
+> **Upstream `formulae.brew.sh` / `Homebrew/homebrew-cask` Roadmap (Parked):** Official listing on [formulae.brew.sh](https://formulae.brew.sh/) (`Homebrew/homebrew-core` & `Homebrew/homebrew-cask`) is parked until the repository passes Homebrew's **self-submission notability threshold** (self-submitted repos with `<90 forks, <90 watchers and <225 stars` are rejected — requires **≥ 225 stars**, **≥ 90 forks**, or **≥ 90 watchers**, plus Apple notarization for Cask). Both `Formula/newsalerts.rb` and `Casks/newsalerts.rb` already conform to Homebrew DSL (`license "Apache-2.0"`, `livecheck`, `sha256`, `test do`, `zap`). **Once unparked in the future, always follow [Homebrew/homebrew-cask CONTRIBUTING.md — Adding a Cask](https://github.com/Homebrew/homebrew-cask/blob/HEAD/CONTRIBUTING.md#adding-a-cask) and review current PR conventions at [Homebrew/homebrew-cask/pulls](https://github.com/Homebrew/homebrew-cask/pulls) before submitting.**
 
 ---
 

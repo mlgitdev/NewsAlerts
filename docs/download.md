@@ -12,7 +12,7 @@ description: Official multi-OS downloads for NewsAlerts — Institutional US sma
 </p>
 
 **Institutional-grade, real-time US small-cap momentum screener, high-of-day tape, and news intelligence terminal by The Forging Company.**  
-Native desktop binaries for **Windows x64**, **macOS arm64 (Apple Silicon)**, and **Linux x64** — open source under **Apache License 2.0**, with strictly zero Node.js or Electron overhead.
+Native desktop binaries for **Windows x64**, **macOS arm64 (Apple Silicon)**, and **Linux (`x64` & `arm64`)** — open source under **Apache License 2.0**, with strictly zero Node.js or Electron overhead.
 
 <p id="na-release-status" style="padding:10px 14px; border-radius:8px; border:1px solid #30363d; background:#161b22; color:#c9d1d9; font-size:14px;">
   📦 Latest Stable Release: <strong id="na-latest-tag">Latest on GitHub Releases</strong> ·
@@ -38,25 +38,52 @@ Native desktop binaries for **Windows x64**, **macOS arm64 (Apple Silicon)**, an
 
 | Package | Best For | Direct Download |
 | :--- | :--- | :--- |
-| **macOS Disk Image (`.dmg`)** | Drag-and-drop `NewsAlerts.app` directly into `/Applications` | <a id="na-mac-dmg" href="https://github.com/mlgitdev/NewsAlerts/releases/latest/download/NewsAlerts-macOS-arm64.dmg"><strong>⬇️ Download macOS DMG</strong></a> |
-| **macOS Archive (`.tar.gz`)** | Portable `.app` bundle archive | <a id="na-mac-tar" href="https://github.com/mlgitdev/NewsAlerts/releases/latest/download/NewsAlerts-macOS-arm64.tar.gz"><strong>⬇️ Download macOS tar.gz</strong></a> |
+| **Homebrew Cask (`NewsAlerts.app`)** | 1-command install & upgrade directly into `/Applications` (standalone PyInstaller bundle, zero Python setup) | `brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts && brew install --cask mlgitdev/newsalerts/newsalerts` |
+| **Homebrew Formula (`newsalerts` CLI)** | Terminal launcher via Homebrew's signed Python 3.11 (recommended on corporate/MDM Macs) | `brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts && brew install --formula mlgitdev/newsalerts/newsalerts` |
+| **macOS Disk Image (`.dmg`)** | Manual drag-and-drop standalone `NewsAlerts.app` into `/Applications` | <a id="na-mac-dmg" href="https://github.com/mlgitdev/NewsAlerts/releases/latest/download/NewsAlerts-macOS-arm64.dmg"><strong>⬇️ Download macOS DMG</strong></a> |
+| **macOS Archive (`.tar.gz`)** | Portable archive (`run.sh` / `install.sh`) | <a id="na-mac-tar" href="https://github.com/mlgitdev/NewsAlerts/releases/latest/download/NewsAlerts-macOS-arm64.tar.gz"><strong>⬇️ Download macOS tar.gz</strong></a> |
 
-**Quick Start (macOS):**
-1. Open `NewsAlerts-macOS-arm64.dmg` and drag `NewsAlerts.app` to **Applications**.
-2. On first launch, right-click → **Open** if Gatekeeper prompts for an unsigned developer binary.
+**Quick Start (macOS — Homebrew Recommended):**
+```bash
+brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts
+
+# Install standalone NewsAlerts.app (add --appdir=~/Applications for user-scope / no-admin installs)
+brew install --cask mlgitdev/newsalerts/newsalerts
+
+# If Gatekeeper blocks first launch (unsigned bundle), clear quarantine:
+xattr -dr com.apple.quarantine /Applications/NewsAlerts.app
+# (or ~/Applications/NewsAlerts.app if installed to your user Applications folder)
+
+# Or on corporate/MDM Macs that block unsigned .app bundles, use the CLI Formula:
+brew install --formula mlgitdev/newsalerts/newsalerts
+newsalerts
+```
+
+*Or manually:* open `NewsAlerts-macOS-arm64.dmg`, drag `NewsAlerts.app` to **Applications**, and run `xattr -dr com.apple.quarantine /Applications/NewsAlerts.app` (or **System Settings → Privacy & Security → Open Anyway**).
 
 ---
 
-## 🐧 Linux (x64)
+## 🐧 Linux (`x64` & `arm64`)
 
 | Package | Best For | Direct Download |
 | :--- | :--- | :--- |
-| **Linux Bundle (`.tar.gz`)** | Standalone binary + `.desktop` launcher + `install.sh` | <a id="na-linux-tar" href="https://github.com/mlgitdev/NewsAlerts/releases/latest/download/NewsAlerts-Linux-x64.tar.gz"><strong>⬇️ Download Linux x64 tar.gz</strong></a> |
+| **Homebrew Formula (`newsalerts` CLI)** | 1-command install & upgrade via Homebrew on Linux (`x64` and `arm64` / Apple Silicon Linux VMs) | `brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts && brew install --formula mlgitdev/newsalerts/newsalerts` |
+| **Linux Bundle (`.tar.gz`)** | Architecture-independent Python + Web bundle (`x64` & `arm64`) + `.desktop` launcher + `install.sh` | <a id="na-linux-tar" href="https://github.com/mlgitdev/NewsAlerts/releases/latest/download/NewsAlerts-Linux-x64.tar.gz"><strong>⬇️ Download Linux tar.gz (x64 & arm64)</strong></a> |
 
-**Quick Start (Linux):**
+**Quick Start (Linux `x64` & `arm64` — Homebrew):**
+```bash
+# Ensure system WebKit2GTK runtime is installed (Ubuntu/Debian example)
+sudo apt install python3-gi gir1.2-webkit2-4.1 gir1.2-gtk-3.0
+
+brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts
+brew install --formula mlgitdev/newsalerts/newsalerts
+newsalerts
+```
+
+**Quick Start (Linux — Tarball):**
 ```bash
 tar -xzf NewsAlerts-Linux-x64.tar.gz
-cd NewsAlerts-Linux-x64
+cd NewsAlerts
 ./install.sh
 ```
 

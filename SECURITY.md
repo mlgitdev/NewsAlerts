@@ -6,8 +6,8 @@ Security updates and patches are actively provided for the latest minor release 
 
 | Version | Supported |
 | :--- | :--- |
-| `3.5.x` (Latest) | :white_check_mark: |
-| `3.0.x` – `3.4.x` | :x: *(Upgrade to `3.5.x`)* |
+| `3.6.x` (Latest) | :white_check_mark: |
+| `3.0.x` – `3.5.x` | :x: *(Upgrade to `3.6.x`)* |
 | `< 3.0` | :x: |
 
 ## Reporting a Vulnerability
@@ -22,7 +22,7 @@ To report a security issue privately, use either of the following channels:
 Please include:
 - A clear description of the vulnerability and affected component(s) (e.g., localhost API/CSRF guard, web UI XSS, credential storage, packaging/installer).
 - Steps to reproduce or a minimal proof-of-concept.
-- The NewsAlerts version (`vX.Y.Z`) and operating system (Windows x64, macOS arm64, or Linux x64).
+- The NewsAlerts version (`vX.Y.Z`) and operating system (Windows x64, macOS arm64, or Linux x64/arm64).
 
 ### What to Expect
 - **Acknowledgment:** You will receive an initial response within **48 hours** confirming receipt.

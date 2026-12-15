@@ -75,13 +75,17 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p "test_*.py"
 
-      - name: Package macOS Release & Verify
+      - name: Compile Standalone macOS Bundle, Package & Verify
         run: |
+          pyinstaller NewsAlerts.spec --clean --noconfirm
           mkdir -p release-macos/NewsAlerts
-          cp -r app web assets run.sh install.sh requirements.txt run_app.py README.md release-macos/NewsAlerts/
+          cp -r app web assets run.sh install.sh requirements.txt run_app.py README.md VERSION release-macos/NewsAlerts/
           chmod +x release-macos/NewsAlerts/*.sh
           tar -czvf NewsAlerts-macOS-arm64.tar.gz -C release-macos NewsAlerts
-          python3 scripts/verify-packages.py --macos-tar NewsAlerts-macOS-arm64.tar.gz
+          chmod +x scripts/package_macos_dmg.sh
+          ./scripts/package_macos_dmg.sh
+          python3 scripts/verify-packages.py --macos-tar NewsAlerts-macOS-arm64.tar.gz --macos-dmg NewsAlerts-macOS-arm64.dmg
+          ruby -c Formula/newsalerts.rb Casks/newsalerts.rb
 
   test-and-build-linux:
     name: Linux x64 Build & Validation
@@ -118,10 +122,56 @@ jobs:
       - name: Package Linux Release & Verify
         run: |
           mkdir -p release-linux/NewsAlerts
-          cp -r app web assets run.sh install.sh requirements.txt run_app.py README.md release-linux/NewsAlerts/
+          cp -r app web assets run.sh install.sh requirements.txt run_app.py README.md VERSION release-linux/NewsAlerts/
           chmod +x release-linux/NewsAlerts/*.sh
           tar -czvf NewsAlerts-Linux-x64.tar.gz -C release-linux NewsAlerts
           python3 scripts/verify-packages.py --linux-tar NewsAlerts-Linux-x64.tar.gz
+          if command -v ruby >/dev/null 2>&1; then
+            ruby -c Formula/newsalerts.rb Casks/newsalerts.rb
+          fi
+
+  test-and-build-linux-arm64:
+    name: Linux arm64 Build & Validation
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install System WebKit2GTK Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgirepository1.0-dev libcairo2-dev gir1.2-webkit2-4.1 gir1.2-gtk-3.0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pillow
+
+      - name: Syntax Compilation
+        run: |
+          python3 -m compileall app run_app.py
+
+      - name: Run Unit Tests
+        run: |
+          python3 -m unittest discover -s tests -p "test_*.py"
+
+      - name: Verify Architecture-Independent Linux Bundle & Homebrew Syntax (arm64)
+        run: |
+          mkdir -p release-linux/NewsAlerts
+          cp -r app web assets run.sh install.sh requirements.txt run_app.py README.md VERSION release-linux/NewsAlerts/
+          chmod +x release-linux/NewsAlerts/*.sh
+          tar -czvf NewsAlerts-Linux-x64.tar.gz -C release-linux NewsAlerts
+          python3 scripts/verify-packages.py --linux-tar NewsAlerts-Linux-x64.tar.gz
+          if command -v ruby >/dev/null 2>&1; then
+            ruby -c Formula/newsalerts.rb Casks/newsalerts.rb
+          fi
 
   sync-wiki:
     name: Synchronize GitHub Wiki Documentation

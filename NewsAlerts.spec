@@ -30,12 +30,20 @@ hiddenimports = [
     'zoneinfo',
     'tzdata',
     'bottle',
-    'clr_loader',
-    'pythonnet',
     'webview',
-    'webview.platforms.winforms',
-    'webview.platforms.edgechromium',
 ] + webview_submodules
+
+if sys.platform == 'win32':
+    hiddenimports += [
+        'clr_loader',
+        'pythonnet',
+        'webview.platforms.winforms',
+        'webview.platforms.edgechromium',
+    ]
+elif sys.platform == 'darwin':
+    hiddenimports += [
+        'webview.platforms.cocoa',
+    ]
 
 a = Analysis(
     ['run_app.py'],
@@ -56,29 +64,31 @@ a = Analysis(
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
 icon_file = 'assets/icon.icns' if sys.platform == 'darwin' else 'assets/icon.ico'
+use_upx = sys.platform == 'win32'
 
-exe = EXE(
-    pyz,
-    a.scripts,
-    a.binaries,
-    a.zipfiles,
-    a.datas,
-    [],
-    name='NewsAlerts',
-    debug=False,
-    bootloader_ignore_signals=False,
-    strip=False,
-    upx=True,
-    upx_exclude=[],
-    runtime_tmpdir=None,
-    console=False,
-    disable_windowed_traceback=False,
-    argv_emulation=False,
-    target_arch=None,
-    codesign_identity=None,
-    entitlements_file=None,
-    icon=icon_file,
-)
+if sys.platform != 'darwin':
+    exe = EXE(
+        pyz,
+        a.scripts,
+        a.binaries,
+        a.zipfiles,
+        a.datas,
+        [],
+        name='NewsAlerts',
+        debug=False,
+        bootloader_ignore_signals=False,
+        strip=False,
+        upx=use_upx,
+        upx_exclude=[],
+        runtime_tmpdir=None,
+        console=False,
+        disable_windowed_traceback=False,
+        argv_emulation=False,
+        target_arch=None,
+        codesign_identity=None,
+        entitlements_file=None,
+        icon=icon_file,
+    )
 
 exe_dir = EXE(
     pyz,
@@ -89,7 +99,7 @@ exe_dir = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=use_upx,
     upx_exclude=[],
     runtime_tmpdir=None,
     console=False,
@@ -107,7 +117,7 @@ coll = COLLECT(
     a.zipfiles,
     a.datas,
     strip=False,
-    upx=True,
+    upx=use_upx,
     upx_exclude=[],
     name='NewsAlerts-App',
 )

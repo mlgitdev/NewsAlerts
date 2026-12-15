@@ -161,7 +161,7 @@ def _load_version() -> str:
         except Exception:
             pass
     # 3. Safe institutional fallback
-    return "3.1.1"
+    return "3.6.0"
 
 
 # Current application version (Single Source of Truth from root VERSION file)

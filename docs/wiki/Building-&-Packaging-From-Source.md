@@ -54,12 +54,14 @@ make issue-view ISSUE=<number>
 
 ---
 
-## 📦 Dual Distribution Model (PyInstaller & Inno Setup)
+## 📦 Multi-Platform Distribution Model (PyInstaller, Inno Setup & Homebrew)
 
-NewsAlerts provides two distinct distribution formats:
+NewsAlerts provides native distribution formats across Windows, macOS, and Linux:
 1. **Portable Standalone Executable (`dist\NewsAlerts.exe`)**: Single-file archive (~15 MB) for USB drives or drop-in use.
 2. **Unpacked Application Directory (`dist\NewsAlerts-App\`)**: Pre-extracted folder (~29.6 MB) bypassing `%TEMP%` extraction and real-time antivirus scans for sub-300ms instant terminal startup.
 3. **Inno Setup Windows Installer (`NewsAlerts-Setup-vX.Y.Z.exe`)**: Modern LZMA2 installer (~13.5 MB) deploying directly to `%LOCALAPPDATA%\Programs\NewsAlerts` without requiring Administrator privileges.
+4. **macOS Standalone `.app` DMG & Homebrew Cask (`Casks/newsalerts.rb`)**: PyInstaller-compiled Apple Silicon `NewsAlerts.app` packaged into `NewsAlerts-macOS-arm64.dmg` — installable via `brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts && brew install --cask mlgitdev/newsalerts/newsalerts` (clear quarantine on first launch with `xattr -dr com.apple.quarantine /Applications/NewsAlerts.app`).
+5. **Cross-Platform Homebrew Formula (`Formula/newsalerts.rb`)**: Supports macOS (`arm64`, including corporate/MDM Macs) and Linux (`x64` & `arm64` / `aarch64`, including Linux VMs on Apple Silicon Macs) via `brew install --formula mlgitdev/newsalerts/newsalerts` (automatically updated with verified SHA-256 digests on every GitHub Release by `scripts/update_homebrew.py`).
 
 
 ---

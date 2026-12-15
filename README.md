@@ -387,11 +387,12 @@ winget install ezwinports.make
 All technical procedures are documented in detail within the [`docs/`](docs/) directory. Below is an executive summary of each procedure with direct links:
 
 ### 🚀 1. Installation & Launch Procedure &mdash; [docs/INSTALLATION.md](docs/INSTALLATION.md)
-*Universal `make` workflow, standalone binaries, and OS-specific setup:*
+*Universal `make` workflow, Homebrew tap, standalone binaries, and OS-specific setup:*
+- **Homebrew (macOS & Linux)**: Same-repo tap (`brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts`) supporting `brew install --cask mlgitdev/newsalerts/newsalerts` (standalone macOS `.app`) and `brew install --formula mlgitdev/newsalerts/newsalerts` (macOS & Linux `x64`/`arm64` CLI Formula).
 - **Universal Developer CLI (`make`)**: Primary cross-platform interface for building, testing, verifying, and running NewsAlerts.
-- **Windows x64**: Zero-install portable standalone executable (`dist\NewsAlerts.exe`) with bundled custom icon, or source launch via `make run` / `.\build.ps1 -Task run`.
-- **macOS (Apple Silicon arm64)**: Native Cocoa/WebKit window via `make run` / `./run.sh` or automated system-wide installer `./install.sh`.
-- **Linux x86_64**: WebKit2GTK runtime setup, automated `./install.sh`, and desktop application launcher (`assets/NewsAlerts.desktop`).
+- **Windows x64**: Zero-install portable standalone executable (`dist\NewsAlerts.exe`) with bundled custom icon, Inno Setup installer, or source launch via `make run` / `.\build.ps1 -Task run`.
+- **macOS (Apple Silicon arm64)**: Standalone PyInstaller `NewsAlerts.app` inside `NewsAlerts-macOS-arm64.dmg`, Homebrew Cask/Formula, or source launch via `make run` / `./run.sh`.
+- **Linux (`x64` & `arm64` / `aarch64`)**: Architecture-independent Homebrew Formula (works natively on `x64` and `arm64`, including Linux VMs on Apple Silicon Macs), WebKit2GTK runtime setup, automated `./install.sh`, and desktop application launcher (`assets/NewsAlerts.desktop`).
 &rarr; *Read the complete [Installation Guide](docs/INSTALLATION.md)*
 
 ### ⚙️ 2. Configuration & Credentials Procedure &mdash; [docs/CONFIGURATION.md](docs/CONFIGURATION.md)
