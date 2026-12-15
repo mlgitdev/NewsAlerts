@@ -89,10 +89,52 @@ class TestSigningAndBranding(unittest.TestCase):
         self.assertNotIn("5.1.x", sec)
 
         coc = coc_path.read_text(encoding="utf-8")
+        self.assertTrue(coc.startswith("---\n"), "CODE_OF_CONDUCT.md must have Jekyll YAML front matter so GitHub Pages renders it (not 404)")
+        self.assertIn("layout: default", coc)
         self.assertIn("Contributor Covenant Code of Conduct", coc)
         self.assertIn("theforgingcompany-info@lekars.com", coc)
         self.assertNotIn("[INSERT", coc)
         self.assertNotIn("at Contact method", coc)
+
+    def test_signpath_secret_isolation_template_gitignore_and_agent_rules(self):
+        tmpl_path = ROOT / "signpath.secrets.toml.example"
+        self.assertTrue(tmpl_path.is_file(), "signpath.secrets.toml.example must exist")
+        tmpl = tmpl_path.read_text(encoding="utf-8")
+        for key in (
+            "SIGNPATH_API_TOKEN",
+            "SIGNPATH_ORGANIZATION_ID",
+            "SIGNPATH_PROJECT_SLUG",
+            "SIGNPATH_SIGNING_POLICY_SLUG",
+            "SIGNPATH_ARTIFACT_CONFIGURATION_SLUG",
+        ):
+            self.assertIn(key, tmpl)
+
+        script_path = ROOT / "scripts" / "sync_signpath_secrets.ps1"
+        self.assertTrue(script_path.is_file(), "scripts/sync_signpath_secrets.ps1 must exist")
+        script = script_path.read_text(encoding="utf-8")
+        self.assertIn("gh secret set", script)
+        self.assertIn("SIGNPATH_API_TOKEN", script)
+
+        gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn("signpath.secrets.toml", gitignore)
+        self.assertIn("*.secrets.toml", gitignore)
+
+        secret_scan = (ROOT / ".github" / "workflows" / "secret-scan.yml").read_text(encoding="utf-8")
+        self.assertIn("secrets\\.toml", secret_scan)
+
+        cfg = (ROOT / "_config.yml").read_text(encoding="utf-8")
+        self.assertIn("signpath.secrets.toml.example", cfg)
+
+        agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("signpath.secrets.toml", agents)
+        self.assertIn("SIGNPATH_API_TOKEN", agents)
+
+        gh_agents = (ROOT / ".github" / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("SIGNPATH_API_TOKEN", gh_agents)
+        self.assertIn("SIGNPATH_ORGANIZATION_ID", gh_agents)
+        self.assertIn("SIGNPATH_PROJECT_SLUG", gh_agents)
+        self.assertIn("SIGNPATH_SIGNING_POLICY_SLUG", gh_agents)
+        self.assertIn("SIGNPATH_ARTIFACT_CONFIGURATION_SLUG", gh_agents)
 
     def test_pages_sidebar_footer_and_download_hub_include_branding_and_policy(self):
         sidebar = (ROOT / "_includes" / "sidebar.html").read_text(encoding="utf-8")

@@ -36,6 +36,7 @@ exclude:
   - build.ps1
   - install.sh
   - keys.toml.example
+  - signpath.secrets.toml.example
   - make.bat
   - requirements.txt
   - run.bat
