@@ -6,6 +6,8 @@ __pycache__/
 secrets/
 keys.toml
 secrets.toml
+signpath.secrets.toml
+*.secrets.toml
 .env
 build/
 dist/
