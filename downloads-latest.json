@@ -1,22 +1,22 @@
 {
   "repo": "mlgitdev/NewsAlerts",
-  "snapshot_utc": "2026-12-14T19:18:48Z",
-  "date_utc": "2026-12-14",
+  "snapshot_utc": "2026-12-15T19:32:48Z",
+  "date_utc": "2026-12-15",
   "traffic_since": "2026-11-30",
   "summary": {
-    "date_utc": "2026-12-14",
-    "releases_count": 34,
-    "total_downloads": 195,
-    "binary_downloads": 165,
-    "delta_total": 0,
-    "delta_binary": 0,
-    "windows_setup": 36,
-    "windows_portable": 39,
-    "macos_dmg": 19,
-    "macos_tar": 33,
-    "linux_tar": 38,
-    "release_notes": 30,
-    "other": 0,
+    "date_utc": "2026-12-15",
+    "releases_count": 36,
+    "total_downloads": 215,
+    "binary_downloads": 183,
+    "delta_total": 20,
+    "delta_binary": 18,
+    "windows_setup": 38,
+    "windows_portable": 41,
+    "macos_dmg": 24,
+    "macos_tar": 38,
+    "linux_tar": 40,
+    "release_notes": 32,
+    "other": 2,
     "stars": 5,
     "forks": 0,
     "views_14d": 33,
@@ -29,10 +29,110 @@
   },
   "releases": [
     {
+      "tag": "v3.6.0",
+      "published_date": "2026-12-15",
+      "total_downloads": 9,
+      "delta": 9,
+      "assets": [
+        {
+          "name": "NewsAlerts-Linux-x64.tar.gz",
+          "category": "linux_tar",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-Setup-v3.6.0.exe",
+          "category": "windows_setup",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-Windows-x64.zip",
+          "category": "windows_portable",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-macOS-arm64.dmg",
+          "category": "macos_dmg",
+          "downloads": 2,
+          "delta": 2
+        },
+        {
+          "name": "NewsAlerts-macOS-arm64.tar.gz",
+          "category": "macos_tar",
+          "downloads": 2,
+          "delta": 2
+        },
+        {
+          "name": "ReleaseNotes-v3.6.0.md",
+          "category": "release_notes",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "category": "other",
+          "downloads": 1,
+          "delta": 1
+        }
+      ]
+    },
+    {
+      "tag": "v3.5.1",
+      "published_date": "2026-12-15",
+      "total_downloads": 9,
+      "delta": 9,
+      "assets": [
+        {
+          "name": "NewsAlerts-Linux-x64.tar.gz",
+          "category": "linux_tar",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-Setup-v3.5.1.exe",
+          "category": "windows_setup",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-Windows-x64.zip",
+          "category": "windows_portable",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-macOS-arm64.dmg",
+          "category": "macos_dmg",
+          "downloads": 2,
+          "delta": 2
+        },
+        {
+          "name": "NewsAlerts-macOS-arm64.tar.gz",
+          "category": "macos_tar",
+          "downloads": 2,
+          "delta": 2
+        },
+        {
+          "name": "ReleaseNotes-v3.5.1.md",
+          "category": "release_notes",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "category": "other",
+          "downloads": 1,
+          "delta": 1
+        }
+      ]
+    },
+    {
       "tag": "v3.5.0",
       "published_date": "2026-12-14",
-      "total_downloads": 7,
-      "delta": 0,
+      "total_downloads": 9,
+      "delta": 2,
       "assets": [
         {
           "name": "NewsAlerts-Linux-x64.tar.gz",
@@ -55,14 +155,14 @@
         {
           "name": "NewsAlerts-macOS-arm64.dmg",
           "category": "macos_dmg",
-          "downloads": 1,
-          "delta": 0
+          "downloads": 2,
+          "delta": 1
         },
         {
           "name": "NewsAlerts-macOS-arm64.tar.gz",
           "category": "macos_tar",
-          "downloads": 1,
-          "delta": 0
+          "downloads": 2,
+          "delta": 1
         },
         {
           "name": "ReleaseNotes-v3.5.0.md",
