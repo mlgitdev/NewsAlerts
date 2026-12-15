@@ -116,6 +116,8 @@ class TestHomebrewFilesAndContracts(unittest.TestCase):
         release_yml = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         self.assertIn("pyinstaller NewsAlerts.spec", release_yml)
         self.assertIn("scripts/update_homebrew.py", release_yml)
+        self.assertIn("pull-requests: write", release_yml)
+        self.assertIn("gh pr create", release_yml)
 
         ci_yml = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertIn("ruby -c Formula/newsalerts.rb Casks/newsalerts.rb", ci_yml)

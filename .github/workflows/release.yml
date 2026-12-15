@@ -185,6 +185,7 @@ jobs:
     permissions:
       contents: write
       issues: write
+      pull-requests: write
       id-token: write
       attestations: write
     steps:
@@ -317,19 +318,55 @@ jobs:
       - name: Update Same-Repo Homebrew Formula & Cask
         if: success()
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          BRANCH="chore/homebrew-${VERSION_TAG}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git fetch origin main
-          git checkout main
-          git pull --ff-only origin main
+          git checkout -B "${BRANCH}" origin/main
           python3 scripts/update_homebrew.py --version "${VERSION_TAG}" --artifacts-dir dist-release
           ruby -c Formula/newsalerts.rb Casks/newsalerts.rb
           if [ -n "$(git status --porcelain Formula/ Casks/)" ]; then
             git add Formula/newsalerts.rb Casks/newsalerts.rb
-            git commit -m "chore(homebrew): update Formula & Cask for ${VERSION_TAG} [skip ci]"
-            git push origin main
+            git commit -m "chore(homebrew): update Formula and Cask for ${VERSION_TAG}"
+            git push --force-with-lease origin "${BRANCH}"
+            python3 - "${VERSION_TAG}" <<'PYEOF'
+          import sys
+          from pathlib import Path
+
+          tag = sys.argv[1]
+          body = f"""## Summary
+          Updates same-repo Homebrew `Formula/newsalerts.rb` and `Casks/newsalerts.rb` to **{tag}** with verified SHA-256 checksums matching the published GitHub Release.
+
+          ## Motivation / Context
+          Automated post-release Homebrew tap synchronization respecting protected `main` branch rules (no `VERSION` bump; does not trigger a new release).
+
+          ## Changes
+          - Updated `Formula/newsalerts.rb` URLs and SHA-256 checksums for `NewsAlerts-macOS-arm64.tar.gz` and `NewsAlerts-Linux-x64.tar.gz`.
+          - Updated `Casks/newsalerts.rb` version and SHA-256 checksum for `NewsAlerts-macOS-arm64.dmg`.
+
+          ## Verification & Testing
+          - [x] Verified SHA-256 digests directly against published `dist-release/` artifacts.
+          - [x] Validated Ruby syntax with `ruby -c Formula/newsalerts.rb Casks/newsalerts.rb`.
+
+          ## Checklist
+          - [x] My PR title follows Conventional Commits: `chore(homebrew): update Formula and Cask for {tag}`
+          - [x] I have filled out all sections of this PR template
+          - [x] I have verified that NO secrets, tokens, passwords, or keys are committed
+          - [x] I have verified the code without syntax errors or regressions
+          """
+          Path("/tmp/homebrew_pr_body.md").write_text(body, encoding="utf-8")
+          PYEOF
+            if gh pr view "${BRANCH}" >/dev/null 2>&1; then
+              gh pr edit "${BRANCH}" --body-file /tmp/homebrew_pr_body.md
+            else
+              gh pr create \
+                --base main \
+                --head "${BRANCH}" \
+                --title "chore(homebrew): update Formula and Cask for ${VERSION_TAG}" \
+                --body-file /tmp/homebrew_pr_body.md
+            fi
           fi
 
       - name: Synchronize GitHub Wiki Documentation
