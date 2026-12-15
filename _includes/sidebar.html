@@ -30,6 +30,9 @@
     <ul class="na-side-list">
       <li><a class="{% if page.url contains '/docs/SPEC' %}active{% endif %}" href="{{ '/docs/SPEC' | relative_url }}">Architecture Spec (SSOT)</a></li>
       <li><a class="{% if page.url contains '/docs/RELEASES' or page.url contains '/docs/releases/' %}active{% endif %}" href="{{ '/docs/RELEASES' | relative_url }}">Release History</a></li>
+      <li><a class="{% if page.url contains '/docs/CODE_SIGNING_POLICY' %}active{% endif %}" href="{{ '/docs/CODE_SIGNING_POLICY' | relative_url }}">🔐 Code Signing Policy</a></li>
+      <li><a class="{% if page.url contains '/SECURITY' %}active{% endif %}" href="{{ '/SECURITY' | relative_url }}">🛡️ Security Policy</a></li>
+      <li><a class="{% if page.url contains '/CODE_OF_CONDUCT' %}active{% endif %}" href="{{ '/CODE_OF_CONDUCT' | relative_url }}">🤝 Code of Conduct</a></li>
       <li><a class="{% if page.url contains '/docs/wiki/Configuration-' %}active{% endif %}" href="{{ '/docs/wiki/Configuration-&amp;-Secrets-Guide' | relative_url }}">Config &amp; Secrets Guide</a></li>
       <li><a class="{% if page.url contains '/docs/wiki/Keyboard-Shortcuts' %}active{% endif %}" href="{{ '/docs/wiki/Keyboard-Shortcuts-&amp;-Hotkeys' | relative_url }}">Keyboard Shortcuts</a></li>
       <li><a class="{% if page.url contains '/docs/wiki/Building-' %}active{% endif %}" href="{{ '/docs/wiki/Building-&amp;-Packaging-From-Source' | relative_url }}">Build &amp; Packaging</a></li>

@@ -173,6 +173,11 @@ jobs:
     needs: [check-release, build-windows, build-macos, build-linux]
     if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout repository with full history
         uses: actions/checkout@v4
@@ -265,15 +270,27 @@ jobs:
 
           exit 1
 
-      - name: Flatten Validated Artifacts
+      - name: Flatten Validated Artifacts & Generate SHA256SUMS
         if: success()
         run: |
           mkdir -p dist-release
           find release-artifacts/ -type f \( -name "*.zip" -o -name "*.tar.gz" -o -name "*.exe" -o -name "*.dmg" \) -exec cp {} dist-release/ \;
+          (cd dist-release && sha256sum *.exe *.zip *.dmg *.tar.gz > SHA256SUMS.txt)
           if [ -n "$NOTES_PATH" ]; then
             cp "$NOTES_PATH" "dist-release/ReleaseNotes-${VERSION_TAG}.md"
           fi
+          cat dist-release/SHA256SUMS.txt
           ls -la dist-release/
+
+      - name: Generate Build Provenance Attestations
+        if: success()
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist-release/*.exe
+            dist-release/*.zip
+            dist-release/*.dmg
+            dist-release/*.tar.gz
 
 
 

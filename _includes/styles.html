@@ -76,6 +76,16 @@
     border-radius: 8px;
     display: block;
   }
+  .na-brand-sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.16);
+    display: inline-block;
+  }
+  .na-brand img.na-brand-studio {
+    border-radius: 4px;
+    object-fit: contain;
+  }
   .na-brand-tag {
     font-size: 11px;
     font-weight: 700;
@@ -358,6 +368,22 @@
     font-size: 12.5px;
     color: var(--na-muted);
   }
+  .na-footer-studio {
+    display: inline-flex;
+    align-items: center;
+    opacity: 0.92;
+    transition: opacity 0.15s ease;
+    margin-bottom: 4px;
+  }
+  .na-footer-studio:hover {
+    opacity: 1;
+    text-decoration: none;
+  }
+  .na-footer-studio-logo {
+    height: 36px;
+    width: auto;
+    display: block;
+  }
   .na-footer-brand strong { color: var(--na-text); }
   .na-footer-links {
     display: flex;
@@ -373,6 +399,12 @@
   .na-footer a:hover {
     color: var(--na-up);
     text-decoration: underline;
+  }
+  .na-footer-credit {
+    font-size: 11px;
+    color: var(--na-muted);
+    opacity: 0.8;
+    margin-top: 2px;
   }
 
   @media (max-width: 980px) {

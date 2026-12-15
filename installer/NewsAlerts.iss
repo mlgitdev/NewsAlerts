@@ -6,7 +6,7 @@
 #endif
 
 #define MyAppName "NewsAlerts"
-#define MyAppPublisher "mlgitdev"
+#define MyAppPublisher "The Forging Company"
 #define MyAppURL "https://github.com/mlgitdev/NewsAlerts"
 #define MyAppExeName "NewsAlerts.exe"
 

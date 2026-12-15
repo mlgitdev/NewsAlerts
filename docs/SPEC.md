@@ -715,10 +715,12 @@ NewsAlerts v2.9.0 introduces a **Dual Distribution Model** supporting both zero-
 - **Data Isolation**:
   User configuration (`config.json`), rolling tape logs (`tape_history.json`), and WebView2 local caches remain isolated in `%APPDATA%\NewsAlerts\` and are preserved across software updates.
 
-### 12.4 Inno Setup Packaging & Windows Installer (`installer\NewsAlerts.iss`)
-- Ultra-compressed LZMA2 solid archive compiling `dist\NewsAlerts-App` into a standalone setup wizard (`NewsAlerts-Setup-vX.Y.Z.exe`).
+### 12.4 Inno Setup Packaging, Publisher Branding & Release Provenance (`installer\NewsAlerts.iss`, `.github/workflows/release.yml`)
+- Ultra-compressed LZMA2 solid archive compiling `dist\NewsAlerts-App` into a standalone setup wizard (`NewsAlerts-Setup-vX.Y.Z.exe`) with `MyAppPublisher` set to **`The Forging Company`**.
 - Automated parameter injection (`/DMyAppVersion=X.Y.Z`) governed by the root `VERSION` Single Source of Truth (SSOT).
 - Fully supported in GitHub Actions CI/CD runners (`windows-latest`) via Chocolatey (`choco install innosetup --no-progress`).
+- **Open-Source License & Code Signing Policy (`LICENSE`, `docs/CODE_SIGNING_POLICY.md`)**: Distributed under **Apache License 2.0** by **The Forging Company** (*Software built to endure*), with transparent flat-vector brand assets (`assets/the_forging_company_mark.png`, `assets/the_forging_company_logo.png`, mirrored under `web/img/`), public SignPath Foundation governance roles (`Authors` / `Reviewers` / `Approvers`), zero-telemetry Privacy Policy, GitHub Pages/Wiki footer branding, and **Settings → About** Publisher/License/Code Signing Policy links + studio lockup footer.
+- **Release Checksums & Build Provenance**: `verify-and-publish` generates `SHA256SUMS.txt` over all release archives/executables (`*.exe`, `*.zip`, `*.dmg`, `*.tar.gz`) and publishes Sigstore-backed GitHub Artifact Attestations (`actions/attest-build-provenance@v2` with `id-token: write` & `attestations: write`) verifiable via `gh attestation verify <file> --owner mlgitdev`.
 
 ### 12.5 macOS Native Application Bundle & DMG Installer
 - **Native Application Bundle (`~/Applications/NewsAlerts.app`)**:

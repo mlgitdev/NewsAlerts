@@ -5,9 +5,15 @@
 </p>
 
 <p align="center">
-  <img src="assets/app_icon_transparent.png" alt="NewsAlerts Logo" width="80" height="80" style="vertical-align:middle; margin-right:12px;" />
-  <br>
+  <img src="assets/app_icon_transparent.png" alt="NewsAlerts Logo" width="76" height="76" style="vertical-align:middle;" />
+  <span style="display:inline-block; vertical-align:middle; margin:0 16px; color:#334155; font-size:28px; font-weight:200;">|</span>
+  <a href="https://app.theforgingcompany.lekars.com/NewsAlerts/" style="text-decoration:none;">
+    <img src="assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="48" style="vertical-align:middle;" />
+  </a>
+  <br><br>
   <b>Institutional-grade, real-time US small-cap momentum screener, high-of-day tape, and news intelligence terminal.</b>
+  <br>
+  <sub>Published by <b>The Forging Company</b> — <em>Software built to endure</em> · Open Source under <b>Apache License 2.0</b></sub>
 </p>
 
 <p align="center">
@@ -15,6 +21,7 @@
   <a href="https://github.com/mlgitdev/NewsAlerts/actions/workflows/secret-scan.yml"><img src="https://github.com/mlgitdev/NewsAlerts/actions/workflows/secret-scan.yml/badge.svg" alt="Secret Scanning" /></a>
   <a href="https://mlgitdev.github.io/NewsAlerts/download"><img src="https://img.shields.io/badge/Download-Hub%20(Win%20%7C%20macOS%20%7C%20Linux)-22c993?logo=githubpages" alt="Download NewsAlerts" /></a>
   <a href="https://github.com/mlgitdev/NewsAlerts/releases"><img src="https://img.shields.io/github/v/release/mlgitdev/NewsAlerts?color=10b981&label=SemVer%20Release&logo=semver" alt="Latest SemVer Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-22c993" alt="Apache License 2.0" /></a>
   <a href="https://github.com/mlgitdev/NewsAlerts/wiki"><img src="https://img.shields.io/badge/GitHub-Wiki%20Docs-blue?logo=gitbook" alt="GitHub Wiki Documentation" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20macOS%20arm64%20%7C%20Linux-blue" alt="Supported Platforms" />
   <img src="https://img.shields.io/badge/Package%20Gate-Verified-purple" alt="Package Verification Gate" />
@@ -465,5 +472,23 @@ If package verification fails during a release run on `main`:
 
 ---
 
+## 🔐 Code Signing & Release Verification
+
+> **Free code signing provided by SignPath.io, certificate by SignPath Foundation.**
+
+- **Full Policy & Privacy Statement:** Read [docs/CODE_SIGNING_POLICY.md](docs/CODE_SIGNING_POLICY.md) (also published at [mlgitdev.github.io/NewsAlerts/docs/CODE_SIGNING_POLICY](https://mlgitdev.github.io/NewsAlerts/docs/CODE_SIGNING_POLICY)) covering project governance (**Authors**, **Reviewers**, **Approvers**), GitHub Actions-only builds, and our zero-telemetry Privacy Policy.
+- **Checksums & Build Provenance:** Every official GitHub Release includes `SHA256SUMS.txt` and Sigstore-backed **GitHub Artifact Attestations** (`gh attestation verify <artifact> --owner mlgitdev`) so users can verify binary integrity end-to-end.
+
+---
+
 ## 📄 License
-This project is proprietary and maintained by [@mlgitdev](https://github.com/mlgitdev). All rights reserved.
+
+NewsAlerts is developed by **The Forging Company** (*Software built to endure*, maintained by [@mlgitdev](https://github.com/mlgitdev)) and licensed under the **[Apache License 2.0](LICENSE)**.
+
+<p align="center">
+  <a href="https://app.theforgingcompany.lekars.com/NewsAlerts/">
+    <img src="assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="44" />
+  </a>
+  <br>
+  <sub>DNS powered by <a href="https://freedns.afraid.org/">Free DNS</a></sub>
+</p>
