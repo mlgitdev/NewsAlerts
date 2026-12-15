@@ -669,7 +669,10 @@ scripts/
   sync_wiki.py           – GitHub Wiki synchronization & _Footer.md VERSION lockstep
   make_social_preview.py – deterministic hero pitch brochure generator (social_preview.png, hero.jpg)
   package_macos_dmg.sh   – macOS .app / DMG packager reading VERSION dynamically
+  update_homebrew.py     – deterministic generator for Formula/newsalerts.rb & Casks/newsalerts.rb
   worktree.ps1 / .sh     – isolated git worktree automation
+Formula/newsalerts.rb    – same-repo Homebrew Formula (macOS arm64 & Linux x64/arm64, Apache-2.0)
+Casks/newsalerts.rb      – same-repo Homebrew Cask (macOS arm64 standalone NewsAlerts.app DMG)
 _config.yml              – root GitHub Pages Jekyll config (defaults: layout=default, excludes non-site code dirs)
 _layouts/default.html    – dark-glass GitHub Wiki–style page shell (sticky header, 2-column content + sidebar, footer)
 _includes/
@@ -722,14 +725,19 @@ NewsAlerts v2.9.0 introduces a **Dual Distribution Model** supporting both zero-
 - **Open-Source License & Code Signing Policy (`LICENSE`, `docs/CODE_SIGNING_POLICY.md`)**: Distributed under **Apache License 2.0** by **The Forging Company** (*Software built to endure*), with transparent flat-vector brand assets (`assets/the_forging_company_mark.png`, `assets/the_forging_company_logo.png`, mirrored under `web/img/`), public SignPath Foundation governance roles (`Authors` / `Reviewers` / `Approvers`), zero-telemetry Privacy Policy, GitHub Pages/Wiki footer branding, and **Settings → About** Publisher/License/Code Signing Policy links + studio lockup footer.
 - **Release Checksums & Build Provenance**: `verify-and-publish` generates `SHA256SUMS.txt` over all release archives/executables (`*.exe`, `*.zip`, `*.dmg`, `*.tar.gz`) and publishes Sigstore-backed GitHub Artifact Attestations (`actions/attest-build-provenance@v2` with `id-token: write` & `attestations: write`) verifiable via `gh attestation verify <file> --owner mlgitdev`.
 
-### 12.5 macOS Native Application Bundle & DMG Installer
-- **Native Application Bundle (`~/Applications/NewsAlerts.app`)**:
-  - Constructed automatically by `./install.sh` on macOS.
-  - Embeds native Apple Silicon architecture, Apple standard `.icns` icon (`assets/icon.icns`), and `Contents/Info.plist`.
-  - Automatically indexed by macOS Spotlight (`Cmd + Space` &rarr; "NewsAlerts") and Launchpad, with native Dock pinning.
+### 12.5 macOS Native Application Bundle, DMG Installer & Same-Repo Homebrew Distribution
+- **Standalone PyInstaller macOS Application Bundle (`dist/NewsAlerts.app`)**:
+  - Compiled on `macos-latest` in CI and release workflows via `pyinstaller NewsAlerts.spec --clean --noconfirm` (guarding Windows-only `pythonnet`/`winforms`/`edgechromium` imports behind `sys.platform == "win32"` and including `webview.platforms.cocoa` on macOS).
+  - Embeds Python 3.11, `pywebview`, native Apple Silicon architecture, Apple standard `.icns` icon (`assets/icon.icns`), `VERSION`, `web/`, `docs/releases/`, and `Contents/Info.plist` — requiring zero local Python setup.
 - **Apple Disk Image (`NewsAlerts-macOS-arm64.dmg`)**:
-  - Compiled automatically in GitHub Actions release workflows via `hdiutil create`.
-  - Provides the standard macOS drag-and-drop installer experience (`NewsAlerts.app` &rarr; `Applications`).
+  - Packaged by `scripts/package_macos_dmg.sh` via `hdiutil create` using `dist/NewsAlerts.app`, providing drag-and-drop `/Applications` installation.
+- **Same-Repo Homebrew Tap (`Formula/newsalerts.rb` & `Casks/newsalerts.rb`)**:
+  - Hosted directly inside `mlgitdev/NewsAlerts` (excluded from GitHub Pages in `_config.yml`):
+    - `brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts`
+    - **macOS Cask**: `brew install --cask mlgitdev/newsalerts/newsalerts` (installs standalone `NewsAlerts.app` from `NewsAlerts-macOS-arm64.dmg` with `livecheck`, `xattr -dr com.apple.quarantine` / MDM fallback `caveats`, and `zap` cleanup).
+    - **Cross-Platform Formula (macOS `arm64` & Linux `x64`/`arm64`)**: `brew install --formula mlgitdev/newsalerts/newsalerts` (installs `bin/newsalerts` backed by Homebrew's signed `python@3.11`; architecture-independent on Linux so both `x86_64` and `arm64`/`aarch64` Linux hosts & Apple Silicon Linux VMs work natively via `--system-site-packages` for system WebKit2GTK with `caveats` instructions and `test do` verification).
+  - **Automated Release Sync**: After publishing a GitHub Release, `.github/workflows/release.yml` runs `scripts/update_homebrew.py` against `dist-release/` to compute exact SHA-256 digests, validates Ruby syntax (`ruby -c`), and commits the updated Formula & Cask to `main` with `[skip ci]`.
+  - **Upstream `formulae.brew.sh` / `Homebrew/homebrew-cask` Readiness (Parked)**: Both files adhere to Homebrew DSL (`license "Apache-2.0"`, `livecheck`, `sha256`, `test do`, `zap`), but upstream submission is parked until the repo meets Homebrew's self-submission notability threshold (`≥ 225 stars`, `≥ 90 forks`, or `≥ 90 watchers` — self-submitted repos with `<90 forks, <90 watchers and <225 stars` are rejected) plus macOS notarization for Cask. Once unparked, always follow [Homebrew/homebrew-cask CONTRIBUTING.md#adding-a-cask](https://github.com/Homebrew/homebrew-cask/blob/HEAD/CONTRIBUTING.md#adding-a-cask) and verify live conventions at [Homebrew/homebrew-cask/pulls](https://github.com/Homebrew/homebrew-cask/pulls).
 
 ### 12.6 Linux Desktop & Launcher Integration
 - `install.sh` provisions `~/.local/share/applications/NewsAlerts.desktop` and icons in `~/.local/share/icons/hicolor/256x256/apps/`.

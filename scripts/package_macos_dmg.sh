@@ -18,6 +18,7 @@ STAGING_DIR="dmg-staging"
 APP_DIR="${STAGING_DIR}/NewsAlerts.app"
 
 rm -rf "$STAGING_DIR" NewsAlerts-macOS-arm64.dmg
+mkdir -p "$STAGING_DIR"
 # Prefer standalone PyInstaller bundle when available; otherwise stage runtime resources
 if [ -d "dist/NewsAlerts.app" ]; then
     echo "[+] Packaging standalone PyInstaller bundle dist/NewsAlerts.app..."

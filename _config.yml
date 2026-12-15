@@ -19,6 +19,8 @@ exclude:
   - .github
   - .venv
   - .worktrees
+  - Casks
+  - Formula
   - app
   - build
   - dist
