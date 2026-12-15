@@ -80,8 +80,10 @@ brew install --formula mlgitdev/newsalerts/newsalerts
 newsalerts
 ```
 
-**Quick Start (Linux — Tarball):**
+**Quick Start (Linux `x64` & `arm64` — Tarball / Arch Linux ARM & BredOS Recommended):**
 ```bash
+# Arch / Arch ARM / BredOS prerequisites:
+# sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3
 tar -xzf NewsAlerts-Linux-x64.tar.gz
 cd NewsAlerts
 ./install.sh

@@ -39,8 +39,10 @@ else
     UNAME_S := $(shell uname -s)
     ifeq ($(UNAME_S),Darwin)
         PLATFORM := macOS
+        VENV_FLAGS :=
     else
         PLATFORM := Linux
+        VENV_FLAGS := --system-site-packages
     endif
 
     ifeq ($(wildcard .venv/bin/python),)
@@ -53,7 +55,7 @@ else
         PYTHON := .venv/bin/python
     endif
 
-    CMD_ENV           := test -d .venv || $(PYTHON) -m venv .venv; .venv/bin/pip install --upgrade pip && .venv/bin/pip install -r requirements.txt
+    CMD_ENV           := test -d .venv || $(PYTHON) -m venv $(VENV_FLAGS) .venv; .venv/bin/pip install --upgrade pip && .venv/bin/pip install -r requirements.txt
     CMD_BUILD         := $(PYTHON) -m PyInstaller --clean -y NewsAlerts.spec
     CMD_RUN           := ./run.sh
     CMD_RUN_APP       := ./run.sh
@@ -87,7 +89,7 @@ env-win:
 
 env-linux:
 	@echo "[*] [Linux] Preparing Linux virtual environment (.venv) and installing dependencies..."
-	@bash -c "test -d .venv || python3 -m venv .venv; .venv/bin/pip install --upgrade pip; .venv/bin/pip install -r requirements.txt"
+	@bash -c "test -d .venv || python3 -m venv --system-site-packages .venv; .venv/bin/pip install --upgrade pip; .venv/bin/pip install -r requirements.txt"
 
 env-mac:
 	@echo "[*] [macOS] Preparing macOS virtual environment (.venv) and installing dependencies..."

@@ -20,9 +20,16 @@ if [ ! -d "$VENV_DIR" ] && [ -d "$SCRIPT_DIR/../../.venv" ]; then
     VENV_DIR="$SCRIPT_DIR/../../.venv"
 elif [ ! -d "$VENV_DIR" ]; then
     echo "[+] Creating local virtual environment (.venv)..."
-    "$PYTHON" -m venv "$VENV_DIR"
+    if [ "$(uname -s)" = "Linux" ]; then
+        "$PYTHON" -m venv --system-site-packages "$VENV_DIR"
+    else
+        "$PYTHON" -m venv "$VENV_DIR"
+    fi
     "$VENV_DIR/bin/pip" install --upgrade pip
-    "$VENV_DIR/bin/pip" install -r requirements.txt
+    RUNTIME_REQS="$(mktemp)"
+    trap 'rm -f "$RUNTIME_REQS"' EXIT
+    grep -viE '^[[:space:]]*(pyinstaller|#|$)' "$SCRIPT_DIR/requirements.txt" > "$RUNTIME_REQS"
+    "$VENV_DIR/bin/pip" install -r "$RUNTIME_REQS"
 fi
 
 exec "$VENV_DIR/bin/python" run_app.py "$@"

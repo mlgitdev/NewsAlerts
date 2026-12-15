@@ -32,22 +32,35 @@ echo "[+] Detected Python $PY_VER ($PYTHON_CMD)"
 OS_TYPE="$(uname -s)"
 if [ "$OS_TYPE" = "Linux" ]; then
     echo "[+] Checking Linux graphical environment..."
-    if ! command -v pkg-config &>/dev/null && [ ! -d "/usr/include/webkit2gtk-4.0" ] && [ ! -d "/usr/include/webkit2gtk-4.1" ]; then
-        echo "[i] Note: pywebview on Linux requires WebKit2GTK."
-        echo "    If not already installed, run: sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1"
+    if ! "$PYTHON_CMD" -c "import gi; gi.require_version('WebKit2', '4.1')" 2>/dev/null && ! "$PYTHON_CMD" -c "import gi; gi.require_version('WebKit2', '4.0')" 2>/dev/null; then
+        echo "[i] Note: pywebview on Linux requires GTK3 + WebKit2GTK + PyGObject (gi)."
+        if command -v pacman &>/dev/null; then
+            echo "    Arch / Arch ARM / BredOS: sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3"
+        elif command -v dnf &>/dev/null; then
+            echo "    Fedora / RHEL:            sudo dnf install python3-gobject webkit2gtk4.1 gtk3"
+        else
+            echo "    Ubuntu / Debian / Mint:   sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1"
+        fi
     fi
 elif [ "$OS_TYPE" = "Darwin" ]; then
     echo "[+] macOS detected. Using native WebKit & Cocoa."
 fi
 
-# 3. Create Virtualenv and install requirements
+# 3. Create Virtualenv and install runtime requirements (skip build-only pyinstaller)
 echo "[+] Setting up environment..."
 if [ ! -d "$SCRIPT_DIR/.venv" ]; then
-    "$PYTHON_CMD" -m venv "$SCRIPT_DIR/.venv"
+    if [ "$OS_TYPE" = "Linux" ]; then
+        "$PYTHON_CMD" -m venv --system-site-packages "$SCRIPT_DIR/.venv"
+    else
+        "$PYTHON_CMD" -m venv "$SCRIPT_DIR/.venv"
+    fi
 fi
 
 "$SCRIPT_DIR/.venv/bin/pip" install --upgrade pip
-"$SCRIPT_DIR/.venv/bin/pip" install -r "$SCRIPT_DIR/requirements.txt"
+RUNTIME_REQS="$(mktemp)"
+trap 'rm -f "$RUNTIME_REQS"' EXIT
+grep -viE '^[[:space:]]*(pyinstaller|#|$)' "$SCRIPT_DIR/requirements.txt" > "$RUNTIME_REQS"
+"$SCRIPT_DIR/.venv/bin/pip" install -r "$RUNTIME_REQS"
 
 # 4. Create launcher in ~/.local/bin/newsalerts
 cat << 'EOF' > "$BIN_DIR/newsalerts"

@@ -739,9 +739,10 @@ NewsAlerts v2.9.0 introduces a **Dual Distribution Model** supporting both zero-
   - **Automated Release Sync**: After publishing a GitHub Release, `.github/workflows/release.yml` runs `scripts/update_homebrew.py` against `dist-release/` to compute exact SHA-256 digests, validates Ruby syntax (`ruby -c`), pushes branch `chore/homebrew-vX.Y.Z`, and automatically opens a template-compliant Pull Request against protected `main` (`VERSION` unchanged so merging never triggers a new release).
   - **Upstream `formulae.brew.sh` / `Homebrew/homebrew-cask` Readiness (Parked)**: Both files adhere to Homebrew DSL (`license "Apache-2.0"`, `livecheck`, `sha256`, `test do`, `zap`), but upstream submission is parked until the repo meets Homebrew's self-submission notability threshold (`≥ 225 stars`, `≥ 90 forks`, or `≥ 90 watchers` — self-submitted repos with `<90 forks, <90 watchers and <225 stars` are rejected) plus macOS notarization for Cask. Once unparked, always follow [Homebrew/homebrew-cask CONTRIBUTING.md#adding-a-cask](https://github.com/Homebrew/homebrew-cask/blob/HEAD/CONTRIBUTING.md#adding-a-cask) and verify live conventions at [Homebrew/homebrew-cask/pulls](https://github.com/Homebrew/homebrew-cask/pulls).
 
-### 12.6 Linux Desktop & Launcher Integration
-- `install.sh` provisions `~/.local/share/applications/NewsAlerts.desktop` and icons in `~/.local/share/icons/hicolor/256x256/apps/`.
-- Registers universal command `newsalerts` in `~/.local/bin/`.
+### 12.6 Linux Desktop & Launcher Integration (`x64` & `arm64`, including Arch ARM / BredOS)
+- `install.sh`, `run.sh`, and `Makefile` (`env` / `env-linux`) create `.venv` with `--system-site-packages` on Linux so distro-packaged `python3-gi` / `python-gobject` WebKit2GTK bindings work out of the box across Ubuntu/Debian, Fedora, Arch Linux, Arch Linux ARM, and **BredOS (`aarch64`)**.
+- `install.sh` and `run.sh` filter out build-only `pyinstaller` when installing runtime dependencies, avoiding unnecessary ARM64 bootloader compilation, and detect `pacman`/`dnf`/`apt` to show matching WebKit2GTK prerequisites.
+- `install.sh` provisions `~/.local/share/applications/NewsAlerts.desktop`, icons in `~/.local/share/icons/hicolor/256x256/apps/`, and registers the universal `newsalerts` command in `~/.local/bin/`.
 
 ### 12.7 Build & Automation Tasks
 
