@@ -112,9 +112,9 @@ This configures a dedicated virtual environment and installs a `newsalerts` comm
 
 ---
 
-## 4. Linux (`x64` & `arm64` — Ubuntu, Debian, Fedora, Arch) Step-by-Step
+## 4. Linux (`x64` & `arm64` — Ubuntu, Debian, Fedora, Arch, BredOS) Step-by-Step
 
-Both the Homebrew Formula and the release tarball are architecture-independent and run natively on **Linux `x86_64` (`x64`)** as well as **Linux `arm64` (`aarch64`)** — including Linux ARM64 VMs running on Apple Silicon Macs.
+Both the Homebrew Formula and the release tarball are architecture-independent and run natively on **Linux `x86_64` (`x64`)** as well as **Linux `arm64` (`aarch64`)** — including **BredOS**, **Arch Linux ARM**, and Linux ARM64 VMs running on Apple Silicon Macs.
 
 ### Prerequisites
 NewsAlerts uses `pywebview`, which interfaces with the system's WebKit2GTK engine.
@@ -130,10 +130,15 @@ sudo apt install python3 python3-venv python3-pip python3-gi libgirepository1.0-
 sudo dnf install python3 python3-pip python3-gobject webkit2gtk4.1 gtk3
 ```
 
-**Arch Linux:**
+**Arch Linux / Arch Linux ARM / BredOS (`aarch64` & `x64`):**
 ```bash
 sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3
 ```
+
+> **Arch / BredOS Recommended Install:** Because Arch & BredOS are rolling releases (system Python 3.12/3.13+), prefer the release `.tar.gz` or `git clone` with `./install.sh` / `./run.sh` — both automatically create `.venv` with `--system-site-packages` (so `python-gobject` works with zero compilation) and skip build-only `pyinstaller`.
+>
+> **Wayland / ARM64 GPU Note:** If WebKit2GTK renders a blank window under Wayland on an ARM64 SBC or VM, launch with:
+> `WEBKIT_DISABLE_DMABUF_RENDERER=1 newsalerts`
 
 ### Option A: Homebrew on Linux (Recommended)
 ```bash
