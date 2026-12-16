@@ -1,3 +1,4 @@
 date_utc,releases_count,total_downloads,binary_downloads,delta_total,delta_binary,windows_setup,windows_portable,macos_dmg,macos_tar,linux_tar,release_notes,other,stars,forks,views_14d,views_14d_uniques,clones_14d,clones_14d_uniques,cumulative_views,cumulative_clones,traffic_tracked_days
 2026-12-14,34,195,165,0,0,36,39,19,33,38,30,0,5,0,33,16,901,255,33,901,14
 2026-12-15,36,215,183,20,18,38,41,24,38,40,32,2,5,0,33,16,901,255,33,901,14
+2026-12-16,38,240,206,25,23,41,43,27,41,47,34,7,5,0,25,17,1390,353,38,1400,16
