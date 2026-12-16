@@ -144,6 +144,21 @@ class TestHomebrewFilesAndContracts(unittest.TestCase):
             self.assertNotIn("--no-quarantine", text, f"{rel} references removed Homebrew --no-quarantine flag")
         self.assertIn('xattr -dr com.apple.quarantine "#{appdir}/NewsAlerts.app"', CASK_PATH.read_text(encoding="utf-8"))
 
+    def test_formula_uses_system_python_on_linux_and_ships_desktop_entry(self):
+        text = FORMULA_PATH.read_text(encoding="utf-8")
+        # python@3.11 must be scoped inside on_macos so Linux uses OS system Python for gi/WebKit2GTK ABI parity
+        self.assertNotRegex(text, r'(?m)^  depends_on "python@3\.11"$')
+        self.assertRegex(text, r'on_macos do[\s\S]*?depends_on "python@3\.11"[\s\S]*?end')
+        self.assertIn("/usr/bin/python3", text)
+        # Linux desktop entry with absolute Exec & Icon paths + 1-line caveats install command
+        self.assertIn("NewsAlerts.desktop", text)
+        self.assertIn("Exec=#{opt_bin}/newsalerts", text)
+        self.assertIn("Icon=#{opt_pkgshare}/newsalerts.png", text)
+        self.assertIn("~/.local/share/applications/", text)
+        # Multi-distro WebKit2GTK caveats
+        for token in ("webkit2gtk4.1", "webkit2gtk3", "webkit2gtk-4.1", "typelib-1_0-WebKit2-4_1"):
+            self.assertIn(token, text, f"Formula caveats missing Linux distro token: {token}")
+
 
 if __name__ == "__main__":
     unittest.main()

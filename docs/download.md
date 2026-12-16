@@ -67,26 +67,36 @@ newsalerts
 
 | Package | Best For | Direct Download |
 | :--- | :--- | :--- |
-| **Homebrew Formula (`newsalerts` CLI)** | 1-command install & upgrade via Homebrew on Linux (`x64` and `arm64` / Apple Silicon Linux VMs) | `brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts && brew install --formula mlgitdev/newsalerts/newsalerts` |
+| **Homebrew Formula (`newsalerts` CLI)** | 1-command install & upgrade via Homebrew on Linux (`x64` & `arm64`, uses system Python + WebKit2GTK) | `brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts && brew install --formula mlgitdev/newsalerts/newsalerts` |
 | **Linux Bundle (`.tar.gz`)** | Architecture-independent Python + Web bundle (`x64` & `arm64`) + `.desktop` launcher + `install.sh` | <a id="na-linux-tar" href="https://github.com/mlgitdev/NewsAlerts/releases/latest/download/NewsAlerts-Linux-x64.tar.gz"><strong>⬇️ Download Linux tar.gz (x64 & arm64)</strong></a> |
 
-**Quick Start (Linux `x64` & `arm64` — Homebrew):**
-```bash
-# Ensure system WebKit2GTK runtime is installed (Ubuntu/Debian example)
-sudo apt install python3-gi gir1.2-webkit2-4.1 gir1.2-gtk-3.0
+**1. Install System WebKit2GTK Prerequisites (pick your distribution):**
 
+| Distribution | Command |
+| :--- | :--- |
+| **Ubuntu / Debian / Mint / Pop!_OS** | `sudo apt install python3 python3-venv python3-pip python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1` |
+| **Fedora (`x64` & `arm64`)** | `sudo dnf install python3 python3-pip python3-gobject webkit2gtk4.1 gtk3` |
+| **CentOS Stream 9 / RHEL 9 / Rocky / Alma 9** | `sudo dnf install python3 python3-pip python3-gobject webkit2gtk3 gtk3` |
+| **Arch / Arch ARM / BredOS / Manjaro** | `sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3` |
+| **openSUSE (Tumbleweed / Leap)** | `sudo zypper install python3 python3-gobject typelib-1_0-Gtk-3_0 typelib-1_0-WebKit2-4_1` |
+
+**2a. Quick Start — Homebrew Formula:**
+```bash
 brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts
 brew install --formula mlgitdev/newsalerts/newsalerts
 newsalerts
+
+# Optional: register the KDE/GNOME application menu shortcut
+mkdir -p ~/.local/share/applications && cp "$(brew --prefix newsalerts)/share/newsalerts/NewsAlerts.desktop" ~/.local/share/applications/
 ```
 
-**Quick Start (Linux `x64` & `arm64` — Tarball / Arch Linux ARM & BredOS Recommended):**
+**2b. Quick Start — Release Tarball (`install.sh`, recommended for Arch ARM / BredOS / Fedora ARM):**
 ```bash
-# Arch / Arch ARM / BredOS prerequisites:
-# sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3
 tar -xzf NewsAlerts-Linux-x64.tar.gz
 cd NewsAlerts
 ./install.sh
+# Launches via `newsalerts` (or `~/.local/bin/newsalerts` if ~/.local/bin is not yet in PATH)
+# Wayland VM / ARM64 SBC blank-window workaround: WEBKIT_DISABLE_DMABUF_RENDERER=1 newsalerts
 ```
 
 ---

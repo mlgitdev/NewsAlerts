@@ -112,43 +112,56 @@ This configures a dedicated virtual environment and installs a `newsalerts` comm
 
 ---
 
-## 4. Linux (`x64` & `arm64` — Ubuntu, Debian, Fedora, Arch, BredOS) Step-by-Step
+## 4. Linux (`x64` & `arm64` — Ubuntu, Debian, Fedora, CentOS/RHEL, Arch, BredOS, openSUSE) Step-by-Step
 
-Both the Homebrew Formula and the release tarball are architecture-independent and run natively on **Linux `x86_64` (`x64`)** as well as **Linux `arm64` (`aarch64`)** — including **BredOS**, **Arch Linux ARM**, and Linux ARM64 VMs running on Apple Silicon Macs.
+Both the Homebrew Formula and the release tarball are architecture-independent and run natively on **Linux `x86_64` (`x64`)** as well as **Linux `arm64` (`aarch64`)** — including **Fedora ARM**, **BredOS**, **Arch Linux ARM**, and Linux ARM64 VMs (e.g., UTM) running on Apple Silicon Macs.
 
 ### Prerequisites
-NewsAlerts uses `pywebview`, which interfaces with the system's WebKit2GTK engine.
+NewsAlerts uses `pywebview`, which interfaces with your system's native GTK3 + WebKit2GTK + PyGObject (`gi`) runtime.
 
-**Ubuntu / Debian / Mint:**
+**Ubuntu / Debian / Mint / Pop!_OS:**
 ```bash
 sudo apt update
-sudo apt install python3 python3-venv python3-pip python3-gi libgirepository1.0-dev libcairo2-dev gir1.2-webkit2-4.1 gir1.2-gtk-3.0
+sudo apt install python3 python3-venv python3-pip python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
+# Note: on older Debian 11 / Ubuntu 20.04, replace gir1.2-webkit2-4.1 with gir1.2-webkit2-4.0
 ```
 
-**Fedora / RHEL:**
+**Fedora (`x64` & `arm64`):**
 ```bash
 sudo dnf install python3 python3-pip python3-gobject webkit2gtk4.1 gtk3
 ```
 
-**Arch Linux / Arch Linux ARM / BredOS (`aarch64` & `x64`):**
+**CentOS Stream 9 / RHEL 9 / Rocky Linux 9 / AlmaLinux 9:**
+```bash
+sudo dnf install python3 python3-pip python3-gobject webkit2gtk3 gtk3
+```
+
+**Arch Linux / Arch Linux ARM / BredOS / Manjaro (`aarch64` & `x64`):**
 ```bash
 sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3
 ```
 
-> **Arch / BredOS Recommended Install:** Because Arch & BredOS are rolling releases (system Python 3.12/3.13+), prefer the release `.tar.gz` or `git clone` with `./install.sh` / `./run.sh` — both automatically create `.venv` with `--system-site-packages` (so `python-gobject` works with zero compilation) and skip build-only `pyinstaller`.
->
-> **Wayland / ARM64 GPU Note:** If WebKit2GTK renders a blank window under Wayland on an ARM64 SBC or VM, launch with:
+**openSUSE (Tumbleweed / Leap):**
+```bash
+sudo zypper install python3 python3-gobject typelib-1_0-Gtk-3_0 typelib-1_0-WebKit2-4_1
+# Note: on older Leap releases, replace typelib-1_0-WebKit2-4_1 with typelib-1_0-WebKit2-4_0
+```
+
+> **Wayland / ARM64 VM & SBC Note:** If WebKit2GTK renders a blank window under Wayland on an ARM64 SBC or VM (such as UTM on Apple Silicon), launch with:
 > `WEBKIT_DISABLE_DMABUF_RENDERER=1 newsalerts`
 
-### Option A: Homebrew on Linux (Recommended)
+### Option A: Homebrew on Linux
 ```bash
 brew tap mlgitdev/newsalerts https://github.com/mlgitdev/NewsAlerts
 brew install --formula mlgitdev/newsalerts/newsalerts
 newsalerts
-```
-Upgrade anytime with `brew upgrade newsalerts`. The Formula creates a lightweight Homebrew Python 3.11 virtualenv with `--system-site-packages` so it uses your distro's native WebKit2GTK runtime cleanly.
 
-### Option B: Running & Installation from Source
+# Optional: register NewsAlerts in your KDE / GNOME application menu
+mkdir -p ~/.local/share/applications && cp "$(brew --prefix newsalerts)/share/newsalerts/NewsAlerts.desktop" ~/.local/share/applications/
+```
+Upgrade anytime with `brew upgrade newsalerts`. On Linux, the Formula builds its virtualenv with your OS system `/usr/bin/python3 --system-site-packages` so it matches the exact ABI of your distro's `python3-gobject` / `python3-gi` / `python-gobject` WebKit2GTK runtime with zero compilation.
+
+### Option B: Running & Installation from Release Tarball or Source
 ```bash
 git clone https://github.com/mlgitdev/NewsAlerts.git
 cd NewsAlerts
@@ -156,9 +169,10 @@ cd NewsAlerts
 # Launch immediately
 make run
 
-# Or install system desktop launcher and application icon
+# Or install launcher (~/.local/bin/newsalerts) + desktop shortcut with absolute paths
 ./install.sh
 ```
+`./install.sh` writes absolute `Exec` and `Icon` paths into `~/.local/share/applications/NewsAlerts.desktop` (so KDE/GNOME launches cleanly even if `~/.local/bin` is not in `$PATH`) and prints a copy-pasteable `PATH` export command for your shell (`zsh`, `bash`, `fish`, or `~/.profile`) when `~/.local/bin` is missing from `$PATH`.
 
 > **Upstream `formulae.brew.sh` / `Homebrew/homebrew-cask` Roadmap (Parked):** Official listing on [formulae.brew.sh](https://formulae.brew.sh/) (`Homebrew/homebrew-core` & `Homebrew/homebrew-cask`) is parked until the repository passes Homebrew's **self-submission notability threshold** (self-submitted repos with `<90 forks, <90 watchers and <225 stars` are rejected — requires **≥ 225 stars**, **≥ 90 forks**, or **≥ 90 watchers**, plus Apple notarization for Cask). Both `Formula/newsalerts.rb` and `Casks/newsalerts.rb` already conform to Homebrew DSL (`license "Apache-2.0"`, `livecheck`, `sha256`, `test do`, `zap`). **Once unparked in the future, always follow [Homebrew/homebrew-cask CONTRIBUTING.md — Adding a Cask](https://github.com/Homebrew/homebrew-cask/blob/HEAD/CONTRIBUTING.md#adding-a-cask) and review current PR conventions at [Homebrew/homebrew-cask/pulls](https://github.com/Homebrew/homebrew-cask/pulls) before submitting.**
 

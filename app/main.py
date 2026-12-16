@@ -57,6 +57,53 @@ else:
 
 
 
+def format_linux_webview_hint(os_release_text: str | None = None) -> str:
+    """Return a concise, distro-matched WebKit2GTK install hint for Linux pywebview failures."""
+    if os_release_text is None:
+        try:
+            os_release_text = Path("/etc/os-release").read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            os_release_text = ""
+
+    distro_id = ""
+    id_like: set[str] = set()
+    for raw_line in os_release_text.splitlines():
+        line = raw_line.strip()
+        if line.startswith("ID="):
+            distro_id = line.split("=", 1)[1].strip().strip('"').strip("'").lower()
+        elif line.startswith("ID_LIKE="):
+            val = line.split("=", 1)[1].strip().strip('"').strip("'").lower()
+            id_like.update(val.split())
+
+    tokens = ({distro_id} if distro_id else set()) | id_like
+    if distro_id == "fedora":
+        cmd = "  Fedora: sudo dnf install python3 python3-pip python3-gobject webkit2gtk4.1 gtk3"
+    elif tokens & {"centos", "rhel", "rocky", "almalinux", "ol"}:
+        cmd = "  CentOS / RHEL / Rocky / AlmaLinux 9: sudo dnf install python3 python3-pip python3-gobject webkit2gtk3 gtk3"
+    elif tokens & {"arch", "bredos", "manjaro", "endeavouros", "cachyos"}:
+        cmd = "  Arch / Arch ARM / BredOS: sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3"
+    elif tokens & {"opensuse", "opensuse-tumbleweed", "opensuse-leap", "suse", "sles"}:
+        cmd = "  openSUSE (Tumbleweed / Leap): sudo zypper install python3 python3-gobject typelib-1_0-Gtk-3_0 typelib-1_0-WebKit2-4_1"
+    elif tokens & {"ubuntu", "debian", "linuxmint", "pop", "raspbian"}:
+        cmd = "  Ubuntu / Debian / Mint: sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1"
+    else:
+        cmd = "\n".join([
+            "  Ubuntu / Debian / Mint:     sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1",
+            "  Fedora:                     sudo dnf install python3 python3-pip python3-gobject webkit2gtk4.1 gtk3",
+            "  CentOS/RHEL/Rocky/Alma 9:   sudo dnf install python3 python3-pip python3-gobject webkit2gtk3 gtk3",
+            "  Arch / Arch ARM / BredOS:   sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3",
+            "  openSUSE (Tumbleweed/Leap): sudo zypper install python3 python3-gobject typelib-1_0-Gtk-3_0 typelib-1_0-WebKit2-4_1",
+        ])
+
+    return (
+        "\n[NewsAlerts] Unable to start the Linux desktop window (GTK3 + WebKit2GTK + PyGObject required).\n"
+        "Install the system WebKit2GTK runtime for your distribution:\n"
+        f"{cmd}\n"
+        "If running inside a Wayland VM/SBC and the window renders blank, try:\n"
+        "  WEBKIT_DISABLE_DMABUF_RENDERER=1 newsalerts\n"
+    )
+
+
 class App:
     def __init__(self) -> None:
         self.cfg = Config()
@@ -133,6 +180,14 @@ class App:
         try:
             webview.start(start_workers, debug="--debug" in sys.argv, private_mode=False,
                           storage_path=str(APP_DIR / "webview"))
+        except webview.errors.WebViewException as exc:
+            if sys.platform.startswith("linux"):
+                hint = format_linux_webview_hint()
+                logging.getLogger(__name__).error("Linux WebKit2GTK backend unavailable: %s%s", exc, hint)
+                if sys.stderr:
+                    print(hint, file=sys.stderr)
+                raise SystemExit(1) from exc
+            raise
         finally:
             self.power.release()
 

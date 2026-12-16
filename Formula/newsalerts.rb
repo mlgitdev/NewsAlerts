@@ -7,6 +7,7 @@ class Newsalerts < Formula
   on_macos do
     url "https://github.com/mlgitdev/NewsAlerts/releases/download/v3.6.1/NewsAlerts-macOS-arm64.tar.gz"
     sha256 "9d5e20b7b582c15dd4d8e5695606079752ec2a806a246d3fe40aa29df5379110"
+    depends_on "python@3.11"
   end
 
   # Architecture-independent Python + Web assets: supports both Linux x86_64 (x64) and Linux arm64 (aarch64)
@@ -20,12 +21,20 @@ class Newsalerts < Formula
     strategy :github_latest
   end
 
-  depends_on "python@3.11"
-
   def install
     libexec.install Dir["*"]
 
-    python3 = Formula["python@3.11"].opt_bin/"python3.11"
+    # On macOS, use Homebrew's signed python@3.11.
+    # On Linux, use the OS system python3 with --system-site-packages so distro-packaged
+    # PyGObject (gi) & WebKit2GTK bindings match the exact Python ABI across x64 & arm64.
+    python3 = if OS.mac?
+      Formula["python@3.11"].opt_bin/"python3.11"
+    elsif File.executable?("/usr/bin/python3")
+      "/usr/bin/python3"
+    else
+      which("python3") || odie("System python3 is required on Linux")
+    end
+
     venv = libexec/".venv"
     venv_args = ["-m", "venv"]
     venv_args << "--system-site-packages" if OS.linux?
@@ -43,6 +52,29 @@ class Newsalerts < Formula
       exec "#{venv}/bin/python" "#{libexec}/run_app.py" "$@"
     EOS
     chmod 0755, bin/"newsalerts"
+
+    if OS.linux?
+      pkgshare.mkpath
+      (share/"applications").mkpath
+      icon_src = libexec/"assets/app_icon_transparent.png"
+      pkgshare.install icon_src => "newsalerts.png" if icon_src.exist?
+      desktop_content = <<~EOS
+        [Desktop Entry]
+        Version=1.0
+        Type=Application
+        Name=NewsAlerts
+        GenericName=Momentum Stock Screener
+        Comment=Real-Time Small-Cap Momentum Stock Screener & Tape Terminal
+        Exec=#{opt_bin}/newsalerts
+        Icon=#{opt_pkgshare}/newsalerts.png
+        Terminal=false
+        Categories=Office;Finance;Network;
+        Keywords=finance;stocks;momentum;screener;trading;tradingview;
+        StartupNotify=true
+      EOS
+      (pkgshare/"NewsAlerts.desktop").write desktop_content
+      (share/"applications/NewsAlerts.desktop").write desktop_content
+    end
   end
 
   def caveats
@@ -53,10 +85,15 @@ class Newsalerts < Formula
       On macOS, for a standalone /Applications/NewsAlerts.app bundle, install the Cask:
         brew install --cask mlgitdev/newsalerts/newsalerts
 
-      On Linux, pywebview uses your system WebKit2GTK runtime. If the window fails to open, install:
-        Ubuntu/Debian: sudo apt install python3-gi gir1.2-webkit2-4.1 gir1.2-gtk-3.0
-        Fedora/RHEL:   sudo dnf install python3-gobject webkit2gtk4.1 gtk3
-        Arch Linux:    sudo pacman -S python-gobject webkit2gtk-4.1 gtk3
+      On Linux, pywebview uses your system Python + WebKit2GTK runtime. Install prerequisites if needed:
+        Ubuntu/Debian/Mint:         sudo apt install python3-venv python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
+        Fedora:                     sudo dnf install python3 python3-pip python3-gobject webkit2gtk4.1 gtk3
+        CentOS/RHEL/Rocky/Alma 9:   sudo dnf install python3 python3-pip python3-gobject webkit2gtk3 gtk3
+        Arch / Arch ARM / BredOS:   sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3
+        openSUSE (Tumbleweed/Leap): sudo zypper install python3 python3-gobject typelib-1_0-Gtk-3_0 typelib-1_0-WebKit2-4_1
+
+      To add NewsAlerts to your Linux application menu (KDE/GNOME):
+        mkdir -p ~/.local/share/applications && cp "#{opt_pkgshare}/NewsAlerts.desktop" ~/.local/share/applications/
     EOS
   end
 
