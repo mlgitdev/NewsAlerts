@@ -35,11 +35,14 @@ if [ "$OS_TYPE" = "Linux" ]; then
     if ! "$PYTHON_CMD" -c "import gi; gi.require_version('WebKit2', '4.1')" 2>/dev/null && ! "$PYTHON_CMD" -c "import gi; gi.require_version('WebKit2', '4.0')" 2>/dev/null; then
         echo "[i] Note: pywebview on Linux requires GTK3 + WebKit2GTK + PyGObject (gi)."
         if command -v pacman &>/dev/null; then
-            echo "    Arch / Arch ARM / BredOS: sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3"
+            echo "    Arch / Arch ARM / BredOS:   sudo pacman -S python python-gobject webkit2gtk-4.1 gtk3"
         elif command -v dnf &>/dev/null; then
-            echo "    Fedora / RHEL:            sudo dnf install python3-gobject webkit2gtk4.1 gtk3"
+            echo "    Fedora:                     sudo dnf install python3 python3-pip python3-gobject webkit2gtk4.1 gtk3"
+            echo "    CentOS/RHEL/Rocky/Alma 9:   sudo dnf install python3 python3-pip python3-gobject webkit2gtk3 gtk3"
+        elif command -v zypper &>/dev/null; then
+            echo "    openSUSE (Tumbleweed/Leap): sudo zypper install python3 python3-gobject typelib-1_0-Gtk-3_0 typelib-1_0-WebKit2-4_1"
         else
-            echo "    Ubuntu / Debian / Mint:   sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1"
+            echo "    Ubuntu / Debian / Mint:     sudo apt install python3-venv python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1"
         fi
     fi
 elif [ "$OS_TYPE" = "Darwin" ]; then
@@ -83,9 +86,18 @@ if [ "$OS_TYPE" = "Linux" ]; then
     fi
 
     if [ -f "$SCRIPT_DIR/assets/NewsAlerts.desktop" ]; then
-        cp "$SCRIPT_DIR/assets/NewsAlerts.desktop" "$DESKTOP_DIR/NewsAlerts.desktop"
-        chmod +x "$DESKTOP_DIR/NewsAlerts.desktop"
-        echo "[+] Installed desktop entry to: $DESKTOP_DIR/NewsAlerts.desktop"
+        DESKTOP_FILE="$DESKTOP_DIR/NewsAlerts.desktop"
+        cp "$SCRIPT_DIR/assets/NewsAlerts.desktop" "$DESKTOP_FILE"
+        sed -i.bak "s|^Exec=.*|Exec=$BIN_DIR/newsalerts|" "$DESKTOP_FILE" 2>/dev/null || sed -i "" "s|^Exec=.*|Exec=$BIN_DIR/newsalerts|" "$DESKTOP_FILE"
+        if [ -f "$ICON_DIR/newsalerts.png" ]; then
+            sed -i.bak "s|^Icon=.*|Icon=$ICON_DIR/newsalerts.png|" "$DESKTOP_FILE" 2>/dev/null || sed -i "" "s|^Icon=.*|Icon=$ICON_DIR/newsalerts.png|" "$DESKTOP_FILE"
+        fi
+        rm -f "${DESKTOP_FILE}.bak"
+        chmod +x "$DESKTOP_FILE"
+        if command -v update-desktop-database &>/dev/null; then
+            update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
+        fi
+        echo "[+] Installed desktop entry to: $DESKTOP_FILE (Exec=$BIN_DIR/newsalerts)"
     fi
 elif [ "$OS_TYPE" = "Darwin" ]; then
     MAC_APP_DIR="${HOME}/Applications/NewsAlerts.app"
@@ -143,7 +155,35 @@ fi
 echo ""
 echo "======================================================="
 echo "[OK] NewsAlerts installed successfully!"
-echo "     Run command: newsalerts (or ./run.sh)"
+case ":$PATH:" in
+    *":$BIN_DIR:"*)
+        echo "     Run command: newsalerts (or ./run.sh)"
+        ;;
+    *)
+        echo "     Run command: $BIN_DIR/newsalerts (or ./run.sh)"
+        echo ""
+        echo "[!] Note: $BIN_DIR is not currently in your PATH."
+        USER_SHELL="$(basename "${SHELL:-}")"
+        case "$USER_SHELL" in
+            zsh)
+                echo "    Add it permanently to your zsh PATH:"
+                echo "      echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.zshrc && source ~/.zshrc"
+                ;;
+            bash)
+                echo "    Add it permanently to your bash PATH:"
+                echo "      echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.bashrc && source ~/.bashrc"
+                ;;
+            fish)
+                echo "    Add it permanently to your fish PATH:"
+                echo "      fish_add_path ~/.local/bin"
+                ;;
+            *)
+                echo "    Add it permanently to your shell profile (~/.profile):"
+                echo "      echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.profile"
+                ;;
+        esac
+        ;;
+esac
 echo "     Config location:"
 if [ "$OS_TYPE" = "Darwin" ]; then
     echo "       ~/Library/Application Support/NewsAlerts/"
