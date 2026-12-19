@@ -344,6 +344,21 @@ class TestSnapshotDownloads(unittest.TestCase):
         self.assertNotIn("refs/heads/main", wf)
         self.assertNotIn("--auto", wf)
 
+    def test_workflows_resolve_remote_lease_and_check_open_pr_only(self):
+        # Shallow checkouts have no remote-tracking ref for rolling PR branches,
+        # so bare `git push --force-with-lease` fails with `(stale info)`.
+        # Also `gh pr view <branch>` matches closed/merged PRs instead of only open PRs.
+        for rel in (
+            Path(".github/workflows/download-metrics.yml"),
+            Path(".github/workflows/release.yml"),
+        ):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("git ls-remote --heads origin", text, f"{rel} must resolve remote branch SHA")
+            self.assertIn('--force-with-lease="refs/heads/${BRANCH}:${REMOTE_SHA}"', text, f"{rel} must pass explicit lease SHA")
+            self.assertNotIn("git push --force-with-lease origin ", text, f"{rel} must not use bare --force-with-lease on shallow checkout")
+            self.assertIn('gh pr list --head "${BRANCH}" --state open', text, f"{rel} must check only open PRs")
+            self.assertNotIn('gh pr view "${BRANCH}"', text, f"{rel} must not use gh pr view which matches closed/merged PRs")
+
 
 if __name__ == "__main__":
     unittest.main()

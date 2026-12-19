@@ -90,7 +90,12 @@ jobs:
           git checkout -B "${BRANCH}"
           git add README.md
           git commit -m "chore(metrics): update README download analytics (${DATE_UTC})"
-          git push --force-with-lease origin "HEAD:refs/heads/${BRANCH}"
+          REMOTE_SHA=$(git ls-remote --heads origin "refs/heads/${BRANCH}" | awk '{print $1}')
+          if [ -n "${REMOTE_SHA}" ]; then
+            git push --force-with-lease="refs/heads/${BRANCH}:${REMOTE_SHA}" origin "HEAD:refs/heads/${BRANCH}"
+          else
+            git push origin "HEAD:refs/heads/${BRANCH}"
+          fi
           python3 - "${DATE_UTC}" <<'PYEOF'
           import sys
           from pathlib import Path
@@ -117,8 +122,9 @@ jobs:
           """
           Path("/tmp/metrics_pr_body.md").write_text(body, encoding="utf-8")
           PYEOF
-          if gh pr view "${BRANCH}" >/dev/null 2>&1; then
-            gh pr edit "${BRANCH}" \
+          EXISTING_PR=$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number // empty')
+          if [ -n "${EXISTING_PR}" ]; then
+            gh pr edit "${EXISTING_PR}" \
               --title "chore(metrics): update README download analytics (${DATE_UTC})" \
               --body-file /tmp/metrics_pr_body.md
           else
