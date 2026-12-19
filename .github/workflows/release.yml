@@ -332,7 +332,12 @@ jobs:
           if [ -n "$(git status --porcelain Formula/ Casks/)" ]; then
             git add Formula/newsalerts.rb Casks/newsalerts.rb
             git commit -m "chore(homebrew): update Formula and Cask for ${VERSION_TAG}"
-            git push --force-with-lease origin "${BRANCH}"
+            REMOTE_SHA=$(git ls-remote --heads origin "refs/heads/${BRANCH}" | awk '{print $1}')
+            if [ -n "${REMOTE_SHA}" ]; then
+              git push --force-with-lease="refs/heads/${BRANCH}:${REMOTE_SHA}" origin "HEAD:refs/heads/${BRANCH}"
+            else
+              git push origin "HEAD:refs/heads/${BRANCH}"
+            fi
             python3 - "${VERSION_TAG}" <<'PYEOF'
           import sys
           from pathlib import Path
@@ -360,8 +365,9 @@ jobs:
           """
           Path("/tmp/homebrew_pr_body.md").write_text(body, encoding="utf-8")
           PYEOF
-            if gh pr view "${BRANCH}" >/dev/null 2>&1; then
-              gh pr edit "${BRANCH}" --body-file /tmp/homebrew_pr_body.md
+            EXISTING_PR=$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number // empty')
+            if [ -n "${EXISTING_PR}" ]; then
+              gh pr edit "${EXISTING_PR}" --body-file /tmp/homebrew_pr_body.md
             else
               gh pr create \
                 --base main \
