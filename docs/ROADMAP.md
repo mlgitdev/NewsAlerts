@@ -67,8 +67,8 @@ Designed for NewsAlerts' zero-bloat architecture (pure Python 3.11 + Bottle + `p
 
 | Feature | Status | Issue / PR | Summary |
 | :--- | :--- | :--- | :--- |
-| **SignPath Foundation Windows Code Signing** | **In Progress / Onboarding** | [Policy](CODE_SIGNING_POLICY.md) | Automated Authenticode signing of Windows release binaries and installers via SignPath.io / SignPath Foundation (free OSS certificate), building on our published `SHA256SUMS.txt` and Sigstore Build Provenance Attestations. |
-| **Upstream `formulae.brew.sh` / `Homebrew/homebrew-cask` Submission** | **Parked** | *Notability gate* | Both `Formula/newsalerts.rb` and `Casks/newsalerts.rb` already conform to Homebrew DSL and run live via our same-repo tap (`mlgitdev/newsalerts`); upstream submission is parked until the repo meets Homebrew's self-submission threshold (`≥ 225 stars`, `≥ 90 forks`, or `≥ 90 watchers`) plus Apple notarization for Cask. |
+| **SignPath Foundation Windows Code Signing** | **Parked (Popularity gate)** | [Policy](CODE_SIGNING_POLICY.md) | Automated Authenticode signing of Windows release binaries and installers via SignPath.io / SignPath Foundation (free OSS certificate). Policy, `SHA256SUMS.txt`, and Sigstore Build Provenance Attestations are already live; SignPath onboarding is parked until the repository reaches sufficient community popularity / GitHub stars (exact threshold not disclosed by SignPath Foundation). |
+| **Upstream Homebrew (`formulae.brew.sh` / `homebrew-core` & `homebrew-cask`)** | **Parked (> 95 stars)** | *Notability gate* | Both `Formula/newsalerts.rb` and `Casks/newsalerts.rb` already conform to Homebrew DSL and run live via our same-repo tap (`mlgitdev/newsalerts`); upstream submission is parked until the repository passes **> 95 GitHub stars** (and Homebrew Cask's self-submission threshold of `≥ 225 stars`, `≥ 90 forks`, or `≥ 90 watchers` plus Apple notarization for Cask). |
 
 ---
 
