@@ -267,17 +267,17 @@ Active momentum day trading requires spotting low-float runners the split second
         <h3>📑 BamSEC Real-Time SEC Filings &amp; Dilution Radar</h3>
         <p><b>Zero-latency SEC EDGAR filing intelligence &amp; dilution risk radar</b></p>
         <ul>
-          <li><b>Real-Time SEC Filings</b>: Spot shelf registrations (<code>F-3</code>, <code>S-3</code>), dilution offerings (<code>424B</code>), insider stakes (<code>Form 3/4</code>), and material events (<code>8-K/6-K</code>).</li>
+          <li><b>Real-Time SEC Filings &amp; 8-K/6-K Placement Detection</b>: Spot shelf registrations (<code>F-3</code>, <code>S-3</code>), dilution offerings (<code>424B</code>), private placements/PIPEs disclosed in <code>8-K</code>/<code>6-K</code> filings (Item 3.02 &amp; offering disclosures highlighted with a rose <code>OFFERING</code> pill), insider stakes (<code>Form 3/4</code>), and material events.</li>
           <li><b>Dual Display Modes (Drawer vs Sub-Tabs)</b>: Toggle between collapsible accordion drawer and full-height sub-tabs via <code>⊞ Layout</code> or Settings.</li>
-          <li><b>Category Filter Pills</b>: Instant filtering across All, News (8-K/6-K), Offerings &amp; Dilution, Ownership &amp; Insiders, and Financials.</li>
-          <li><b>Color-Coded Badges</b>: Institutional badges highlighting dilution risk (rose/red), material PR (green), and ownership (purple).</li>
+          <li><b>Shared Category Filter Pills</b>: Instant filtering across All (zero duplicates), News (8-K/6-K), Offerings &amp; Dilution (including 8-K/6-K placements), Ownership &amp; Insiders, and Financials.</li>
+          <li><b>Color-Coded Badges</b>: Institutional badges highlighting dilution risk (rose/red), material PR (green + <code>OFFERING</code> sub-pill when financing-related), and ownership (purple).</li>
           <li><b>1-Click External BamSEC Hub</b>: Direct browser launch button to inspect full filing documents and financial tables on BamSEC.</li>
           <li><b>Togglable Opt-Out</b>: Fully enabled out-of-the-box, or toggle off in Settings to completely remove from DOM and suppress background network queries.</li>
         </ul>
       </td>
       <td width="68%" align="center" valign="middle">
-        <a href="docs/img/bamsec.png" target="_blank">
-          <img src="docs/img/bamsec.png" alt="BamSEC Real-Time SEC Filings" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        <a href="docs/img/bamsec_8k_offerings.png" target="_blank">
+          <img src="docs/img/bamsec_8k_offerings.png" alt="BamSEC Real-Time SEC Filings with 8-K Offering Detection" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
         </a>
       </td>
     </tr>

@@ -241,5 +241,125 @@ class TestBamSECApiOptOut(unittest.TestCase):
         mock_app.bamsec.get_filings.assert_not_called()
 
 
+BNGO_MIXED_BAMSEC_HTML = """<!DOCTYPE html>
+<html>
+<head><title>Bionano Genomics, Inc. – Filings and Transcripts – BamSEC</title></head>
+<body>
+    <h1 class="company-name">Bionano Genomics, Inc.</h1>
+    <div class="content">
+        <h2>Prospectuses and Registrations</h2>
+        <div class="list-group default-results filings">
+            <a class="list-group-item" href="/filing/141169026000010?cik=1411690">
+                <span class="label-left">S-3</span>
+                <div class="label-center">Shelf registration</div>
+                <div class="label-right">11/10/26</div>
+            </a>
+        </div>
+        <h2>News</h2>
+        <div class="list-group default-results filings">
+            <a class="list-group-item" href="/filing/141169026000062?cik=1411690">
+                <span class="label-left">8-K</span>
+                <div class="label-center">Entry into a Material Definitive Agreement, Unregistered Sales of Equity Securities, Financial Statements and Exhibits</div>
+                <div class="label-right">12/03/26</div>
+            </a>
+            <a class="list-group-item" href="/filing/141169026000055?cik=1411690">
+                <span class="label-left">8-K</span>
+                <div class="label-center">Results of Operations and Financial Condition</div>
+                <div class="label-right">11/14/26</div>
+            </a>
+            <a class="list-group-item" href="/filing/141169026000040?cik=1411690">
+                <span class="label-left">8-K</span>
+                <div class="label-center">Entry into a Material Definitive Agreement</div>
+                <div class="label-right">10/22/26</div>
+            </a>
+            <a class="list-group-item" href="/filing/141169026000033?cik=1411690">
+                <span class="label-left">6-K</span>
+                <div class="label-center">Announces $10M Registered Direct Offering and Concurrent Private Placement</div>
+                <div class="label-right">10/01/26</div>
+            </a>
+            <a class="list-group-item" href="/filing/141169026000020?cik=1411690">
+                <span class="label-left">8-K</span>
+                <div class="label-center">###</div>
+                <div class="label-right">09/15/26</div>
+            </a>
+        </div>
+    </div>
+</body>
+</html>
+"""
+
+
+class TestBamSEC8KOfferingsClassification(unittest.TestCase):
+    def test_extract_accession_normalizes_missing_leading_zeroes(self):
+        from app.bamsec import extract_accession
+        self.assertEqual(
+            extract_accession("https://www.bamsec.com/filing/141169026000062?cik=1411690"),
+            "0001411690-26-000062",
+        )
+        self.assertEqual(
+            extract_accession("https://www.bamsec.com/filing/000141169026000062"),
+            "0001411690-26-000062",
+        )
+        self.assertEqual(
+            extract_accession("/filing/95015726001107?cik=2095591"),
+            "0000950157-26-001107",
+        )
+        self.assertIsNone(extract_accession("https://www.bamsec.com/companies/1411690/bngo"))
+        self.assertIsNone(extract_accession(""))
+
+    def test_parse_html_flags_8k_6k_placements_without_duplicating_or_changing_group(self):
+        parsed = BamSECService.parse_html(
+            "BNGO",
+            BNGO_MIXED_BAMSEC_HTML,
+            "https://www.bamsec.com/companies/1411690/bionano-genomics-inc",
+        )
+        all_filings = parsed["all_filings"]
+        # Appears once in All (6 filings total, zero duplication)
+        self.assertEqual(parsed["total"], 6)
+        self.assertEqual(len(all_filings), 6)
+
+        by_acc = {f["accession"]: f for f in all_filings}
+
+        # 1. Standard S-3 -> group="offering", offering_related=True
+        s3 = by_acc["0001411690-26-000010"]
+        self.assertEqual(s3["group"], "offering")
+        self.assertTrue(s3["offering_related"])
+
+        # 2. BNGO Dec 3 private placement 8-K (Item 3.02) -> stays group="news", offering_related=True
+        bngo_8k = by_acc["0001411690-26-000062"]
+        self.assertEqual(bngo_8k["form"], "8-K")
+        self.assertEqual(bngo_8k["group"], "news")
+        self.assertTrue(bngo_8k["offering_related"])
+        self.assertTrue(bngo_8k["offering_reason"])
+
+        # 3. Earnings-only 8-K -> stays group="news", offering_related=False
+        earnings_8k = by_acc["0001411690-26-000055"]
+        self.assertEqual(earnings_8k["group"], "news")
+        self.assertFalse(earnings_8k["offering_related"])
+
+        # 4. Generic Item 1.01-only 8-K -> must NOT false-positive
+        generic_101 = by_acc["0001411690-26-000040"]
+        self.assertEqual(generic_101["group"], "news")
+        self.assertFalse(generic_101["offering_related"])
+
+        # 5. Foreign 6-K Registered Direct / Private Placement -> stays group="news", offering_related=True
+        rd_6k = by_acc["0001411690-26-000033"]
+        self.assertEqual(rd_6k["group"], "news")
+        self.assertTrue(rd_6k["offering_related"])
+
+        # 6. Filing with no event info ("###" -> "8-K Filing") -> offering_related=False
+        no_info = by_acc["0001411690-26-000020"]
+        self.assertEqual(no_info["group"], "news")
+        self.assertFalse(no_info["offering_related"])
+
+    def test_news_js_uses_shared_bamsec_filter_predicate(self):
+        news_js = (Path(__file__).resolve().parent.parent / "web" / "js" / "news.js").read_text(encoding="utf-8")
+        self.assertIn("matchesBamsecFilter(", news_js)
+        self.assertIn("offering_related", news_js)
+        # Drawer & Full View must use the shared predicate instead of raw f.group === "offering"
+        self.assertNotIn('f.group === "offering"', news_js)
+        self.assertNotIn("f.group === currentFilter", news_js)
+
+
 if __name__ == "__main__":
     unittest.main()
