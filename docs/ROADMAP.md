@@ -1,0 +1,78 @@
+---
+layout: default
+title: Feature Roadmap
+permalink: /roadmap/
+description: Official feature roadmap for NewsAlerts — SEC dilution intelligence, Agentic AI sidebar, MCP integrations, skills, and distribution milestones.
+---
+
+# 🗺️ NewsAlerts Feature Roadmap
+
+<p>
+  <img src="../assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="36" />
+</p>
+
+**NewsAlerts' Single Source of Truth for planned and in-progress product features.**  
+Published live at **[mlgitdev.github.io/NewsAlerts/roadmap](https://mlgitdev.github.io/NewsAlerts/roadmap)** and synchronized with [README.md](../README.md), [docs/SPEC.md](SPEC.md), [GitHub Issues](https://github.com/mlgitdev/NewsAlerts/issues), and the [NewsAlerts Wiki](https://github.com/mlgitdev/NewsAlerts/wiki).
+
+> **Roadmap Policy:**
+> - **Features & enhancements only:** Bug fixes (`fix:`) and maintenance patches stay out of this roadmap and are tracked in [GitHub Issues](https://github.com/mlgitdev/NewsAlerts/issues) and [Release Notes](RELEASES.md).
+> - **Free-first & non-exclusive:** Core capabilities run locally out of the box with zero mandatory paid third-party subscriptions. External APIs and MCP servers are strictly **opt-in** with transparent disclosure.
+> - **Issue-first execution:** Items marked `Planned (Issue pending)` receive a dedicated `feat(...)` GitHub issue once approved for active work by `@mlgitdev`.
+
+### Status Legend
+- **In Review / PR Open** — Implemented and verified in an open Pull Request awaiting release merge.
+- **Tracked** — Dedicated `feat(...)` GitHub issue open and scoped.
+- **Planned (Issue pending)** — Approved roadmap direction; `feat(...)` GitHub issue will be created when work begins.
+- **Parked** — Ready structurally, waiting on external criteria (e.g., repository notability or code-signing milestone).
+
+---
+
+## 📑 Track 1 — SEC Filings, Dilution Intelligence & Catalyst Integrations
+
+| Feature | Status | Issue / PR | Summary |
+| :--- | :--- | :--- | :--- |
+| **8-K / 6-K Offering & Placement Detection (Zero-Key Local)** | **In Review (v3.7.0)** | [#149](https://github.com/mlgitdev/NewsAlerts/issues/149) · [PR #154](https://github.com/mlgitdev/NewsAlerts/pull/154) | Detect private placements, PIPEs, Item 3.02 (*Unregistered Sales of Equity Securities*), registered directs, ATMs, and warrant inducements in `8-K`/`6-K` filings locally with zero external dependencies, a shared filter predicate in `web/js/news.js`, and a compact rose `OFFERING` pill while keeping filings intact in News and un-duplicated in All. |
+| **Opt-In AlphAI SEC 8-K Event Overlay** | **Tracked** | [#153](https://github.com/mlgitdev/NewsAlerts/issues/153) | Optional, user-keyed overlay against `api.alphai.io` (matched by canonical SEC accession number) to catch Item 1.01-only placements, engineered with transparent Settings disclosure, per-ticker caching, and free-tier rate-limit guards (`100 req/day`, `20 req/min`, `X-RateLimit-*` + `429 Retry-After`). |
+| **Expanded SEC EDGAR & Multi-Provider Catalyst Integrations** | **Planned (Issue pending)** | *Pending `feat` issue* | Modular, opt-in filing and catalyst enrichment hooks (e.g., official SEC EDGAR `submissions` metadata and additional free/BYOK financial event feeds) built on the same free-first, non-blocking overlay contract. |
+| **Official Benzinga API Provider** | **Planned (Issue pending)** | *Pending `feat` issue* | Optional direct Benzinga API key support alongside the existing zero-key wire aggregator for traders who hold a direct Benzinga subscription. |
+
+---
+
+## 🤖 Track 2 — Agentic AI Workspace, MCP & Skills Ecosystem
+
+Designed for NewsAlerts' zero-bloat architecture (pure Python 3.11 + Bottle + `pywebview` + Vanilla HTML/CSS/JS — zero Node.js/Electron overhead):
+
+| Feature | Status | Issue / PR | Summary |
+| :--- | :--- | :--- | :--- |
+| **Opt-Out Collapsible Agentic AI Chat Sidebar (Left or Right)** | **Planned (Issue pending)** | *Pending `feat` issue* | Resizable chat sidebar dockable on **either left or right** (switchable in Settings and sidebar header), fully opt-out (complete DOM & network suppression when disabled), with responsive slide-over drawer behavior on narrow viewports and active-ticker context attachment. |
+| **Dedicated `Agentic AI` Settings Tab (Left Nav + Scrollable + JSON View)** | **Planned (Issue pending)** | *Pending `feat` issue* | Dedicated Settings tab with a sticky left section navigation rail, continuous smooth-scrolling main pane (no nested sub-tabs), and a validated **JSON View / Editor** (with secret redaction sentinels) enabling rapid manual or agent-assisted configuration updates. |
+| **Multi-Provider LLM Keys & Local Cross-Platform Sessions** | **Planned (Issue pending)** | *Pending `feat` issue* | Native zero-SDK streaming adapters for **Anthropic Claude**, **OpenAI**, **OpenRouter**, **Google Gemini**, and OpenAI-compatible endpoints (**Ollama**, **LM Studio**, **Groq**, **DeepSeek**, **xAI**, **Mistral**, custom URLs), with isolated keys in `keys.toml` and atomic local session persistence in `APP_DIR/ai/sessions/` across Windows, macOS, and Linux. |
+| **App-Aware Agent (`AGENT.md` + Spec) & Internal NewsAlerts MCP** | **Planned (Issue pending)** | *Pending `feat` issue* | Bundled domain agent prompt (`NEWSALERTS_AGENT.md`) + indexed access to `docs/SPEC.md` and live Settings schema, backed by an in-process **Internal NewsAlerts MCP** exposing live read tools (Screener, Tape, News, BamSEC, Stock Info, Spec, Settings) and user-approved write tools (validated JSON settings patches, screener/strategy edits, watchlist & ban controls). |
+| **Skills Management (`APP_DIR/ai/skills/`)** | **Planned (Issue pending)** | *Pending `feat` issue* | Install, create, edit, enable/disable Markdown skills (with slash-command triggers like `/dilution`, `/catalyst`, `/premarket`, `/settings-helper`) stored cross-platform in `APP_DIR/ai/skills/`. |
+| **External MCP Client & Out-of-the-Box AlphAI MCP** | **Planned (Issue pending)** | *Pending `feat` issue* | Lightweight JSON-RPC 2.0 MCP client supporting Streamable HTTP and opt-in `stdio` servers, shipping with a pre-configured opt-in **AlphAI MCP** preset (`https://mcp.alphai.io/mcp`, Bearer auth, `detail="compact"`, free-tier quota tracking, read-only default) plus an expandable catalog for custom MCP servers. |
+
+---
+
+## 🖥️ Track 3 — Terminal UX & Trader Workflow Enhancements
+
+| Feature | Status | Issue / PR | Summary |
+| :--- | :--- | :--- | :--- |
+| **Native OS Toast Notifications** | **Planned (Issue pending)** | *Pending `feat` issue* | Cross-platform desktop notification alerts (Windows / macOS / Linux) complementing in-app audio chimes and Telegram push alerts. |
+| **Mini Chart on Symbol Click** | **Planned (Issue pending)** | *Pending `feat` issue* | Lightweight inline intraday price/VWAP preview alongside the existing 1-click TradingView chart popout. |
+| **Per-Symbol Trade Notes** | **Planned (Issue pending)** | *Pending `feat` issue* | Local per-ticker desk notes persisted in `APP_DIR` for tracking key levels, dilution history, and catalyst memos across sessions. |
+
+---
+
+## 📦 Track 4 — Code Signing & Upstream Distribution
+
+| Feature | Status | Issue / PR | Summary |
+| :--- | :--- | :--- | :--- |
+| **SignPath Foundation Windows Code Signing** | **In Progress / Onboarding** | [Policy](CODE_SIGNING_POLICY.md) | Automated Authenticode signing of Windows release binaries and installers via SignPath.io / SignPath Foundation (free OSS certificate), building on our published `SHA256SUMS.txt` and Sigstore Build Provenance Attestations. |
+| **Upstream `formulae.brew.sh` / `Homebrew/homebrew-cask` Submission** | **Parked** | *Notability gate* | Both `Formula/newsalerts.rb` and `Casks/newsalerts.rb` already conform to Homebrew DSL and run live via our same-repo tap (`mlgitdev/newsalerts`); upstream submission is parked until the repo meets Homebrew's self-submission threshold (`≥ 225 stars`, `≥ 90 forks`, or `≥ 90 watchers`) plus Apple notarization for Cask. |
+
+---
+
+## 🔗 Related Resources
+- **[⬇️ Official Download Hub](../download)** · **[GitHub Releases](https://github.com/mlgitdev/NewsAlerts/releases)**
+- **[📘 System Specification (`docs/SPEC.md`)](SPEC.md)** · **[📜 Release History (`docs/RELEASES.md`)](RELEASES.md)**
+- **[📚 Documentation Wiki](https://github.com/mlgitdev/NewsAlerts/wiki)** · **[💡 Feature Issues on GitHub](https://github.com/mlgitdev/NewsAlerts/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement)**

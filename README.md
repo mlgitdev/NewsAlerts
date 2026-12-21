@@ -20,6 +20,7 @@
   <a href="https://github.com/mlgitdev/NewsAlerts/actions/workflows/ci.yml"><img src="https://github.com/mlgitdev/NewsAlerts/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
   <a href="https://github.com/mlgitdev/NewsAlerts/actions/workflows/secret-scan.yml"><img src="https://github.com/mlgitdev/NewsAlerts/actions/workflows/secret-scan.yml/badge.svg" alt="Secret Scanning" /></a>
   <a href="https://mlgitdev.github.io/NewsAlerts/download"><img src="https://img.shields.io/badge/Download-Hub%20(Win%20%7C%20macOS%20%7C%20Linux)-22c993?logo=githubpages" alt="Download NewsAlerts" /></a>
+  <a href="https://mlgitdev.github.io/NewsAlerts/roadmap"><img src="https://img.shields.io/badge/Feature-Roadmap-6366f1?logo=githubpages" alt="NewsAlerts Feature Roadmap" /></a>
   <a href="https://github.com/mlgitdev/NewsAlerts/releases"><img src="https://img.shields.io/github/v/release/mlgitdev/NewsAlerts?color=10b981&label=SemVer%20Release&logo=semver" alt="Latest SemVer Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-22c993" alt="Apache License 2.0" /></a>
   <a href="https://github.com/mlgitdev/NewsAlerts/wiki"><img src="https://img.shields.io/badge/GitHub-Wiki%20Docs-blue?logo=gitbook" alt="GitHub Wiki Documentation" /></a>
@@ -439,6 +440,13 @@ All technical procedures are documented in detail within the [`docs/`](docs/) di
 - **Multi-Strategy Rules Engine**: Strategy parameters for Low Float Momo, Squeeze 52wk Breakout, and 5%/10% surges.
 - **Short Locates & Broker Integration**: Real-time Alpaca API locate mappings and short squeeze analytics.
 &rarr; *Explore the complete [NewsAlerts GitHub Wiki](https://github.com/mlgitdev/NewsAlerts/wiki)*
+
+### 🗺️ 8. Public Feature Roadmap &mdash; [docs/ROADMAP.md](docs/ROADMAP.md) ([GitHub Pages ↗](https://mlgitdev.github.io/NewsAlerts/roadmap))
+*Features & enhancements only (bug fixes stay out) — synchronized across GitHub Pages, Wiki, `docs/SPEC.md`, and GitHub Issues:*
+- **SEC & Catalyst Intelligence**: Zero-key local 8-K/6-K offering detection (`#149`), opt-in AlphAI 8-K overlay (`#153`), and modular catalyst integrations.
+- **Agentic AI Workspace & MCP**: Opt-out Left/Right chat sidebar, scrollable Left-Nav + JSON Settings tab, multi-provider LLM keys, local sessions, Internal MCP, Skills, and out-of-the-box AlphAI MCP.
+- **Terminal & Distribution Milestones**: Native OS toasts, mini chart, per-symbol notes, SignPath code signing, and upstream Homebrew readiness.
+&rarr; *Explore the live [Feature Roadmap](https://mlgitdev.github.io/NewsAlerts/roadmap)*
 
 ---
 
