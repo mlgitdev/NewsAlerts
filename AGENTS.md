@@ -46,8 +46,8 @@ Not every agent auto-loads nested files. Before editing files under a directory 
 3. **Prepare local portable build for user testing**: for any change affecting runtime/UI/assets (`app/`, `web/`, `assets/`, `NewsAlerts.spec`, `build.ps1`, `requirements.txt`), run `.\build.ps1 -Task build` and `.\build.ps1 -Task verify-packages` inside the worktree before handoff and provide clickable `file:///` links to `dist/NewsAlerts.exe` and `dist/NewsAlerts-App/NewsAlerts.exe` so `@mlgitdev` can test locally before approving merge (skip only for pure docs/CI/agent-tooling PRs).
 4. Docs parity: run `spec-sync` and verify `docs/wiki/_Footer.md` matches root `VERSION`.
 
-### Mandatory Post-Merge CI & Release Completion Gate
-- **In-PR Gate**: If package verification fails, the PR check turns RED and merge is strictly blocked.
+### Mandatory PR Ready Watchdog & Post-Merge Release Gates
+- **In-PR Ready Watchdog Gate (Never Mark Ready Prematurely)**: Before reporting any PR as ready for `@mlgitdev`, agents **MUST wait** until EVERY PR check (`Multi-OS CI & Execution Validation` across Windows/macOS/Linux, `PR Validation Bot`, `Secret Scanning & Leak Detection`, including any re-queued `--failed` attempt) finishes with `success` (`wait_for_ci.py` + `gh pr checks <pr>`), AND inspect all PR reviews and Copilot/bot inline comments (`gh pr view <pr> --json comments,reviews` + `pulls/<pr>/comments`) to fix valid findings before handoff. If package verification fails, the PR check turns RED and merge is strictly blocked.
 - **Post-Merge `main` Gate**: After merging any PR into `main`, agents **MUST wait** until `Multi-OS CI & Execution Validation`, `Release Automation & Multi-OS Packaging`, and `Secret Scanning & Leak Detection` on the merged `main` SHA all complete with `success` before reporting the merge/release finished or merging the next PR:
   ```powershell
   $sha = (git rev-parse origin/main).Trim()
