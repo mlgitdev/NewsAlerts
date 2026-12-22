@@ -13,6 +13,7 @@
 ---
 
 ### Operations & Reference
+- **[🗺️ Feature Roadmap](https://mlgitdev.github.io/NewsAlerts/roadmap)**
 - **[Config & Secrets Guide](Configuration-&-Secrets-Guide)**
 - **[Keyboard Shortcuts](Keyboard-Shortcuts-&-Hotkeys)**
 - **[Build & Packaging](Building-&-Packaging-From-Source)**

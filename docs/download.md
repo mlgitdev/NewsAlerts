@@ -104,6 +104,7 @@ cd NewsAlerts
 ## 🛡️ Verification, Releases & Documentation
 
 - **All Releases & Checksums (`SHA256SUMS.txt`)**: [github.com/mlgitdev/NewsAlerts/releases](https://github.com/mlgitdev/NewsAlerts/releases)
+- **Feature Roadmap**: [NewsAlerts Feature Roadmap (Upcoming Features & MCP/AI Tracks)](../roadmap)
 - **Code Signing & Privacy Policy**: [Code Signing Policy (The Forging Company / SignPath Foundation)](../docs/CODE_SIGNING_POLICY)
 - **GitHub Repository**: [github.com/mlgitdev/NewsAlerts](https://github.com/mlgitdev/NewsAlerts)
 - **Documentation Wiki**: [NewsAlerts Wiki](https://github.com/mlgitdev/NewsAlerts/wiki)

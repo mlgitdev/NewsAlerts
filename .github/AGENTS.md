@@ -3,7 +3,7 @@
 This directory holds GitHub Actions workflows (`ci.yml`, `release.yml`, `homebrew-automerge.yml`, `secret-scan.yml`, `pr-validator.yml`, `issue-validator.yml`, `stale-issues.yml`, `download-metrics.yml`) and PR/Issue templates. Follow [`.agents/principles.md`](../.agents/principles.md).
 
 ## Waiting & Verification Discipline
-- **Watch the entire pipeline, not just initial PR checks.** `gh pr checks` only reflects jobs that have started; always use `.agents/skills/fix-ci/scripts/wait_for_ci.py` with explicit `--require` workflows and a `--settle` window so late-starting workflows are never missed.
+- **Watchdog every PR check and Copilot/review comment before marking ready.** Never report a PR as ready while any job is `queued`, `in_progress`, or re-queued (`--failed`). Always run `.agents/skills/fix-ci/scripts/wait_for_ci.py` with explicit `--require` workflows and `--settle`, verify every job passes via `gh pr checks <pr>`, and audit all PR reviews & inline Copilot/bot comments (`gh pr view <pr> --json comments,reviews` and `gh api repos/mlgitdev/NewsAlerts/pulls/<pr>/comments`) before handoff.
 - **Mandatory Post-Merge `main` Release Gate.** After merging any PR into `main`, wait for `Multi-OS CI & Execution Validation`, `Release Automation & Multi-OS Packaging`, and `Secret Scanning & Leak Detection` on the merged `main` SHA to complete with `success` before reporting the merge finished or proceeding to merge the next PR in a sequence.
 - **Batch fixes into one push.** Read all failed job logs across Windows, macOS, and Linux (`gh run view <run-id> --log-failed`), fix every cause locally, and push once.
 

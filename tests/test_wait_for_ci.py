@@ -170,6 +170,8 @@ class TestAgentSkillsCatalog(unittest.TestCase):
         self.assertIn("## Agent workflow settings", agents_md)
         self.assertIn("wait_for_ci.py", agents_md)
         self.assertIn("spec-sync", agents_md)
+        self.assertIn("Copilot", agents_md)
+        self.assertIn("gh pr checks", agents_md)
 
     def test_spec_md_matches_live_architecture_and_has_no_stale_contracts(self):
         spec_md = (ROOT / "docs" / "SPEC.md").read_text(encoding="utf-8")
