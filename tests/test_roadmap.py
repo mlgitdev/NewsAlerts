@@ -29,8 +29,10 @@ class TestFeatureRoadmapSSOT(unittest.TestCase):
         for required in (
             "#149",
             "#153",
+            "#160",
             "8-K",
             "AlphAI",
+            "Benzinga",
             "Agentic AI",
             "MCP",
             "Skills",
@@ -47,6 +49,9 @@ class TestFeatureRoadmapSSOT(unittest.TestCase):
             "docs/SPEC.md": ("ROADMAP.md",),
             "docs/wiki/Home.md": ("https://mlgitdev.github.io/NewsAlerts/roadmap",),
             "docs/wiki/_Sidebar.md": ("https://mlgitdev.github.io/NewsAlerts/roadmap",),
+            "_layouts/default.html": ("'/roadmap/'",),
+            "_includes/sidebar.html": ("'/roadmap/'",),
+            "_includes/footer.html": ("'/roadmap/'",),
         }
         for rel, tokens in checks.items():
             text = (ROOT / rel).read_text(encoding="utf-8")

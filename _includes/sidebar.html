@@ -4,6 +4,7 @@
     <ul class="na-side-list">
       <li><a class="{% if page.url == '/' or page.url == '/index.html' %}active{% endif %}" href="{{ '/' | relative_url }}">🏠 Home Overview</a></li>
       <li><a class="na-side-download{% if page.url contains '/download' %} active{% endif %}" href="{{ '/download/' | relative_url }}">⬇️ Download Hub</a></li>
+      <li><a class="{% if page.url contains '/roadmap' %}active{% endif %}" href="{{ '/roadmap/' | relative_url }}">🗺️ Feature Roadmap</a></li>
       <li><a class="{% if page.url contains '/docs/INSTALLATION' %}active{% endif %}" href="{{ '/docs/INSTALLATION' | relative_url }}">📦 Installation Guide</a></li>
       <li><a class="{% if page.url contains '/docs/CONFIGURATION' %}active{% endif %}" href="{{ '/docs/CONFIGURATION' | relative_url }}">⚙️ Configuration</a></li>
       <li><a class="{% if page.url contains '/docs/DIRECTORIES' %}active{% endif %}" href="{{ '/docs/DIRECTORIES' | relative_url }}">📁 App Directories</a></li>

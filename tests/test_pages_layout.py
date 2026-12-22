@@ -38,6 +38,8 @@ class TestGitHubPagesWikiLayout(unittest.TestCase):
                 self.assertTrue((ROOT / "README.md").is_file())
             elif p == "/download/":
                 self.assertTrue((ROOT / "docs" / "download.md").is_file())
+            elif p == "/roadmap/":
+                self.assertTrue((ROOT / "docs" / "ROADMAP.md").is_file())
             else:
                 rel = p.lstrip("/")
                 target = ROOT / f"{rel}.md"
@@ -48,6 +50,7 @@ class TestGitHubPagesWikiLayout(unittest.TestCase):
         self.assertIn("NewsAlerts", footer)
         self.assertIn("@mlgitdev", footer)
         self.assertIn("/download/", footer)
+        self.assertIn("/roadmap/", footer)
         self.assertIn("https://github.com/mlgitdev/NewsAlerts/wiki", footer)
 
     def test_spec_documents_pages_wiki_layout(self):
