@@ -22,12 +22,19 @@ _EXECUTABLE_SUFFIXES = {
     ".c", ".h", ".cpp", ".exe", ".dll", ".so", ".dylib", ".ico", ".icns",
 }
 
+_PAGES_TEMPLATE_DIRS = ("_layouts/", "_includes/")
+_PAGES_TEMPLATE_SUFFIXES = {".html", ".htm", ".css", ".md", ".xml", ".svg"}
+
 _DOCS_ROOT_FILES = {
     "README.md",
     "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md",
     "LICENSE",
     "AGENTS.md",
     "_config.yml",
+    "CNAME",
+    ".nojekyll",
     ".gitignore",
 }
 
@@ -61,6 +68,10 @@ def is_docs_only_path(raw_path: str) -> bool:
     # Never classify workflows, runtime dirs, packaging, or executable files as docs-only
     if p.startswith(".github/workflows/"):
         return False
+    # GitHub Pages Jekyll templates (_layouts/, _includes/) are static site docs,
+    # never bundled into desktop runtime packages (safe static template suffixes only).
+    if p.startswith(_PAGES_TEMPLATE_DIRS):
+        return suffix in _PAGES_TEMPLATE_SUFFIXES
     if suffix in _EXECUTABLE_SUFFIXES:
         return False
     if p in _DOCS_ROOT_FILES:
