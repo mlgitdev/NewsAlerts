@@ -53,7 +53,8 @@ Check every matching area in `docs/SPEC.md` and update **both** additions and ne
 6. **Showcase Table & Captures (Section 1.1)**:
    - When adding a major user-facing panel or updating showcase imagery in `docs/img/`, keep Section 1.1's table and captions consistent with `README.md` and `docs/wiki/`.
 7. **Feature Roadmap Sync (`docs/ROADMAP.md` — `feat:` / Enhancements Only)**:
-   - For any `feat:` or `major:` PR, update `docs/ROADMAP.md` in the same PR (status transition `Planned (Issue pending)` → `Tracked` → `In Review (vX.Y.Z)` → graduated to `docs/RELEASES.md` & `docs/SPEC.md` once shipped, with clickable Issue + PR links) and verify `README.md`, `docs/download.md`, and `docs/wiki/` links remain consistent. Never add `fix:` bug fixes to `docs/ROADMAP.md`.
+   - Whenever a new feature is requested directly by the user or via a GitHub issue (once the user says to include it in the roadmap), add it to the appropriate active Track table in `docs/ROADMAP.md`.
+   - For any `feat:` or `major:` PR, update `docs/ROADMAP.md` in the same PR: track status transitions (`Planned (Issue pending)` → `Tracked` → `In Review (vX.Y.Z)`), and upon release move the shipped row out of its active Track table into the bottom `## ✅ Shipped Features` table (`Version | Track | Feature | Issue / PR | Release Notes`). Keep `README.md`, `docs/download.md`, and `docs/wiki/` links consistent, and never add `fix:` bug fixes to `docs/ROADMAP.md`.
 
 ### 3. Verify & Hand Off
 1. Grep `docs/SPEC.md` for stale numbers, old defaults, or superseded terms touched by your change.

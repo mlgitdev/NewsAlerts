@@ -21,6 +21,9 @@ class TestFeatureRoadmapSSOT(unittest.TestCase):
         # Scope boundary: features & enhancements only (bug fixes excluded) + user-directed feat issue creation
         self.assertIn("bug fixes", text.lower())
         self.assertIn("feat", text)
+        # Option A: dedicated bottom Shipped Features table keeping active Tracks strictly unshipped
+        self.assertIn("## ✅ Shipped Features", text)
+        self.assertIn("releases/v3.6.0.md", text)
 
         # Core feature tracks & active issue correlation
         for required in (

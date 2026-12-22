@@ -17,7 +17,8 @@ Published live at **[mlgitdev.github.io/NewsAlerts/roadmap](https://mlgitdev.git
 > **Roadmap Policy:**
 > - **Features & enhancements only:** Bug fixes (`fix:`) and maintenance patches stay out of this roadmap and are tracked in [GitHub Issues](https://github.com/mlgitdev/NewsAlerts/issues) and [Release Notes](RELEASES.md).
 > - **Free-first & non-exclusive:** Core capabilities run locally out of the box with zero mandatory paid third-party subscriptions. External APIs and MCP servers are strictly **opt-in** with transparent disclosure.
-> - **Issue-first execution:** Items marked `Planned (Issue pending)` receive a dedicated `feat(...)` GitHub issue once approved for active work by `@mlgitdev`.
+> - **Issue-first & direct/issue intake:** New features requested directly by `@mlgitdev` or surfaced via GitHub issues (once `@mlgitdev` directs adding them to the roadmap) are placed into the matching Track table below. Items marked `Planned (Issue pending)` receive a dedicated `feat(...)` GitHub issue once approved for active work by `@mlgitdev`.
+> - **Shipped graduation (Option A):** Active Tracks (1–4) hold only unshipped work; when a feature ships in a release, its row moves into the **`✅ Shipped Features`** table at the bottom with its version, Issue/PR, and Release Notes link.
 
 ### Status Legend
 - **In Review / PR Open** — Implemented and verified in an open Pull Request awaiting release merge.
@@ -69,6 +70,21 @@ Designed for NewsAlerts' zero-bloat architecture (pure Python 3.11 + Bottle + `p
 | :--- | :--- | :--- | :--- |
 | **SignPath Foundation Windows Code Signing** | **Parked (Popularity gate)** | [Policy](CODE_SIGNING_POLICY.md) | Automated Authenticode signing of Windows release binaries and installers via SignPath.io / SignPath Foundation (free OSS certificate). Policy, `SHA256SUMS.txt`, and Sigstore Build Provenance Attestations are already live; SignPath onboarding is parked until the repository reaches sufficient community popularity / GitHub stars (exact threshold not disclosed by SignPath Foundation). |
 | **Upstream Homebrew (`formulae.brew.sh` / `homebrew-core` & `homebrew-cask`)** | **Parked (> 95 stars)** | *Notability gate* | Both `Formula/newsalerts.rb` and `Casks/newsalerts.rb` already conform to Homebrew DSL and run live via our same-repo tap (`mlgitdev/newsalerts`); upstream submission is parked until the repository passes **> 95 GitHub stars** (and Homebrew Cask's self-submission threshold of `≥ 225 stars`, `≥ 90 forks`, or `≥ 90 watchers` plus Apple notarization for Cask). |
+
+---
+
+## ✅ Shipped Features
+
+Completed feature milestones moved out of active Tracks upon release (most recent first; once this table exceeds ~15 entries, older rows fold into a collapsible `<details>` block — see [`docs/RELEASES.md`](RELEASES.md) for the complete chronological changelog including patches):
+
+| Version | Track | Feature | Issue / PR | Release Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **v3.6.0** | Distribution | Same-repo Homebrew Tap (`Formula` macOS/Linux `x64` & `arm64` + standalone PyInstaller macOS `.app` DMG `Cask`) & Linux `arm64` CI | [#131](https://github.com/mlgitdev/NewsAlerts/issues/131) · [PR #132](https://github.com/mlgitdev/NewsAlerts/pull/132) | [v3.6.0](releases/v3.6.0.md) |
+| **v3.5.0** | Terminal UX | Session-aware Screener volume (`≥ 1M`) highlighting (Pre-mkt amber, Regular cyan, Post-mkt violet) | [#120](https://github.com/mlgitdev/NewsAlerts/issues/120) | [v3.5.0](releases/v3.5.0.md) |
+| **v3.4.0** | Terminal UX & Distribution | Offline **What's New** modal, Startup Update Notifier, Settings About Software Updates card & official GitHub Pages Download Hub | [#107](https://github.com/mlgitdev/NewsAlerts/issues/107) | [v3.4.0](releases/v3.4.0.md) |
+| **v3.3.0** | SEC & Catalysts | Always-reachable **Stock Info & Company Origin** sub-tab + optional resizable **Split View** (`◫ Split`) with foreign-issuer & ISIN warnings | [#104](https://github.com/mlgitdev/NewsAlerts/issues/104) | [v3.3.0](releases/v3.3.0.md) |
+| **v3.2.0** | SEC & Catalysts | Screener ticker `🔥` fresh-news flame indicator synced live to `Benzinga only` & recency horizon | [#105](https://github.com/mlgitdev/NewsAlerts/issues/105) | [v3.2.0](releases/v3.2.0.md) |
+| **v3.0.0** | Terminal UX | Default **iOS Frosted Glass** theme with compact topbar hover-popover intensity bar (`0%–100%`) & instant Standard toggle | [#96](https://github.com/mlgitdev/NewsAlerts/issues/96) | [v3.0.0](releases/v3.0.0.md) |
 
 ---
 
