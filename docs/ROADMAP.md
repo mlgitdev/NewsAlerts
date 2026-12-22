@@ -32,7 +32,6 @@ Published live at **[mlgitdev.github.io/NewsAlerts/roadmap](https://mlgitdev.git
 
 | Feature | Status | Issue / PR | Summary |
 | :--- | :--- | :--- | :--- |
-| **8-K / 6-K Offering & Placement Detection (Zero-Key Local)** | **In Review (v3.7.0)** | [#149](https://github.com/mlgitdev/NewsAlerts/issues/149) · [PR #154](https://github.com/mlgitdev/NewsAlerts/pull/154) | Detect private placements, PIPEs, Item 3.02 (*Unregistered Sales of Equity Securities*), registered directs, ATMs, and warrant inducements in `8-K`/`6-K` filings locally with zero external dependencies, a shared filter predicate in `web/js/news.js`, and a compact rose `OFFERING` pill while keeping filings intact in News and un-duplicated in All. |
 | **Opt-In AlphAI SEC 8-K Event Overlay** | **Tracked** | [#153](https://github.com/mlgitdev/NewsAlerts/issues/153) | Optional, user-keyed overlay against `api.alphai.io` (matched by canonical SEC accession number) to catch Item 1.01-only placements, engineered with transparent Settings disclosure, per-ticker caching, and free-tier rate-limit guards (`100 req/day`, `20 req/min`, `X-RateLimit-*` + `429 Retry-After`). |
 | **Expanded SEC EDGAR & Multi-Provider Catalyst Integrations** | **Planned (Issue pending)** | *Pending `feat` issue* | Modular, opt-in filing and catalyst enrichment hooks (e.g., official SEC EDGAR `submissions` metadata and additional free/BYOK financial event feeds) built on the same free-first, non-blocking overlay contract. |
 | **Official Benzinga API Provider** | **Planned (Issue pending)** | *Pending `feat` issue* | Optional direct Benzinga API key support alongside the existing zero-key wire aggregator for traders who hold a direct Benzinga subscription. |
@@ -79,6 +78,7 @@ Completed feature milestones moved out of active Tracks upon release (most recen
 
 | Version | Track | Feature | Issue / PR | Release Notes |
 | :--- | :--- | :--- | :--- | :--- |
+| **v3.7.0** | SEC & Catalysts | Zero-key local **8-K / 6-K Offering & Placement Detection** (Item 3.02 / PIPEs / registered directs / ATMs) in BamSEC Offerings & Dilution filter with compact rose `OFFERING` pill | [#149](https://github.com/mlgitdev/NewsAlerts/issues/149) · [PR #154](https://github.com/mlgitdev/NewsAlerts/pull/154) | [v3.7.0](releases/v3.7.0.md) |
 | **v3.6.0** | Distribution | Same-repo Homebrew Tap (`Formula` macOS/Linux `x64` & `arm64` + standalone PyInstaller macOS `.app` DMG `Cask`) & Linux `arm64` CI | [#131](https://github.com/mlgitdev/NewsAlerts/issues/131) · [PR #132](https://github.com/mlgitdev/NewsAlerts/pull/132) | [v3.6.0](releases/v3.6.0.md) |
 | **v3.5.0** | Terminal UX | Session-aware Screener volume (`≥ 1M`) highlighting (Pre-mkt amber, Regular cyan, Post-mkt violet) | [#120](https://github.com/mlgitdev/NewsAlerts/issues/120) | [v3.5.0](releases/v3.5.0.md) |
 | **v3.4.0** | Terminal UX & Distribution | Offline **What's New** modal, Startup Update Notifier, Settings About Software Updates card & official GitHub Pages Download Hub | [#107](https://github.com/mlgitdev/NewsAlerts/issues/107) | [v3.4.0](releases/v3.4.0.md) |
