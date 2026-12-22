@@ -39,8 +39,16 @@ NewsAlerts connects directly to low-latency institutional news wires—including
    Filter news stories using the one-click horizon selector (`1h` · `2h` · `4h` · `8h` · `12h` · `24h` · `3d` · `7d`) and verify live wire health via the inline **`Online` / `Syncing…` / `Offline`** status pill on the `Benzinga only` toolbar (hover for active providers and last ET sync timestamp).
 5. **Market Catalyst Verification**:
    Instantly verify whether a runner is moving on legitimate corporate news (FDA clearance, defense contract, earnings beat) or sympathy / chatroom momentum.
-6. **BamSEC Real-Time SEC Filings & Opt-Out Capability**:
+6. **BamSEC Real-Time SEC Filings, 8-K/6-K Offering Detection & Opt-Out Capability**:
    - Integrated SEC EDGAR filings explorer powered by BamSEC (by AlphaSense) directly beside wire news headlines.
    - Dual presentation modes: **⚡ Collapsible Accordion Drawer** at the top of the news panel or **📑 Sub-Tabs View** (`📰 Wire News` / `📑 BamSEC Filings`).
-   - Categorized filings with color-coded badges: News (6-K/8-K), Dilution & Offerings (S-1/S-3/F-3/424B), Ownership (Form 3/4/SC 13D), and Financials (10-K/10-Q).
+   - Categorized filings with color-coded badges: News (`6-K`/`8-K`), Dilution & Offerings (`S-1`/`S-3`/`F-3`/`424B*` **plus offering-related `8-K`/`6-K` placements** such as Item 3.02 / Unregistered Sales of Equity Securities, Registered Directs, PIPEs, and ATMs highlighted with a compact rose **`OFFERING`** pill while remaining in News and appearing once under All), Ownership (`Form 3`/`4`/`SC 13D`), and Financials (`10-K`/`10-Q`).
    - **Togglable Opt-Out in Settings**: Enabled by default (`news.bamsec_enabled = true`), but can be completely disabled in **Settings &rarr; General**. When opted out, all BamSEC header buttons, badges, drawers, sub-tabs, and background scraper network requests are completely suppressed.
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/bamsec_8k_offerings.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/bamsec_8k_offerings.png" alt="BamSEC SEC Filings — 8-K/6-K Placements in Offerings & Dilution" width="85%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <br>
+  <small><em>BamSEC Offerings &amp; Dilution Radar (v3.7.0): 8-K private placement &amp; registered direct disclosures appear automatically alongside S-3/424B5 filings with a rose <code>OFFERING</code> badge while staying intact in News 8-K/6-K and appearing once in All.</em></small>
+</p>

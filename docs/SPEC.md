@@ -163,17 +163,17 @@ A lightweight cross-platform desktop trading terminal (`Windows x64`, `macOS arm
         <h3>📑 BamSEC Real-Time SEC Filings &amp; Dilution Radar</h3>
         <p><b>Zero-latency SEC EDGAR filing intelligence &amp; dilution risk radar</b></p>
         <ul>
-          <li><b>Real-Time SEC Filings</b>: Spot shelf registrations (<code>F-3</code>, <code>S-3</code>), dilution offerings (<code>424B</code>), insider stakes (<code>Form 3/4</code>), and material events (<code>8-K/6-K</code>).</li>
+          <li><b>Real-Time SEC Filings &amp; 8-K/6-K Placement Detection</b>: Spot shelf registrations (<code>F-3</code>, <code>S-3</code>), dilution offerings (<code>424B</code>), private placements/PIPEs disclosed in <code>8-K</code>/<code>6-K</code> filings (Item 3.02 &amp; offering disclosures highlighted with a rose <code>OFFERING</code> pill), insider stakes (<code>Form 3/4</code>), and material events.</li>
           <li><b>Dual Display Modes (Drawer vs Sub-Tabs)</b>: Toggle between collapsible accordion drawer and full-height sub-tabs via <code>⊞ Layout</code> or Settings.</li>
-          <li><b>Category Filter Pills</b>: Instant filtering across All, News (8-K/6-K), Offerings &amp; Dilution, Ownership &amp; Insiders, and Financials.</li>
-          <li><b>Color-Coded Badges</b>: Institutional badges highlighting dilution risk (rose/red), material PR (green), and ownership (purple).</li>
+          <li><b>Shared Category Filter Pills</b>: Instant filtering across All (zero duplicates), News (8-K/6-K), Offerings &amp; Dilution (including 8-K/6-K placements), Ownership &amp; Insiders, and Financials.</li>
+          <li><b>Color-Coded Badges</b>: Institutional badges highlighting dilution risk (rose/red), material PR (green + <code>OFFERING</code> sub-pill when financing-related), and ownership (purple).</li>
           <li><b>1-Click External BamSEC Hub</b>: Direct browser launch button to inspect full filing documents and financial tables on BamSEC.</li>
           <li><b>Togglable Opt-Out</b>: Fully enabled out-of-the-box, or toggle off in Settings to completely remove from DOM and suppress background network queries.</li>
         </ul>
       </td>
       <td width="68%" align="center" valign="middle">
-        <a href="img/bamsec.png" target="_blank">
-          <img src="img/bamsec.png" alt="BamSEC Real-Time SEC Filings" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        <a href="img/bamsec_8k_offerings.png" target="_blank">
+          <img src="img/bamsec_8k_offerings.png" alt="BamSEC Real-Time SEC Filings with 8-K Offering Detection" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
         </a>
       </td>
     </tr>
@@ -483,22 +483,30 @@ The right-hand pane combines real-time catalyst PR headlines with deep SEC EDGAR
       },
       "all_filings": [
         {
-          "form": "F-3",
-          "title": "Shelf registration",
-          "date": "10/20/26",
-          "url": "https://www.bamsec.com/filing/...",
-          "category": "offerings"
+          "category": "News",
+          "form": "8-K",
+          "group": "news",
+          "title": "Entry into a Material Definitive Agreement, Unregistered Sales of Equity Securities, Financial Statements and Exhibits",
+          "date": "12/03/26",
+          "url": "https://www.bamsec.com/filing/141169026000062?cik=1411690",
+          "accession": "0001411690-26-000062",
+          "offering_related": true,
+          "offering_reason": "Item 3.02 · Unregistered Equity"
         }
       ],
       "total": 35
     }
     ```
-- **Category Classification & Institutional Form Badges**:
-  - **News (`8-K`, `6-K`)**: Material announcements, press releases, dividend notices (Mint / Green badge).
-  - **Offerings & Dilution (`S-1`, `S-3`, `F-1`, `F-3`, `424B`, `DRS`, `RW`)**: Secondary offerings, warrants, shelf registrations, dilution alerts (Rose / Red badge).
-  - **Ownership & Insiders (`Form 3`, `Form 4`, `Form 5`, `SC 13D`, `SC 13G`)**: Major insider trades, activist stakes, 10%+ owners (Purple badge).
-  - **Financials (`10-K`, `10-Q`, `20-F`)**: Annual and quarterly earnings reports (Electric Blue badge).
-  - **Proxies & Other (`DEF 14A`, `POS AM`, etc.)**: Shareholder meetings and general SEC filings (Slate badge).
+- **Category Classification, 8-K/6-K Offering Detection & Institutional Form Badges**:
+  - **News (`8-K`, `8-K/A`, `6-K`, `6-K/A`)**: Material announcements, press releases, dividend notices (Mint / Green badge).
+  - **Offerings & Dilution (`S-1`, `S-3`, `F-1`, `F-3`, `424B*`, `DRS`, `RW`, `POS AM/EX`, `20FR12B` + Offering-Related `8-K`/`6-K`)**: Secondary offerings, warrants, shelf registrations, and dilution alerts (Rose / Red badge).
+  - **Zero-Key Local 8-K/6-K Offering Detection (`classify_offering_news`, `extract_accession`)**:
+    - Every parsed filing normalizes its BamSEC numeric path into a canonical 18-digit SEC accession (`extract_accession`, zero-padding omitted leading zeroes).
+    - `8-K`, `8-K/A`, `6-K`, and `6-K/A` filings **keep `group: "news"` intact** (staying in **News 8-K/6-K** and appearing **once** under **All**), while `classify_offering_news()` sets `offering_related: true` + `offering_reason` when the title unambiguously discloses an offering/financing (SEC Item 3.02 / `Unregistered Sales of Equity Securities`, private placement/PIPE, registered direct, ATM/equity line, public/equity offering, underwriting/securities purchase agreement, warrant inducement/pre-funded warrants). Generic Item 1.01-only titles and earnings-only 8-Ks do **not** false-positive.
+    - A single shared predicate (`News.matchesBamsecFilter(filing, filter)`) and shared row renderer (`News.renderBamsecRow`) in `web/js/news.js` drive both counts (`Offerings & Dilution (N)`, `Dilution: N`) and list filtering in Drawer and Sub-Tabs views, displaying a compact rose **`OFFERING`** sub-pill (`.tag-form-sub.offering`) beside the green `8-K`/`6-K` badge (and matching `offering_reason` in Sub-Tabs search without losing focus).
+  - **Ownership & Insiders (`Form 3`, `Form 4`, `Form 5`, `SC 13D`, `SC 13G`, `144`)**: Major insider trades, activist stakes, 10%+ owners (Purple badge).
+  - **Financials (`10-K`, `10-Q`, `20-F`, `40-F`)**: Annual and quarterly earnings reports (Electric Blue badge).
+  - **Proxies & Other (`DEF 14A`, etc.)**: Shareholder meetings and general SEC filings (Slate badge).
 - **Dual Display Modes (Configurable in Settings &rarr; General)**:
   1. **Collapsible Accordion Drawer (`drawer`)**: Docked at the top of the Wire News view with quick filing summary counts (`News`, `Dilution`, `Insiders`) and expand/collapse toggle. State saved in `news.bamsec_drawer_open`.
   2. **Dedicated Sub-Tabs View (`tabs`)**: Full-height tabbed navigation switching between `📰 Wire News` and `📑 BamSEC Filings` with real-time text search (scoped re-rendering inside `.bamsec-results-body` so typing never loses input focus) and category filter pills.

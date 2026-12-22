@@ -42,6 +42,73 @@ def form_group(form: str) -> str:
     return "other"
 
 
+_ACCESSION_URL_RE = re.compile(
+    r"^(?:https://(?:www\.)?bamsec\.com)?/filing/([0-9]{9,18})/?(?:[?#].*)?$"
+)
+
+# High-precision, linear-time patterns identifying offering/dilution disclosures inside 8-K / 6-K titles.
+# Intentionally avoids generic Item 1.01 ("Material Definitive Agreement") alone to prevent false positives.
+_OFFERING_NEWS_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\b(?:item\s*3\.02|unregistered\s+sales?\s+of\s+equity\s+securities)\b", re.I), "Item 3.02 · Unregistered Equity"),
+    (re.compile(r"\b(?:private\s+placement|pipe\s+financing)\b", re.I), "Private Placement"),
+    (re.compile(r"\bregistered\s+direct\b", re.I), "Registered Direct"),
+    (re.compile(r"\b(?:at-the-market|atm\s+(?:offering|equity|program|sales?\s+agreement|facility)|equity\s+distribution\s+agreement|standby\s+equity\s+purchase\s+agreement)\b", re.I), "ATM / Equity Line"),
+    (re.compile(r"\b(?:public|underwritten|best\s+efforts|follow-on|secondary|direct|equity|share|stock|unit)\s+offering\b", re.I), "Public / Equity Offering"),
+    (re.compile(r"\b(?:securities\s+purchase\s+agreement|underwriting\s+agreement|placement\s+agency\s+agreement|shelf\s+takedown)\b", re.I), "Offering Agreement"),
+    (re.compile(r"\b(?:warrant\s+inducement|inducement\s+offer|pre-funded\s+warrants?|convertible\s+(?:note|debenture)s?\s+(?:offering|financing|purchase))\b", re.I), "Warrants / Convertible"),
+)
+
+
+def extract_accession(url: str | None) -> str | None:
+    """Normalize a BamSEC filing path/URL into a canonical 18-digit SEC accession number."""
+    if not isinstance(url, str):
+        return None
+    m = _ACCESSION_URL_RE.match(url.strip())
+    if not m:
+        return None
+    digits = m.group(1).zfill(18)
+    return f"{digits[:10]}-{digits[10:12]}-{digits[12:]}"
+
+
+def classify_offering_news(form: str, title: str) -> str:
+    """Return a concise offering reason if an 8-K/6-K title discloses a financing/offering, else ''."""
+    if form.strip().upper() not in NEWS_FORMS:
+        return ""
+    text = (title or "").strip()
+    if not text:
+        return ""
+    for pattern, label in _OFFERING_NEWS_RULES:
+        if pattern.search(text):
+            return label
+    return ""
+
+
+def _build_filing_item(cat_name: str, href: str, form_raw: str, title_raw: str, date_raw: str) -> dict[str, Any]:
+    form = form_raw.strip()
+    clean_t = re.sub(r"<[^>]+>", " ", title_raw)
+    clean_t = re.sub(r"\s+", " ", html.unescape(clean_t)).strip()
+    if not clean_t or set(clean_t).issubset({"#", " "}):
+        clean_t = f"{form} Filing"
+
+    link = f"https://www.bamsec.com{href.strip()}"
+    date = date_raw.strip()
+    group = form_group(form)
+    offering_reason = classify_offering_news(form, clean_t)
+    offering_related = (group == "offering") or bool(offering_reason)
+
+    return {
+        "category": cat_name,
+        "form": form,
+        "group": group,
+        "title": clean_t,
+        "date": date,
+        "url": link,
+        "accession": extract_accession(link),
+        "offering_related": offering_related,
+        "offering_reason": offering_reason,
+    }
+
+
 class BamSECService:
     """Fetches, parses, and caches SEC filings directly from BamSEC."""
 
@@ -172,47 +239,14 @@ class BamSECService:
                 cat_html = cat_splits[i + 1]
                 cat_items = []
                 for href, form_raw, title_raw, date_raw in filing_pattern.findall(cat_html):
-                    form = form_raw.strip()
-                    # Clean title: strip inner HTML like <span class="float-right"> ended 06/27/26 </span>
-                    clean_t = re.sub(r'<[^>]+>', ' ', title_raw)
-                    clean_t = re.sub(r'\s+', ' ', html.unescape(clean_t)).strip()
-                    if not clean_t or set(clean_t).issubset({'#', ' '}):
-                        clean_t = f"{form} Filing"
-
-                    link = f"https://www.bamsec.com{href.strip()}"
-                    date = date_raw.strip()
-                    group = form_group(form)
-
-                    item = {
-                        "category": cat_name,
-                        "form": form,
-                        "group": group,
-                        "title": clean_t,
-                        "date": date,
-                        "url": link,
-                    }
+                    item = _build_filing_item(cat_name, href, form_raw, title_raw, date_raw)
                     cat_items.append(item)
                     all_filings.append(item)
                 categories[cat_name] = cat_items
         else:
             # Fallback when sections are not split by H2
             for href, form_raw, title_raw, date_raw in filing_pattern.findall(raw_html):
-                form = form_raw.strip()
-                clean_t = re.sub(r'<[^>]+>', ' ', title_raw)
-                clean_t = re.sub(r'\s+', ' ', html.unescape(clean_t)).strip()
-                if not clean_t or set(clean_t).issubset({'#', ' '}):
-                    clean_t = f"{form} Filing"
-                link = f"https://www.bamsec.com{href.strip()}"
-                date = date_raw.strip()
-                group = form_group(form)
-                item = {
-                    "category": "Filings",
-                    "form": form,
-                    "group": group,
-                    "title": clean_t,
-                    "date": date,
-                    "url": link,
-                }
+                item = _build_filing_item("Filings", href, form_raw, title_raw, date_raw)
                 all_filings.append(item)
             categories["Filings"] = all_filings
 
