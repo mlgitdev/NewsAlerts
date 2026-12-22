@@ -56,6 +56,44 @@ class TestCIChangeClassifier(unittest.TestCase):
             self.assertFalse(res["run_builds"], f"Expected skip for {title}")
             self.assertFalse(res["run_fast_tests"], f"Expected no fast tests for docs-only {title}")
 
+    def test_github_pages_templates_and_root_policy_docs_skip_all_builds(self):
+        mod = _load_classifier()
+        pages_files = [
+            "_layouts/default.html",
+            "_includes/sidebar.html",
+            "_includes/footer.html",
+            "_includes/styles.html",
+            "_config.yml",
+            "docs/ROADMAP.md",
+            "SECURITY.md",
+            "CODE_OF_CONDUCT.md",
+        ]
+        res = mod.classify_ci_scope(
+            changed_files=pages_files,
+            title="docs(pages): add Roadmap link next to Download in GitHub Pages navigation",
+        )
+        self.assertFalse(res["run_builds"], "GitHub Pages templates must NOT trigger heavy multi-OS builds")
+        self.assertFalse(res["run_fast_tests"], "Pure Pages/docs changes without tests/ should skip fast unit tests too")
+        self.assertTrue(res["files_docs_only"])
+        self.assertTrue(res["title_skip_intent"])
+
+    def test_github_pages_templates_plus_tests_runs_fast_tests_only(self):
+        mod = _load_classifier()
+        res = mod.classify_ci_scope(
+            changed_files=[
+                "_layouts/default.html",
+                "_includes/sidebar.html",
+                "_includes/footer.html",
+                "docs/ROADMAP.md",
+                "docs/SPEC.md",
+                "tests/test_pages_layout.py",
+                "tests/test_roadmap.py",
+            ],
+            title="docs(pages): add Roadmap link next to Download in GitHub Pages navigation",
+        )
+        self.assertFalse(res["run_builds"], "Pages templates + contract tests must skip heavy 4-OS builds")
+        self.assertTrue(res["run_fast_tests"], "Pages templates + contract tests should run fast Ubuntu unit tests")
+
     def test_docs_plus_unit_tests_only_runs_fast_tests_without_heavy_os_builds(self):
         mod = _load_classifier()
         res = mod.classify_ci_scope(
@@ -72,6 +110,8 @@ class TestCIChangeClassifier(unittest.TestCase):
             "web/js/news.js",
             "web/css/app.css",
             "web/index.html",
+            "_includes/script.js",
+            "_layouts/helper.py",
             "assets/icon.ico",
             "scripts/ci_change_classifier.py",
             ".agents/skills/fix-ci/scripts/wait_for_ci.py",
