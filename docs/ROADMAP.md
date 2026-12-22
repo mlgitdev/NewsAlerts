@@ -34,7 +34,7 @@ Published live at **[mlgitdev.github.io/NewsAlerts/roadmap](https://mlgitdev.git
 | :--- | :--- | :--- | :--- |
 | **Opt-In AlphAI SEC 8-K Event Overlay** | **Tracked** | [#153](https://github.com/mlgitdev/NewsAlerts/issues/153) | Optional, user-keyed overlay against `api.alphai.io` (matched by canonical SEC accession number) to catch Item 1.01-only placements, engineered with transparent Settings disclosure, per-ticker caching, and free-tier rate-limit guards (`100 req/day`, `20 req/min`, `X-RateLimit-*` + `429 Retry-After`). |
 | **Expanded SEC EDGAR & Multi-Provider Catalyst Integrations** | **Planned (Issue pending)** | *Pending `feat` issue* | Modular, opt-in filing and catalyst enrichment hooks (e.g., official SEC EDGAR `submissions` metadata and additional free/BYOK financial event feeds) built on the same free-first, non-blocking overlay contract. |
-| **Official Benzinga API Provider** | **Planned (Issue pending)** | *Pending `feat` issue* | Optional direct Benzinga API key support alongside the existing zero-key wire aggregator for traders who hold a direct Benzinga subscription. |
+| **Official Benzinga API Provider & Dedicated Ticker Tab** | **Tracked** | [#160](https://github.com/mlgitdev/NewsAlerts/issues/160) | Opt-in BYOK integration with the [Official Benzinga API Suite](https://www.benzinga.com/apis/data) alongside the free zero-key wire: Settings onboarding with Benzinga branding icon + **Register / Get API Key** link (key stored locally in `keys.toml`), plus a **dedicated Benzinga stock sub-tab** showing structured per-ticker catalysts beyond headlines (Newsroom, Why Is It Moving, Analyst Ratings & Price Targets, Earnings/Guidance, and Signals adapted to key entitlements). |
 
 ---
 
