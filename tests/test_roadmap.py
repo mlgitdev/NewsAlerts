@@ -75,6 +75,20 @@ class TestFeatureRoadmapSSOT(unittest.TestCase):
         issue_skill = (ROOT / ".agents" / "skills" / "issue" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("Planned", issue_skill)
 
+    def test_mcp_ready_service_contract_and_two_phase_mcp_roadmap(self):
+        roadmap = (ROOT / "docs" / "ROADMAP.md").read_text(encoding="utf-8")
+        for token in (
+            "In-App NewsAlerts MCP Server",
+            "Headless / Standalone NewsAlerts MCP Server",
+            "--mcp",
+            "MCP-Ready",
+        ):
+            self.assertIn(token, roadmap, f"docs/ROADMAP.md missing two-phase MCP item/contract: {token}")
+
+        app_agents = (ROOT / "app" / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("MCP-Ready", app_agents)
+        self.assertIn("pywebview", app_agents)
+
 
 if __name__ == "__main__":
     unittest.main()
