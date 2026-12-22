@@ -14,6 +14,7 @@
           App.app_dir = st.app_dir;
           App.secrets_file = st.secrets_file;
           App.has_keys_toml = st.has_keys_toml;
+          App.alphai_status = st.alphai_status || null;
         }
       });
       const bg = U.$("#settings");
@@ -281,12 +282,218 @@
     },
 
     tab_news(c) {
+      c.news = c.news || {};
+      if (c.news.alphai_enabled === undefined) c.news.alphai_enabled = false;
+      if (!c.news.alphai_mode) c.news.alphai_mode = "manual";
+      if (c.news.alphai_daily_cap === undefined) c.news.alphai_daily_cap = 0;
+      if (c.news.alphai_cache_hours === undefined) c.news.alphai_cache_hours = 6;
+
       const g = U.el("div", { class: "form-grid" });
       g.append(U.el("h3", {}, "News filter"),
         ...Settings.field("Recency (hours)", Settings.num(c.news, "recency_hours"), "Only show headlines newer than this."),
         ...Settings.field("Benzinga only", Settings.check(c.news, "benzinga_only")),
         U.el("div", { class: "help", style: "grid-column:1/-1;margin:0" },
           "Source: TradingView news feed (includes Benzinga, Dow Jones, Reuters, press releases)."));
+
+      // Optional AlphAI SEC 8-K Offering Overlay
+      g.append(U.el("h3", {}, "AlphAI SEC 8-K Offering Overlay (Optional · Opt-In)"));
+
+      const disclosure = U.el("div", { class: "alphai-disclosure", style: "grid-column:1/-1;" },
+        U.el("strong", {}, "Free-first & transparent disclosure: "),
+        "NewsAlerts' local BamSEC 8-K/6-K offering detection works out of the box with zero keys. ",
+        "When enabled below, NewsAlerts sends only the queried ticker symbol to ",
+        U.el("code", {}, "api.alphai.io"),
+        " using your personal API key (stored locally in ",
+        U.el("code", {}, "keys.toml"),
+        ", never in ",
+        U.el("code", {}, "config.json"),
+        " or backups) to catch Item 1.01-only placements."
+      );
+      g.append(disclosure);
+
+      const statusCard = U.el("div", { class: "alphai-status-box", id: "settings-alphai-status", style: "grid-column:1/-1;" });
+      const renderAlphaiStatus = (st) => {
+        const s = st || App.alphai_status || {};
+        const tierName = (s.tier || "free").toUpperCase();
+        const keyBadge = s.configured
+          ? U.el("span", { class: "alphai-badge ok" }, `Key in keys.toml (${s.key_masked || "configured"})`)
+          : U.el("span", { class: "alphai-badge muted" }, "No API key in keys.toml");
+        const tierBadge = U.el("span", { class: "alphai-badge tier" }, `Tier: ${tierName}`);
+        const quotaText = `Remaining: ${s.remaining_today != null ? Number(s.remaining_today).toLocaleString("en-US") : "—"} / ${s.daily_limit != null ? Number(s.daily_limit).toLocaleString("en-US") : "100"} · Local cap: ${s.effective_daily_cap || 80}/day · Burst: ${s.burst_per_min || 20}/min · Resets ${s.reset_utc || "00:00 UTC"}`;
+        const warnLine = s.daily_paused
+          ? U.el("div", { class: "alphai-warn" }, `⏸ Daily limit paused until ${s.reset_utc || "00:00 UTC"}`)
+          : (s.burst_cooldown_sec > 0
+            ? U.el("div", { class: "alphai-warn" }, `⏳ Burst cooldown active (${s.burst_cooldown_sec}s remaining)`)
+            : (s.last_error ? U.el("div", { class: "alphai-warn" }, `⚠️ ${s.last_error}`) : null));
+        statusCard.replaceChildren(...[
+          U.el("div", { class: "alphai-status-row" }, keyBadge, tierBadge),
+          U.el("div", { class: "alphai-quota-line" }, quotaText),
+          warnLine,
+        ].filter(Boolean));
+      };
+      renderAlphaiStatus(App.alphai_status);
+      App.api().get_alphai_status().then((st) => {
+        if (st && st.ok) {
+          App.alphai_status = st;
+          renderAlphaiStatus(st);
+        }
+      }).catch(() => {});
+
+      const modeSel = U.el("select", { id: "settings-alphai-mode" },
+        U.el("option", { value: "manual" }, "On-Demand (✦ Enrich 8-K button — recommended for Free tier)"),
+        U.el("option", { value: "auto" }, "Auto on ticker select (cached per ticker)")
+      );
+      modeSel.value = c.news.alphai_mode === "auto" ? "auto" : "manual";
+      modeSel.onchange = () => { c.news.alphai_mode = modeSel.value; };
+
+      const capInput = U.el("input", {
+        type: "number",
+        id: "settings-alphai-daily-cap",
+        min: "0",
+        max: "1000000",
+        step: "1",
+        value: String(c.news.alphai_daily_cap ?? 0),
+        style: "width:140px",
+      });
+      capInput.oninput = () => {
+        const v = parseInt(capInput.value, 10);
+        c.news.alphai_daily_cap = Number.isFinite(v) && v >= 0 ? v : 0;
+      };
+
+      const ttlInput = U.el("input", {
+        type: "number",
+        id: "settings-alphai-cache-hours",
+        min: "1",
+        max: "24",
+        step: "1",
+        value: String(c.news.alphai_cache_hours ?? 6),
+        style: "width:100px",
+      });
+      ttlInput.oninput = () => {
+        const v = parseInt(ttlInput.value, 10);
+        c.news.alphai_cache_hours = Number.isFinite(v) ? Math.max(1, Math.min(24, v)) : 6;
+      };
+
+      const syncAlphaiDisabled = (on) => {
+        [modeSel, capInput, ttlInput].forEach((el) => {
+          el.disabled = !on;
+          el.style.opacity = on ? "1" : "0.45";
+        });
+      };
+
+      const enChk = Settings.check(c.news, "alphai_enabled", "Enable optional AlphAI 8-K offering enrichment in BamSEC");
+      const enInput = enChk.querySelector("input");
+      enInput.id = "settings-alphai-enabled";
+      enInput.addEventListener("change", () => syncAlphaiDisabled(enInput.checked));
+      syncAlphaiDisabled(!!c.news.alphai_enabled);
+
+      const keyInput = U.el("input", {
+        type: "password",
+        id: "settings-alphai-key",
+        placeholder: (App.alphai_status && App.alphai_status.configured)
+          ? `Stored in keys.toml (${App.alphai_status.key_masked}) — enter new key to replace`
+          : "Paste ak_live_... key (saved to APP_DIR/keys.toml)",
+        autocomplete: "off",
+        style: "width:100%",
+      });
+
+      const saveKeyBtn = U.el("button", {
+        type: "button",
+        class: "btn sm primary",
+        id: "settings-alphai-save-key",
+        onclick: async () => {
+          const val = keyInput.value.trim();
+          if (!val) {
+            U.toast("info", "AlphAI Key", "Enter an API key first, or click Clear Key to remove it.");
+            return;
+          }
+          saveKeyBtn.disabled = true;
+          try {
+            const st = await App.api().save_alphai_key(val);
+            if (st && st.ok) {
+              App.alphai_status = st;
+              keyInput.value = "";
+              keyInput.placeholder = `Stored in keys.toml (${st.key_masked}) — enter new key to replace`;
+              renderAlphaiStatus(st);
+              U.toast("info", "✓ AlphAI Key Saved", "Saved atomically to keys.toml (never stored in config.json).");
+            } else {
+              U.toast("err", "⚠️ Save Failed", (st && st.error) || "Unable to save key.");
+            }
+          } catch (err) {
+            U.toast("err", "⚠️ Save Failed", String(err));
+          } finally {
+            saveKeyBtn.disabled = false;
+          }
+        },
+      }, "💾 Save to keys.toml");
+
+      const clearKeyBtn = U.el("button", {
+        type: "button",
+        class: "btn sm",
+        id: "settings-alphai-clear-key",
+        onclick: async () => {
+          clearKeyBtn.disabled = true;
+          try {
+            const st = await App.api().save_alphai_key("");
+            if (st && st.ok) {
+              App.alphai_status = st;
+              keyInput.value = "";
+              keyInput.placeholder = "Paste ak_live_... key (saved to APP_DIR/keys.toml)";
+              renderAlphaiStatus(st);
+              U.toast("info", "AlphAI Key Cleared", "Removed [alphai].api_key from keys.toml.");
+            }
+          } finally {
+            clearKeyBtn.disabled = false;
+          }
+        },
+      }, "Clear Key");
+
+      const testKeyBtn = U.el("button", {
+        type: "button",
+        class: "btn sm",
+        id: "settings-alphai-test-key",
+        onclick: async () => {
+          testKeyBtn.disabled = true;
+          testKeyBtn.textContent = "Testing…";
+          try {
+            const res = await App.api().test_alphai(keyInput.value.trim());
+            if (res && res.status) {
+              App.alphai_status = res.status;
+              renderAlphaiStatus(res.status);
+            }
+            if (res && res.ok) {
+              U.toast("info", "✓ AlphAI Connected", res.message || "Key verified and tier calibrated.");
+              testKeyBtn.textContent = "✓ Verified";
+            } else {
+              U.toast("err", "⚠️ AlphAI Validation Failed", (res && (res.message || res.error)) || "Unable to validate key.");
+              testKeyBtn.textContent = "Failed";
+            }
+          } catch (err) {
+            U.toast("err", "⚠️ AlphAI Error", String(err));
+            testKeyBtn.textContent = "Error";
+          }
+          setTimeout(() => { testKeyBtn.disabled = false; testKeyBtn.textContent = "🔍 Test / Validate Key"; }, 2200);
+        },
+      }, "🔍 Test / Validate Key");
+
+      const signupBtn = U.el("button", {
+        type: "button",
+        class: "btn sm",
+        onclick: () => App.api().open_url("https://alphai.io/auth/register?returnUrl=%2Faccount%2Fapi-keys"),
+      }, "Get API Key ↗");
+
+      const keyActions = U.el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;" },
+        saveKeyBtn, testKeyBtn, clearKeyBtn, signupBtn);
+
+      g.append(
+        ...Settings.field("Enable AlphAI Overlay", enChk),
+        ...Settings.field("Trigger Mode", modeSel, "On-Demand keeps your 100/day Free quota untouched until you click ✦ Enrich 8-K in BamSEC."),
+        ...Settings.field("Local Daily Cap", capInput, "0 = auto from calibrated tier (80 soft cap on Free; upstream cap on Basic/Pro)."),
+        ...Settings.field("Ticker Cache (hours)", ttlInput, "Revisiting a cached symbol within this window spends 0 API calls (1–24 hours)."),
+        ...Settings.field("AlphAI API Key", U.el("div", {}, keyInput, keyActions),
+          "Stored exclusively in %APPDATA%\\NewsAlerts\\keys.toml ([alphai] api_key). Test Key uses 1 probe call to auto-detect Free/Basic/Pro limits."),
+        statusCard
+      );
       return g;
     },
 
@@ -799,6 +1006,9 @@
         if (clean.alerts) {
           clean.alerts.telegram_bot_token = "";
           clean.alerts.telegram_chat_id = "";
+        }
+        if (clean.news && "alphai_api_key" in clean.news) {
+          delete clean.news.alphai_api_key;
         }
         return clean;
       };

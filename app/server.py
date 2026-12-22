@@ -243,6 +243,44 @@ def make_app(api, web_dir: Path) -> Bottle:
             log.exception("Error in /api/bamsec: %s", e)
             return json_resp({"ticker": ticker, "company": ticker, "bamsec_url": "", "categories": {}, "all_filings": [], "total": 0, "error": str(e)})
 
+    @app.route("/api/bamsec/alphai", method=["GET"])
+    def get_bamsec_alphai():
+        ticker = request.query.get("ticker", "")
+        force = request.query.get("force", "0") in ("1", "true", "True")
+        try:
+            return json_resp(api.get_bamsec_alphai(ticker, force=force))
+        except Exception as e:
+            log.exception("Error in /api/bamsec/alphai: %s", e)
+            return json_resp({"ok": False, "ticker": ticker, "matches_by_accession": {}, "error": str(e)})
+
+    @app.route("/api/alphai/status", method=["GET"])
+    def get_alphai_status():
+        try:
+            return json_resp(api.get_alphai_status())
+        except Exception as e:
+            log.exception("Error in /api/alphai/status: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
+    @app.route("/api/alphai/key", method=["POST"])
+    def save_alphai_key():
+        try:
+            data = request.json if request.json and isinstance(request.json, dict) else {}
+            api_key = data.get("api_key", "")
+            return json_resp(api.save_alphai_key(api_key=api_key))
+        except Exception as e:
+            log.exception("Error in /api/alphai/key: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
+    @app.route("/api/test_alphai", method=["POST"])
+    def test_alphai():
+        try:
+            data = request.json if request.json and isinstance(request.json, dict) else {}
+            api_key = data.get("api_key", "")
+            return json_resp(api.test_alphai(api_key=api_key))
+        except Exception as e:
+            log.exception("Error in /api/test_alphai: %s", e)
+            return json_resp({"ok": False, "message": str(e)})
+
     @app.route("/api/stock_info", method=["GET"])
     def get_stock_info():
         ticker = request.query.get("ticker", "")

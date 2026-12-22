@@ -37,6 +37,18 @@
     }).then((r) => r.json()).catch(() => {}),
     get_news: (ticker, force) => fetch(`/api/news?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
     get_bamsec: (ticker, force) => fetch(`/api/bamsec?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
+    get_bamsec_alphai: (ticker, force) => fetch(`/api/bamsec/alphai?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
+    get_alphai_status: () => fetch("/api/alphai/status").then((r) => r.json()),
+    save_alphai_key: (api_key) => fetch("/api/alphai/key", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ api_key: api_key || "" }),
+    }).then((r) => r.json()),
+    test_alphai: (api_key) => fetch("/api/test_alphai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ api_key: api_key || "" }),
+    }).then((r) => r.json()),
     get_stock_info: (ticker, force) => fetch(`/api/stock_info?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
     get_story: (id) => fetch(`/api/story?id=${encodeURIComponent(id)}`).then((r) => r.json()),
     get_quote: (ticker) => fetch(`/api/quote?ticker=${encodeURIComponent(ticker)}`).then((r) => r.json()),

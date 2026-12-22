@@ -15,6 +15,7 @@
     App.app_dir = state.app_dir || "";
     App.secrets_file = state.secrets_file || "";
     App.has_keys_toml = !!state.has_keys_toml;
+    App.alphai_status = state.alphai_status || null;
 
     updateMuteBtn();
     updateTelegramBtn();
@@ -106,6 +107,11 @@
     App.sub("new_symbols", onNewSymbols);
     App.sub("tape_popped", setTapePopped);
     App.sub("config", onConfig);
+    App.sub("alphai_status", (st) => {
+      if (st && typeof st === "object") {
+        App.alphai_status = st;
+      }
+    });
     App.sub("update_available", handleUpdateNotification);
 
     initSplitters();

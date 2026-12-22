@@ -27,6 +27,9 @@
     stockInfoData: null,
     stockInfoLoading: false,
     stockInfoReqId: 0,
+    alphaiOverlay: null,
+    alphaiLoading: false,
+    alphaiReqId: 0,
 
     mount() {
       News.pane = U.$("#news-pane");
@@ -246,6 +249,8 @@
         News.bamsecSearchTerm = "";
         News.stockInfoData = null;
         News.stockInfoLoading = false;
+        News.alphaiOverlay = null;
+        News.alphaiLoading = false;
       }
       // Always return to wire news tab when selecting any ticker
       News.bamsecActiveTab = "wire";
@@ -494,12 +499,118 @@
           if (News.tabBadge) News.tabBadge.textContent = res.total || 0;
           News.renderBamsec();
           News.renderHead();
+          // Non-blocking AlphAI overlay only triggers automatically when explicitly set to "auto"
+          if (cfg.alphai_enabled && cfg.alphai_mode === "auto") {
+            News.loadAlphai(ticker, false);
+          }
         }
       } catch (err) {
         console.warn("BamSEC load failed:", err);
       } finally {
         News.bamsecLoading = false;
       }
+    },
+
+    async loadAlphai(ticker, force = false) {
+      const target = ticker || News.ticker;
+      if (!target) return;
+      const cfg = App.config.news || {};
+      if (cfg.bamsec_enabled === false || !cfg.alphai_enabled) return;
+      const normSym = (s) => String(s || "").split(":").pop().trim().toUpperCase();
+      const targetSym = normSym(target);
+      const reqId = ++News.alphaiReqId;
+      News.alphaiLoading = true;
+      News.renderBamsec();
+      try {
+        const res = await App.api().get_bamsec_alphai(targetSym, !!force);
+        if (reqId !== News.alphaiReqId || normSym(News.ticker) !== targetSym) return;
+        News.alphaiOverlay = res || { ok: false, error: "Empty response", matches_by_accession: {} };
+        if (res && res.status) App.alphai_status = res.status;
+      } catch (err) {
+        if (reqId !== News.alphaiReqId || normSym(News.ticker) !== targetSym) return;
+        News.alphaiOverlay = { ok: false, error_kind: "network", error: String(err), matches_by_accession: {} };
+      } finally {
+        if (reqId === News.alphaiReqId) {
+          News.alphaiLoading = false;
+          News.renderBamsec();
+        }
+      }
+    },
+
+    getEffectiveBamsecData() {
+      const base = News.bamsecData;
+      if (!base) return null;
+      const ov = News.alphaiOverlay;
+      const matches = (ov && ov.ok && ov.matches_by_accession) ? ov.matches_by_accession : null;
+      if (!matches || !Object.keys(matches).length) return base;
+
+      const enrich = (item) => {
+        if (!item || !item.accession || !matches[item.accession]) return item;
+        const hit = matches[item.accession];
+        const label = hit.label || (hit.stage ? `AlphAI · Offering (${hit.stage})` : "AlphAI · Offering");
+        const prevReason = String(item.offering_reason || "").trim();
+        const mergedReason = !prevReason
+          ? label
+          : (prevReason.toLowerCase().includes("alphai") ? prevReason : `${prevReason} · ${label}`);
+        return Object.assign({}, item, {
+          offering_related: true,
+          alphai_enriched: true,
+          alphai_stage: hit.stage || "",
+          alphai_verified: !!hit.verified,
+          offering_reason: mergedReason,
+        });
+      };
+
+      const nextAll = (base.all_filings || []).map(enrich);
+      const nextCats = {};
+      if (base.categories && typeof base.categories === "object") {
+        for (const [k, list] of Object.entries(base.categories)) {
+          nextCats[k] = Array.isArray(list) ? list.map(enrich) : list;
+        }
+      }
+      return Object.assign({}, base, { all_filings: nextAll, categories: nextCats });
+    },
+
+    renderAlphaiControl(ticker) {
+      const cfg = (App.config && App.config.news) || {};
+      if (!cfg.alphai_enabled) return null;
+      const ov = News.alphaiOverlay;
+      const st = (ov && ov.status) || App.alphai_status || {};
+      const remLabel = st.remaining_today != null ? `${st.remaining_today}/${st.daily_limit || 100} left` : "";
+
+      let label = "✦ Enrich 8-K";
+      let extraCls = "";
+      let title = `Query AlphAI for Item 1.01/8-K offering disclosures on ${ticker}${remLabel ? ` (${remLabel})` : ""}`;
+
+      if (News.alphaiLoading) {
+        label = "✦ Enriching…";
+        extraCls = " loading";
+      } else if (ov && ov.ok) {
+        const cnt = ov.match_count || Object.keys(ov.matches_by_accession || {}).length;
+        label = cnt > 0 ? `✦ AlphAI +${cnt}` : "✦ AlphAI 0";
+        extraCls = cnt > 0 ? " hit" : " ok";
+        title = `AlphAI verified (${ov.cached ? "cached · 0 quota" : "live"})${remLabel ? ` · ${remLabel}` : ""} — Click to refresh`;
+      } else if (ov && ov.rate_limited) {
+        const isDaily = ov.error_kind === "daily_exhausted" || ov.error_kind === "local_daily_cap";
+        label = isDaily ? `⏸ Cap (${ov.reset_utc || "00:00 UTC"})` : `⏳ 429 (${ov.retry_after || 60}s)`;
+        extraCls = " warn";
+        title = ov.error || ov.message || "AlphAI rate limit active";
+      } else if (ov && ov.error) {
+        label = "✦ AlphAI !";
+        extraCls = " err";
+        title = ov.error || "AlphAI enrichment error — click to retry";
+      }
+
+      return U.el("button", {
+        type: "button",
+        class: "bamsec-alphai-btn" + extraCls,
+        disabled: News.alphaiLoading,
+        title,
+        onclick: (e) => {
+          e.stopPropagation();
+          News.loadAlphai(ticker, !!(ov && ov.ok));
+        },
+      }, label);
     },
 
     onConfigChanged() {
@@ -908,6 +1019,12 @@
             title: f.offering_reason ? `Offering disclosure (${f.offering_reason})` : "Offering-related disclosure"
           }, "OFFERING")
           : null,
+        f.alphai_enriched
+          ? U.el("span", {
+            class: "tag-form-sub alphai",
+            title: f.alphai_stage ? `Enriched via AlphAI (${f.alphai_stage})` : "Enriched via AlphAI"
+          }, f.alphai_stage ? `ALPHAI·${String(f.alphai_stage).toUpperCase()}` : "ALPHAI")
+          : null,
         U.el("span", { class: "bamsec-filing-title" }, f.title),
         U.el("span", { class: "bamsec-filing-date" }, f.date),
         U.el("span", { class: "bamsec-filing-link" }, "↗")
@@ -922,7 +1039,7 @@
         return;
       }
 
-      const data = News.bamsecData;
+      const data = News.getEffectiveBamsecData();
       if (!data || !data.ticker) {
         News.drawer.style.display = "none";
         return;
@@ -968,10 +1085,12 @@
         }
       }, "⊞ Tabs");
 
+      const alphaiBtn = News.renderAlphaiControl(data.ticker);
+
       const head = U.el("div", { class: "bamsec-drawer-head" },
         arrow, title, badge, summaryEl,
         U.el("div", { class: "spacer" }),
-        extBtn, modeBtn
+        alphaiBtn, extBtn, modeBtn
       );
       head.onclick = () => News.toggleDrawer();
 
@@ -1014,7 +1133,7 @@
 
     renderBamsecFullView() {
       if (!News.fullView) return;
-      const data = News.bamsecData;
+      const data = News.getEffectiveBamsecData();
       if (!data || !data.ticker) {
         News.fullView.replaceChildren(
           U.el("div", { class: "empty" },
@@ -1038,12 +1157,14 @@
         onclick: () => App.api().open_url(data.bamsec_url || `https://www.bamsec.com/search?q=${data.ticker}`)
       }, "Open Company Page ↗");
 
+      const alphaiBtn = News.renderAlphaiControl(data.ticker);
+
       const fullHead = U.el("div", { class: "bamsec-full-head" },
         U.el("div", {},
           U.el("div", { class: "bamsec-full-company" }, data.company || data.ticker),
           U.el("div", { class: "muted", style: "font-size:11px;margin-top:2px;" }, `${total} official SEC filings indexed on BamSEC`)
         ),
-        U.el("div", { style: "display:flex;align-items:center;gap:8px" }, searchInput, extBtn)
+        U.el("div", { style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap" }, alphaiBtn, searchInput, extBtn)
       );
 
       const newsCount = all.filter((f) => News.matchesBamsecFilter(f, "news")).length;

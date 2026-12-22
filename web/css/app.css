@@ -1788,6 +1788,107 @@ body.tape-only .tape-pane { height: 100vh; min-height: 0; overflow: hidden; }
   color: #ff6b7e;
   border: 1px solid rgba(246, 70, 93, 0.42);
 }
+.tag-form-sub.alphai {
+  background: rgba(34, 211, 238, 0.14);
+  color: var(--cyan);
+  border: 1px solid rgba(34, 211, 238, 0.36);
+}
+.bamsec-alphai-btn {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--mint);
+  background: rgba(34, 201, 147, 0.10);
+  border: 1px solid rgba(34, 201, 147, 0.30);
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+.bamsec-alphai-btn:hover:not(:disabled) {
+  color: #fff;
+  background: rgba(34, 201, 147, 0.24);
+  border-color: var(--mint);
+}
+.bamsec-alphai-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.bamsec-alphai-btn.hit {
+  color: #ff6b7e;
+  background: rgba(246, 70, 93, 0.14);
+  border-color: rgba(246, 70, 93, 0.42);
+}
+.bamsec-alphai-btn.warn {
+  color: var(--amber);
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.38);
+}
+.bamsec-alphai-btn.err {
+  color: var(--down);
+  background: rgba(246, 70, 93, 0.12);
+  border-color: rgba(246, 70, 93, 0.36);
+}
+.alphai-disclosure {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  background: rgba(34, 211, 238, 0.06);
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.alphai-disclosure code {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--cyan);
+}
+.alphai-status-box {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.alphai-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.alphai-badge {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+.alphai-badge.ok {
+  color: var(--mint);
+  background: rgba(34, 201, 147, 0.12);
+  border-color: rgba(34, 201, 147, 0.35);
+}
+.alphai-badge.tier {
+  color: var(--cyan);
+  background: rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.32);
+}
+.alphai-badge.muted {
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+.alphai-quota-line {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-2, var(--muted));
+}
+.alphai-warn {
+  font-size: 11px;
+  color: var(--amber);
+}
 .tag-form.ownership {
   background: rgba(139, 92, 246, 0.16);
   color: #c4b5fd;

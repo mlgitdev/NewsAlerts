@@ -44,6 +44,9 @@ NewsAlerts connects directly to low-latency institutional news wires—including
    - Dual presentation modes: **⚡ Collapsible Accordion Drawer** at the top of the news panel or **📑 Sub-Tabs View** (`📰 Wire News` / `📑 BamSEC Filings`).
    - Categorized filings with color-coded badges: News (`6-K`/`8-K`), Dilution & Offerings (`S-1`/`S-3`/`F-3`/`424B*` **plus offering-related `8-K`/`6-K` placements** such as Item 3.02 / Unregistered Sales of Equity Securities, Registered Directs, PIPEs, and ATMs highlighted with a compact rose **`OFFERING`** pill while remaining in News and appearing once under All), Ownership (`Form 3`/`4`/`SC 13D`), and Financials (`10-K`/`10-Q`).
    - **Togglable Opt-Out in Settings**: Enabled by default (`news.bamsec_enabled = true`), but can be completely disabled in **Settings &rarr; General**. When opted out, all BamSEC header buttons, badges, drawers, sub-tabs, and background scraper network requests are completely suppressed.
+7. **Optional Opt-In AlphAI SEC 8-K Offering Overlay (BYOK, v3.8.0)**:
+   - Disabled by default (`news.alphai_enabled = false`) so NewsAlerts remains 100% free-first.
+   - Configure in **Settings &rarr; News** using your personal key stored strictly in `<APP_DIR>/keys.toml` (`[alphai] api_key`), with **On-Demand (`✦ Enrich 8-K`)** triggering by default, automatic Free/Basic/Pro tier calibration on **Test Key**, `429 Retry-After` and `00:00 UTC` daily-quota protection, and non-blocking accession-matched `OFFERING` + `ALPHAI` stage badges (strictly preserving all zero-key local matches).
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/bamsec_8k_offerings.png">

@@ -8,6 +8,7 @@ from pathlib import Path
 import webview
 
 try:
+    from .alphai import AlphAIService
     from .api import Api, Bus
     from .bamsec import BamSECService
     from .borrow import BorrowService
@@ -24,6 +25,7 @@ try:
     from .updates import UpdateService
     from .version import get_version
 except ImportError:
+    from app.alphai import AlphAIService
     from app.api import Api, Bus
     from app.bamsec import BamSECService
     from app.borrow import BorrowService
@@ -120,6 +122,7 @@ class App:
         self.alp_news = AlpacaNews(self.borrow.key_id, self.borrow.secret_key)
         self.news = NewsService(CombinedNews([self.alp_news, tv_news]))
         self.bamsec = BamSECService()
+        self.alphai = AlphAIService(app_dir=APP_DIR)
         self.profiles = StockProfileService(self.client, self.borrow)
         ac = c.get("alerts", {})
         is_paused = bool(ac.get("mute", False))
