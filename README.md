@@ -460,8 +460,9 @@ NewsAlerts enforces a **deterministic Package Verification Gate** to ensure that
                                            • Auto-Open Critical GitHub Issue
 ```
 
-### 1. In-PR Verification Gate
-- Every Pull Request triggers multi-OS builds across Windows, macOS, and Linux.
+### 1. In-PR Verification Gate & Docs-Only Fast Path
+- Every Pull Request touching runtime, web, assets, scripts, workflows, or `VERSION` triggers full multi-OS builds across Windows, macOS, and Linux (`x64` & `arm64`).
+- Pure `README.md` / `docs/` updates (verified by **both** changed file types and title/marker checks such as `docs(...):`, `chore(metrics):`, `[docs-only]`, or `[skip-build]` via `scripts/ci_change_classifier.py`) automatically skip heavy multi-OS binary builds on both PRs and `main` while still running `PR Validation Bot`, `Secret Scanning & Leak Detection`, and Wiki sync.
 - The package verifier audits archive structure, PE headers, executable sizes (>5MB), required launch scripts, and scans for secret file leakage.
 - If any check fails, the PR check turns red and **merging is blocked**.
 
