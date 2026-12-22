@@ -20,3 +20,7 @@ This directory holds NewsAlerts' Python 3.11 backend: local HTTP server (`server
 - **Protect every mutating `/api/*` route.** All `POST /api/*` routes in `app/server.py` must remain covered by `guard_local_csrf` (`Origin`/`Referer` localhost check).
 - **Validate external URLs and scraped HTML safely.** Restrict rendered links (`ast_to_html`) and `open_url()` to `http://` / `https://` (`#81`), keep TLS verification enabled, and avoid catastrophic-backtracking regex patterns over external HTML (`app/bamsec.py`).
 - **Never log secrets or credentials.** Keep `sessionid`, Alpaca keys, and Telegram bot tokens out of logs, exception messages, and default backup exports.
+
+## MCP-Ready Service Architecture
+- **Design every new capability as a UI-independent service.** New backend modules and data providers (e.g., AlphAI, Official Benzinga, SEC/BamSEC overlays, Screener/Tape/Rules mutations) must expose clean pure-Python functions/methods returning JSON-serializable dicts/lists—never coupled to Bottle `request` globals, rendered HTML snippets, or GUI callbacks—so both `app/server.py` routes and the future NewsAlerts MCP Server call the exact same service layer.
+- **Keep `pywebview` strictly isolated to `app/main.py` GUI startup.** Never import `webview` in backend service/worker modules so the full backend can run both in-process inside the desktop app (Phase 1 In-App MCP Server) and in headless standalone mode (`newsalerts --mcp`, Phase 2) with zero WebView/WebKit2GTK/WebView2 GUI dependencies.
