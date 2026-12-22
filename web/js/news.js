@@ -30,6 +30,7 @@
     alphaiOverlay: null,
     alphaiLoading: false,
     alphaiReqId: 0,
+    alphaiPanelOpen: false,
 
     mount() {
       News.pane = U.$("#news-pane");
@@ -251,6 +252,7 @@
         News.stockInfoLoading = false;
         News.alphaiOverlay = null;
         News.alphaiLoading = false;
+        News.alphaiPanelOpen = false;
       }
       // Always return to wire news tab when selecting any ticker
       News.bamsecActiveTab = "wire";
@@ -526,6 +528,8 @@
         if (reqId !== News.alphaiReqId || normSym(News.ticker) !== targetSym) return;
         News.alphaiOverlay = res || { ok: false, error: "Empty response", matches_by_accession: {} };
         if (res && res.status) App.alphai_status = res.status;
+        const cnt = res && res.ok ? (res.match_count || Object.keys(res.matches_by_accession || {}).length) : 0;
+        News.alphaiPanelOpen = cnt > 0;
       } catch (err) {
         if (reqId !== News.alphaiReqId || normSym(News.ticker) !== targetSym) return;
         News.alphaiOverlay = { ok: false, error_kind: "network", error: String(err), matches_by_accession: {} };
@@ -544,8 +548,10 @@
       const matches = (ov && ov.ok && ov.matches_by_accession) ? ov.matches_by_accession : null;
       if (!matches || !Object.keys(matches).length) return base;
 
+      const matchedAccs = new Set();
       const enrich = (item) => {
         if (!item || !item.accession || !matches[item.accession]) return item;
+        matchedAccs.add(item.accession);
         const hit = matches[item.accession];
         const label = hit.label || (hit.stage ? `AlphAI · Offering (${hit.stage})` : "AlphAI · Offering");
         const prevReason = String(item.offering_reason || "").trim();
@@ -557,6 +563,8 @@
           alphai_enriched: true,
           alphai_stage: hit.stage || "",
           alphai_verified: !!hit.verified,
+          alphai_items: hit.items || [],
+          alphai_summary: hit.summary || "",
           offering_reason: mergedReason,
         });
       };
@@ -568,7 +576,39 @@
           nextCats[k] = Array.isArray(list) ? list.map(enrich) : list;
         }
       }
-      return Object.assign({}, base, { all_filings: nextAll, categories: nextCats });
+
+      // Surface AlphAI offering 8-Ks beyond BamSEC's truncated top-N preview (deduplicated by accession)
+      const orderedHits = (Array.isArray(ov.matches) && ov.matches.length)
+        ? ov.matches
+        : Object.entries(matches).map(([acc, h]) => Object.assign({ accession: acc }, h));
+
+      for (const hit of orderedHits) {
+        if (!hit || !hit.accession || matchedAccs.has(hit.accession)) continue;
+        matchedAccs.add(hit.accession);
+        const itemsTxt = Array.isArray(hit.items) && hit.items.length ? `Items ${hit.items.join(", ")}` : "Form 8-K";
+        const synth = {
+          category: "News",
+          form: "8-K",
+          group: "news",
+          title: hit.title || `${itemsTxt} — Securities Offering`,
+          date: hit.date || (hit.event_date || hit.filed_at || "").slice(0, 10),
+          url: hit.url || hit.exhibit_url || `https://www.bamsec.com/search?q=${encodeURIComponent(base.ticker || "")}`,
+          accession: hit.accession,
+          offering_related: true,
+          offering_reason: hit.label || (hit.stage ? `AlphAI · Offering (${hit.stage})` : "AlphAI · Offering"),
+          alphai_enriched: true,
+          alphai_only: true,
+          alphai_stage: hit.stage || "",
+          alphai_verified: !!hit.verified,
+          alphai_items: hit.items || [],
+          alphai_summary: hit.summary || "",
+        };
+        nextAll.push(synth);
+        if (!Array.isArray(nextCats.News)) nextCats.News = [];
+        nextCats.News.push(Object.assign({}, synth));
+      }
+
+      return Object.assign({}, base, { all_filings: nextAll, categories: nextCats, total: nextAll.length });
     },
 
     renderAlphaiControl(ticker) {
@@ -576,41 +616,128 @@
       if (!cfg.alphai_enabled) return null;
       const ov = News.alphaiOverlay;
       const st = (ov && ov.status) || App.alphai_status || {};
-      const remLabel = st.remaining_today != null ? `${st.remaining_today}/${st.daily_limit || 100} left` : "";
+      const remLabel = st.remaining_today != null ? `${Number(st.remaining_today).toLocaleString("en-US")}/${Number(st.daily_limit || 100).toLocaleString("en-US")} left` : "";
+      const cnt = (ov && ov.ok) ? (ov.match_count || Object.keys(ov.matches_by_accession || {}).length) : 0;
 
-      let label = "✦ Enrich 8-K";
+      let label = "Enrich 8-K";
       let extraCls = "";
-      let title = `Query AlphAI for Item 1.01/8-K offering disclosures on ${ticker}${remLabel ? ` (${remLabel})` : ""}`;
+      let title = `Query AlphAI for SEC Form 8-K securities offerings on ${ticker}${remLabel ? ` (${remLabel})` : ""}`;
 
       if (News.alphaiLoading) {
-        label = "✦ Enriching…";
+        label = "Enriching…";
         extraCls = " loading";
       } else if (ov && ov.ok) {
-        const cnt = ov.match_count || Object.keys(ov.matches_by_accession || {}).length;
-        label = cnt > 0 ? `✦ AlphAI +${cnt}` : "✦ AlphAI 0";
+        label = cnt > 0 ? `AlphAI +${cnt} ${News.alphaiPanelOpen ? "▴" : "▾"}` : "AlphAI 0";
         extraCls = cnt > 0 ? " hit" : " ok";
-        title = `AlphAI verified (${ov.cached ? "cached · 0 quota" : "live"})${remLabel ? ` · ${remLabel}` : ""} — Click to refresh`;
+        title = cnt > 0
+          ? `${cnt} offering 8-K hit(s) via AlphAI (${ov.cached ? "cached · 0 quota" : "live"}${remLabel ? ` · ${remLabel}` : ""}) — Click to ${News.alphaiPanelOpen ? "hide" : "view"} findings`
+          : `No offering 8-Ks found via AlphAI (${ov.cached ? "cached · 0 quota" : "live"}${remLabel ? ` · ${remLabel}` : ""}) — Click to refresh`;
       } else if (ov && ov.rate_limited) {
         const isDaily = ov.error_kind === "daily_exhausted" || ov.error_kind === "local_daily_cap";
-        label = isDaily ? `⏸ Cap (${ov.reset_utc || "00:00 UTC"})` : `⏳ 429 (${ov.retry_after || 60}s)`;
+        label = isDaily ? `Cap (${ov.reset_utc || "00:00 UTC"})` : `429 (${ov.retry_after || 60}s)`;
         extraCls = " warn";
         title = ov.error || ov.message || "AlphAI rate limit active";
       } else if (ov && ov.error) {
-        label = "✦ AlphAI !";
+        label = "AlphAI !";
         extraCls = " err";
         title = ov.error || "AlphAI enrichment error — click to retry";
       }
 
-      return U.el("button", {
+      const iconImg = U.el("img", {
+        src: "img/alphai/alphai-icon-white.svg",
+        alt: "AlphAI",
+        class: "alphai-btn-icon",
+        width: "12",
+        height: "12",
+      });
+
+      const mainBtn = U.el("button", {
         type: "button",
         class: "bamsec-alphai-btn" + extraCls,
         disabled: News.alphaiLoading,
         title,
         onclick: (e) => {
           e.stopPropagation();
-          News.loadAlphai(ticker, !!(ov && ov.ok));
+          if (ov && ov.ok && cnt > 0) {
+            News.alphaiPanelOpen = !News.alphaiPanelOpen;
+            News.renderBamsec();
+          } else {
+            News.loadAlphai(ticker, !!(ov && ov.ok));
+          }
         },
-      }, label);
+      }, iconImg, U.el("span", {}, label));
+
+      if (ov && ov.ok && cnt > 0) {
+        const refBtn = U.el("button", {
+          type: "button",
+          class: "bamsec-alphai-refresh",
+          disabled: News.alphaiLoading,
+          title: `Force refresh AlphAI 8-K lookup for ${ticker} (spends 1 call)`,
+          onclick: (e) => {
+            e.stopPropagation();
+            News.loadAlphai(ticker, true);
+          },
+        }, "↻");
+        return U.el("span", { class: "bamsec-alphai-group" }, mainBtn, refBtn);
+      }
+      return mainBtn;
+    },
+
+    renderAlphaiFindingsPanel(data) {
+      const cfg = (App.config && App.config.news) || {};
+      const ov = News.alphaiOverlay;
+      if (!cfg.alphai_enabled || !ov || !ov.ok || !News.alphaiPanelOpen) return null;
+      const hits = (Array.isArray(ov.matches) && ov.matches.length)
+        ? ov.matches
+        : Object.values(ov.matches_by_accession || {});
+      if (!hits.length) return null;
+
+      const baseAccs = new Set((News.bamsecData && News.bamsecData.all_filings || []).map((f) => f.accession).filter(Boolean));
+      const rows = hits.map((h) => {
+        const inBamsec = !!(h.accession && baseAccs.has(h.accession));
+        const stageTxt = h.stage ? String(h.stage).toUpperCase() : "OFFERING";
+        const itemsTxt = Array.isArray(h.items) && h.items.length ? `Item ${h.items.join(", ")}` : "8-K";
+        const url = h.url || h.exhibit_url || `https://www.bamsec.com/search?q=${encodeURIComponent(data.ticker || "")}`;
+        return U.el("div", {
+          class: "alphai-finding-row",
+          title: `${h.title || "8-K Offering"}${h.summary ? ` — ${h.summary}` : ""} (${h.accession || ""}) — Click to open filing`,
+          onclick: (e) => {
+            e.stopPropagation();
+            App.api().open_url(url);
+          },
+        },
+          U.el("span", { class: "tag-form news" }, "8-K"),
+          U.el("span", { class: "tag-form-sub offering" }, stageTxt),
+          U.el("span", { class: "tag-form-sub alphai" }, itemsTxt),
+          U.el("div", { class: "alphai-finding-text" },
+            U.el("div", { class: "alphai-finding-title" }, h.title || `${itemsTxt} — Securities Offering`),
+            h.summary ? U.el("div", { class: "alphai-finding-summary" }, h.summary) : null
+          ),
+          U.el("span", { class: "alphai-finding-meta" },
+            h.date || "",
+            !inBamsec ? U.el("span", { class: "alphai-archive-tag", title: "Found in AlphAI 8-K archive beyond BamSEC's latest preview" }, "Archive") : null
+          ),
+          U.el("span", { class: "bamsec-filing-link" }, "↗")
+        );
+      });
+
+      const hdr = U.el("div", { class: "alphai-panel-head" },
+        U.el("img", { src: "img/alphai/alphai-icon-white.svg", alt: "AlphAI", class: "alphai-btn-icon", width: "12", height: "12" }),
+        U.el("span", { class: "alphai-panel-title" }, `AlphAI 8-K Offering Findings (${hits.length})`),
+        U.el("span", { class: "muted", style: "font-size:10.5px;" }, ov.cached ? "cached · 0 quota" : "live · also added to Offerings & Dilution"),
+        U.el("div", { class: "spacer" }),
+        U.el("button", {
+          type: "button",
+          class: "alphai-panel-close",
+          title: "Hide AlphAI findings strip",
+          onclick: (e) => {
+            e.stopPropagation();
+            News.alphaiPanelOpen = false;
+            News.renderBamsec();
+          },
+        }, "✕")
+      );
+      return U.el("div", { class: "bamsec-alphai-panel", "data-alphai-panel": "1" }, hdr, ...rows);
     },
 
     onConfigChanged() {
@@ -750,6 +877,10 @@
         News.splitToggleBtn.title = splitOn
           ? "Split View ON (Wire News + Stock Info visible together) — Click to return to Tabbed view"
           : "Split View OFF — Click to show Wire News and Stock Info simultaneously with a resizable splitter";
+      }
+      if (News.tabBadge) {
+        const eff = News.getEffectiveBamsecData();
+        News.tabBadge.textContent = (eff && eff.total) ? eff.total : 0;
       }
       if (News.modeToggleBtn) {
         News.modeToggleBtn.style.display = bamsecEnabled ? "" : "none";
@@ -1023,7 +1154,10 @@
           ? U.el("span", {
             class: "tag-form-sub alphai",
             title: f.alphai_stage ? `Enriched via AlphAI (${f.alphai_stage})` : "Enriched via AlphAI"
-          }, f.alphai_stage ? `ALPHAI·${String(f.alphai_stage).toUpperCase()}` : "ALPHAI")
+          },
+            U.el("img", { src: "img/alphai/alphai-icon-white.svg", alt: "", class: "alphai-pill-icon", width: "9", height: "9" }),
+            f.alphai_stage ? `ALPHAI·${String(f.alphai_stage).toUpperCase()}` : "ALPHAI"
+          )
           : null,
         U.el("span", { class: "bamsec-filing-title" }, f.title),
         U.el("span", { class: "bamsec-filing-date" }, f.date),
@@ -1127,7 +1261,8 @@
         rows.length ? rows : U.el("div", { class: "muted", style: "padding:8px 4px;font-size:11.5px" }, "No filings in this category.")
       );
 
-      const body = U.el("div", { class: "bamsec-drawer-body" }, pillsWrap, listWrap);
+      const alphaiPanel = News.renderAlphaiFindingsPanel(data);
+      const body = U.el("div", { class: "bamsec-drawer-body" }, alphaiPanel, pillsWrap, listWrap);
       News.drawer.replaceChildren(head, body);
     },
 
@@ -1243,8 +1378,9 @@
         renderResults();
       };
 
+      const alphaiPanel = News.renderAlphaiFindingsPanel(data);
       renderResults();
-      News.fullView.replaceChildren(fullHead, pillsWrap, resultsWrap);
+      News.fullView.replaceChildren(...[fullHead, alphaiPanel, pillsWrap, resultsWrap].filter(Boolean));
     },
 
     toggleDrawer(forceOpen) {

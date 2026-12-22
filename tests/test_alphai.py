@@ -475,6 +475,34 @@ class TestAlphAIService(unittest.TestCase):
         alphai_payload = {
             "ok": True,
             "ticker": "BNGO",
+            "matches": [
+                {
+                    "source": "alphai",
+                    "accession": "0001411690-26-000062",
+                    "event_type": "offering",
+                    "stage": "priced",
+                    "verified": True,
+                    "items": ["1.01"],
+                    "title": "Bionano Prices Registered Direct Offering",
+                    "summary": "Item 1.01 securities purchase agreement for common stock.",
+                    "date": "12/20/26",
+                    "url": "https://www.sec.gov/Archives/edgar/data/1/ex.htm",
+                    "label": "AlphAI · Offering (priced)",
+                },
+                {
+                    "source": "alphai",
+                    "accession": "0001411690-26-000009",
+                    "event_type": "offering",
+                    "stage": "closed",
+                    "verified": True,
+                    "items": ["1.01", "3.02"],
+                    "title": "Prior Private Placement Closing",
+                    "summary": "Earlier offering outside BamSEC top-7 preview.",
+                    "date": "06/15/26",
+                    "url": "https://www.bamsec.com/filing/141169026000009",
+                    "label": "AlphAI · Offering (closed)",
+                },
+            ],
             "matches_by_accession": {
                 "0001411690-26-000062": {
                     "source": "alphai",
@@ -483,7 +511,19 @@ class TestAlphAIService(unittest.TestCase):
                     "verified": True,
                     "items": ["1.01"],
                     "label": "AlphAI · Offering (priced)",
-                }
+                },
+                "0001411690-26-000009": {
+                    "source": "alphai",
+                    "event_type": "offering",
+                    "stage": "closed",
+                    "verified": True,
+                    "items": ["1.01", "3.02"],
+                    "title": "Prior Private Placement Closing",
+                    "summary": "Earlier offering outside BamSEC top-7 preview.",
+                    "date": "06/15/26",
+                    "url": "https://www.bamsec.com/filing/141169026000009",
+                    "label": "AlphAI · Offering (closed)",
+                },
             },
         }
         merged = apply_alphai_overlay(bamsec_payload, alphai_payload)
@@ -496,6 +536,13 @@ class TestAlphAIService(unittest.TestCase):
         # Local 8-K/A match MUST be strictly preserved!
         self.assertTrue(f_8ka["offering_related"])
         self.assertEqual(f_8ka["offering_reason"], "Item 3.02 · Unregistered Equity")
+        # Unmatched archive hit beyond BamSEC's truncated preview MUST also be surfaced!
+        self.assertEqual(len(merged["all_filings"]), 3)
+        f_archive = merged["all_filings"][2]
+        self.assertTrue(f_archive["alphai_only"])
+        self.assertTrue(f_archive["offering_related"])
+        self.assertEqual(f_archive["accession"], "0001411690-26-000009")
+        self.assertEqual(f_archive["title"], "Prior Private Placement Closing")
 
     def test_bottle_routes_and_csrf_protection(self):
         from app.server import make_app

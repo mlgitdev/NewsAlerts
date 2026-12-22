@@ -296,18 +296,28 @@
           "Source: TradingView news feed (includes Benzinga, Dow Jones, Reuters, press releases)."));
 
       // Optional AlphAI SEC 8-K Offering Overlay
-      g.append(U.el("h3", {}, "AlphAI SEC 8-K Offering Overlay (Optional · Opt-In)"));
+      const alphaiHeader = U.el("div", { class: "alphai-settings-head", style: "grid-column:1/-1;" },
+        U.el("button", {
+          type: "button",
+          class: "alphai-logo-link",
+          title: "Open AlphAI Developer Portal (https://alphai.io/developers)",
+          onclick: () => App.api().open_url("https://alphai.io/developers"),
+        },
+          U.el("img", { src: "img/alphai/alphai-logo-white.svg", alt: "AlphAI", class: "alphai-settings-logo", height: "20" })
+        ),
+        U.el("span", { class: "alphai-settings-sub" }, "SEC Form 8-K Offering Overlay (Optional · Opt-In)")
+      );
+      g.append(alphaiHeader);
 
       const disclosure = U.el("div", { class: "alphai-disclosure", style: "grid-column:1/-1;" },
-        U.el("strong", {}, "Free-first & transparent disclosure: "),
-        "NewsAlerts' local BamSEC 8-K/6-K offering detection works out of the box with zero keys. ",
-        "When enabled below, NewsAlerts sends only the queried ticker symbol to ",
+        "When enabled, NewsAlerts sends the selected ticker to ",
         U.el("code", {}, "api.alphai.io"),
-        " using your personal API key (stored locally in ",
+        " for each lookup. ",
+        "AlphAI (optional) checks SEC Form 8-K filings for securities offerings using your own API key (stored locally in ",
         U.el("code", {}, "keys.toml"),
         ", never in ",
         U.el("code", {}, "config.json"),
-        " or backups) to catch Item 1.01-only placements."
+        " or backups). Local BamSEC 8-K/6-K detection continues to run free out of the box."
       );
       g.append(disclosure);
 
@@ -479,11 +489,22 @@
       const signupBtn = U.el("button", {
         type: "button",
         class: "btn sm",
+        title: "Register on alphai.io to get a free API key",
         onclick: () => App.api().open_url("https://alphai.io/auth/register?returnUrl=%2Faccount%2Fapi-keys"),
-      }, "Get API Key ↗");
+      },
+        U.el("img", { src: "img/alphai/alphai-icon-white.svg", alt: "", class: "alphai-btn-icon", width: "12", height: "12" }),
+        " Get API Key ↗"
+      );
+
+      const docsBtn = U.el("button", {
+        type: "button",
+        class: "btn sm",
+        title: "View AlphAI REST API & endpoints documentation",
+        onclick: () => App.api().open_url("https://alphai.io/developers"),
+      }, "API Docs ↗");
 
       const keyActions = U.el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;" },
-        saveKeyBtn, testKeyBtn, clearKeyBtn, signupBtn);
+        saveKeyBtn, testKeyBtn, clearKeyBtn, signupBtn, docsBtn);
 
       g.append(
         ...Settings.field("Enable AlphAI Overlay", enChk),

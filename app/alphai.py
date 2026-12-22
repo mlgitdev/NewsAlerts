@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 
 ALPHAI_BASE_URL = "https://api.alphai.io"
 ALPHAI_SIGNUP_URL = "https://alphai.io/auth/register?returnUrl=%2Faccount%2Fapi-keys"
-ALPHAI_DOCS_URL = "https://api.alphai.io/api/schema/"
+ALPHAI_DOCS_URL = "https://alphai.io/developers"
 
 TIER_PROFILES: dict[str, dict[str, Any]] = {
     "free": {
@@ -159,11 +159,59 @@ def _format_alphai_label(stage: str | None) -> str:
     return "AlphAI · Offering"
 
 
+def _format_short_date(event_date: str, filed_at: str) -> str:
+    """Format YYYY-MM-DD or ISO-8601 timestamp into MM/DD/YY matching BamSEC rows."""
+    raw = (event_date or "").strip() or (filed_at or "").strip()
+    if not raw:
+        return ""
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", raw)
+    if m:
+        return f"{m.group(2)}/{m.group(3)}/{m.group(1)[2:]}"
+    return raw[:10]
+
+
+def _filing_url_for_hit(accession: str, exhibit_url: str) -> str:
+    """Prefer validated SEC exhibit URL; fall back to canonical BamSEC filing URL."""
+    if exhibit_url and exhibit_url.lower().startswith(("http://", "https://")):
+        return exhibit_url
+    digits = _ACCESSION_DIGITS_RE.sub("", accession or "").lstrip("0")
+    if digits:
+        return f"https://www.bamsec.com/filing/{digits}"
+    return "https://www.sec.gov/edgar/searchedgar/companysearch"
+
+
+def _synth_alphai_filing(hit: dict[str, Any]) -> dict[str, Any]:
+    acc = str(hit.get("accession") or "")
+    items = list(hit.get("items") or [])
+    items_txt = f"Items {', '.join(items)}" if items else "8-K Offering"
+    title = str(hit.get("title") or "").strip() or f"{items_txt} — Securities Offering Disclosure"
+    return {
+        "category": "News",
+        "form": "8-K",
+        "group": "news",
+        "title": title,
+        "date": str(hit.get("date") or _format_short_date(str(hit.get("event_date") or ""), str(hit.get("filed_at") or ""))),
+        "url": str(hit.get("url") or _filing_url_for_hit(acc, str(hit.get("exhibit_url") or ""))),
+        "accession": acc,
+        "offering_related": True,
+        "offering_reason": str(hit.get("label") or _format_alphai_label(hit.get("stage"))),
+        "alphai_enriched": True,
+        "alphai_only": True,
+        "alphai_stage": str(hit.get("stage") or ""),
+        "alphai_verified": bool(hit.get("verified", False)),
+        "alphai_items": items,
+        "alphai_summary": str(hit.get("summary") or ""),
+        "alphai_exhibit_url": str(hit.get("exhibit_url") or ""),
+    }
+
+
 def apply_alphai_overlay(bamsec_payload: dict[str, Any], alphai_payload: dict[str, Any]) -> dict[str, Any]:
     """Return a copy of BamSEC filings enriched with AlphAI offering hits.
 
     Strictly preserves every local PR #154 offering_related=True match (including
     8-K/A amendments and 6-K filings) even if AlphAI returns empty or errors.
+    Any AlphAI offering 8-K beyond BamSEC's truncated landing-page preview is
+    appended cleanly (deduplicated by canonical accession) so +N hits are always visible.
     """
     out = copy.deepcopy(bamsec_payload or {})
     if not isinstance(alphai_payload, dict) or not alphai_payload.get("ok"):
@@ -172,6 +220,8 @@ def apply_alphai_overlay(bamsec_payload: dict[str, Any], alphai_payload: dict[st
     if not isinstance(matches, dict) or not matches:
         return out
 
+    matched_accs: set[str] = set()
+
     def _enrich_item(item: dict[str, Any]) -> None:
         acc = normalize_accession(item.get("accession"))
         if not acc or acc not in matches:
@@ -179,11 +229,13 @@ def apply_alphai_overlay(bamsec_payload: dict[str, Any], alphai_payload: dict[st
         hit = matches[acc]
         if not isinstance(hit, dict):
             return
+        matched_accs.add(acc)
         item["offering_related"] = True
         item["alphai_enriched"] = True
         item["alphai_stage"] = str(hit.get("stage") or "")
         item["alphai_verified"] = bool(hit.get("verified", False))
         item["alphai_items"] = list(hit.get("items") or [])
+        item["alphai_summary"] = str(hit.get("summary") or "")
         item["alphai_exhibit_url"] = str(hit.get("exhibit_url") or "")
         label = str(hit.get("label") or _format_alphai_label(hit.get("stage")))
         existing = str(item.get("offering_reason") or "").strip()
@@ -202,6 +254,29 @@ def apply_alphai_overlay(bamsec_payload: dict[str, Any], alphai_payload: dict[st
                 for f in items:
                     if isinstance(f, dict):
                         _enrich_item(f)
+
+    # Surface AlphAI offering 8-Ks beyond BamSEC's truncated preview (deduplicated by accession)
+    ordered_hits = alphai_payload.get("matches")
+    if not isinstance(ordered_hits, list) or not ordered_hits:
+        ordered_hits = [dict(v, accession=k) for k, v in matches.items() if isinstance(v, dict)]
+
+    all_list = out.setdefault("all_filings", [])
+    cats_dict = out.setdefault("categories", {})
+    added = 0
+    for hit in ordered_hits:
+        if not isinstance(hit, dict):
+            continue
+        acc = normalize_accession(hit.get("accession"))
+        if not acc or acc in matched_accs:
+            continue
+        matched_accs.add(acc)
+        synth = _synth_alphai_filing(hit)
+        all_list.append(synth)
+        if isinstance(cats_dict, dict):
+            cats_dict.setdefault("News", []).append(copy.deepcopy(synth))
+        added += 1
+    if added:
+        out["total"] = len(all_list)
     return out
 
 
@@ -836,6 +911,22 @@ class AlphAIService:
                     exhibit_url = str(filing.get("exhibit_url") or "").strip()
                     if exhibit_url and not exhibit_url.lower().startswith(("http://", "https://")):
                         exhibit_url = ""
+                    filed_at = str(filing.get("filed_at") or row.get("published_at") or "").strip()
+                    event_date = str(filing.get("event_date") or "").strip()
+                    title = str(
+                        row.get("title")
+                        or row.get("headline")
+                        or ev.get("title")
+                        or ""
+                    ).strip()
+                    summary = str(
+                        row.get("summary")
+                        or ev.get("summary")
+                        or ""
+                    ).strip()
+                    if not title:
+                        items_txt = f"Items {', '.join(items_list)}" if items_list else "Form 8-K"
+                        title = f"{items_txt} — Securities Offering"
                     matches_by_accession[acc] = {
                         "source": "alphai",
                         "accession": acc,
@@ -844,17 +935,28 @@ class AlphAIService:
                         "verified": bool(ev.get("verified", False)),
                         "items": items_list,
                         "primary_item": str(filing.get("primary_item") or ""),
-                        "filed_at": str(filing.get("filed_at") or ""),
-                        "event_date": str(filing.get("event_date") or ""),
+                        "filed_at": filed_at,
+                        "event_date": event_date,
+                        "date": _format_short_date(event_date, filed_at),
+                        "title": title,
+                        "summary": summary,
                         "exhibit_url": exhibit_url,
+                        "url": _filing_url_for_hit(acc, exhibit_url),
                         "label": _format_alphai_label(stage),
                     }
+
+            ordered_matches = sorted(
+                matches_by_accession.values(),
+                key=lambda x: str(x.get("filed_at") or x.get("event_date") or ""),
+                reverse=True,
+            )
 
             payload = {
                 "ok": True,
                 "ticker": sym,
                 "cached": False,
-                "match_count": len(matches_by_accession),
+                "match_count": len(ordered_matches),
+                "matches": ordered_matches,
                 "matches_by_accession": matches_by_accession,
                 "timestamp": now_after,
                 "status": self.get_status(daily_cap_override=daily_cap_override),
