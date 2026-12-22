@@ -10,8 +10,78 @@ permissions:
   contents: write
 
 jobs:
+  detect-changes:
+    name: Detect Change Scope (File Types + Title)
+    runs-on: ubuntu-latest
+    outputs:
+      run_builds: ${{ steps.classify.outputs.run_builds }}
+      run_fast_tests: ${{ steps.classify.outputs.run_fast_tests }}
+      files_docs_only: ${{ steps.classify.outputs.files_docs_only }}
+      title_skip_intent: ${{ steps.classify.outputs.title_skip_intent }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Classify CI Scope (File Types + PR Title / Commit Markers)
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          PUSH_AFTER_SHA: ${{ github.sha }}
+        run: |
+          if [[ "${EVENT_NAME}" == "pull_request" ]]; then
+            BASE_SHA="${PR_BASE_SHA}"
+            HEAD_SHA="${PR_HEAD_SHA}"
+            TITLE="${PR_TITLE}"
+          else
+            BASE_SHA="${PUSH_BEFORE_SHA}"
+            HEAD_SHA="${PUSH_AFTER_SHA}"
+            TITLE="$(git log -1 --pretty=%s "${HEAD_SHA}")"
+          fi
+          python3 scripts/ci_change_classifier.py \
+            --base "${BASE_SHA}" \
+            --head "${HEAD_SHA}" \
+            --title "${TITLE}"
+
+  unit-tests-fast:
+    name: Fast Python Unit Tests (Docs + Tests Only)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_fast_tests == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install lightweight test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pywebview requests tzdata bottle pillow
+
+      - name: Syntax Compilation & Unit Tests
+        run: |
+          python3 -m compileall -q app run_app.py scripts
+          python3 -m unittest discover -s tests -p "test_*.py"
+
   test-and-build-windows:
     name: Windows x64 Build & Validation
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_builds == 'true'
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -50,6 +120,8 @@ jobs:
 
   test-and-build-macos:
     name: macOS arm64 Build & Validation
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_builds == 'true'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -89,6 +161,8 @@ jobs:
 
   test-and-build-linux:
     name: Linux x64 Build & Validation
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_builds == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -132,6 +206,8 @@ jobs:
 
   test-and-build-linux-arm64:
     name: Linux arm64 Build & Validation
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_builds == 'true'
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout repository
