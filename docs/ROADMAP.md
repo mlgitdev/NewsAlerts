@@ -8,7 +8,9 @@ description: Official feature roadmap for NewsAlerts — SEC dilution intelligen
 # 🗺️ NewsAlerts Feature Roadmap
 
 <p>
-  <img src="../assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="36" />
+  <a href="https://app.theforgingcompany.lekars.com/" target="_blank" rel="noopener" title="The Forging Company — Software built to endure">
+    <img src="../assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="36" />
+  </a>
 </p>
 
 **NewsAlerts' Single Source of Truth for planned and in-progress product features.**  
@@ -36,6 +38,7 @@ Published live at **[mlgitdev.github.io/NewsAlerts/roadmap](https://mlgitdev.git
 | **Opt-In AlphAI AI-Enriched News & 1–10 Relevance Scoring** | **Tracked** | [#168](https://github.com/mlgitdev/NewsAlerts/issues/168) | Optional BYOK integration with [AlphAI News](https://alphai.io/developers) surfacing AI-enriched financial news, per-ticker analysis, and `1–10` relevance score filters alongside the free wire, sharing `app/alphai.py` quota/cache guards and MCP-Ready service contracts. |
 | **Opt-In AlphAI Radar (Unusual News Activity & Tone Signals)** | **Tracked** | [#169](https://github.com/mlgitdev/NewsAlerts/issues/169) | Optional BYOK integration with [AlphAI Radar](https://alphai.io/developers) surfacing stocks drawing abnormal news volume versus expected baseline, overall tone, and driving headlines across watchlist/screener tickers. |
 | **Opt-In AlphAI SEC Form 4 Insider Trading Tracker** | **Tracked** | [#170](https://github.com/mlgitdev/NewsAlerts/issues/170) | Optional BYOK integration with [AlphAI Insider Trading Tracker](https://alphai.io/developers) grouping & scoring director, officer, and 10%+ owner SEC Form 4 filings inside BamSEC Ownership and Stock Info while preserving zero-key BamSEC filings. |
+| **Free-Tier Earnings Results Pane & Window Highlight Icon (+ Opt-In AlphAI Earnings)** | **Tracked** | [#173](https://github.com/mlgitdev/NewsAlerts/issues/173) | Dedicated **`📊 Earnings`** News sub-tab with a highlight icon synced to `news.recency_hours` (amber due-soon vs. live released/beat/miss badge), combining zero-key TradingView schedule + live SEC `8-K Item 2.02` detection, optional Free-tier Finnhub (`60/min`) actual EPS/revenue surprises, and optional BYOK AlphAI structured earnings reads (`verdict`, guidance vs. actuals, 50-ticker batch calendar) on an MCP-Ready `app/earnings.py` service layer. |
 | **Expanded SEC EDGAR & Multi-Provider Catalyst Integrations** | **Planned (Issue pending)** | *Pending `feat` issue* | Modular, opt-in filing and catalyst enrichment hooks (e.g., official SEC EDGAR `submissions` metadata and additional free/BYOK financial event feeds) built on the same free-first, non-blocking overlay contract. |
 | **Official Benzinga API Provider & Dedicated Ticker Tab** | **Tracked** | [#160](https://github.com/mlgitdev/NewsAlerts/issues/160) | Opt-in BYOK integration with the [Official Benzinga API Suite](https://www.benzinga.com/apis/data) alongside the free zero-key wire: Settings onboarding with Benzinga branding icon + **Register / Get API Key** link ([request-trial](https://www.benzinga.com/apis/request-trial), key stored locally in `keys.toml`), plus a **dedicated Benzinga stock sub-tab** showing structured per-ticker catalysts beyond headlines (Newsroom, Why Is It Moving, Analyst Ratings & Price Targets, Earnings/Guidance, and Signals adapted to key entitlements). Built on the MCP-Ready Service Layer so future MCP tools can query Benzinga data directly. |
 
