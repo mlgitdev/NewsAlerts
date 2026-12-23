@@ -211,6 +211,22 @@ NewsAlerts integrates live SEC EDGAR filing intelligence via BamSEC (by AlphaSen
 
 NewsAlerts' local zero-key BamSEC 8-K/6-K offering detection runs out of the box. For traders who want to catch **Item 1.01-only** private placements whose BamSEC titles omit Item 3.02 or explicit offering keywords, NewsAlerts provides an optional **AlphAI SEC 8-K Offering Overlay** in **Settings → News**:
 
+<p align="center">
+  <a href="img/alphai_settings.png">
+    <img src="img/alphai_settings.png" alt="Settings -> News: Opt-In AlphAI SEC Form 8-K Offering Overlay" width="90%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <br>
+  <small><em>Settings → News: Opt-in AlphAI SEC Form 8-K Offering Overlay with transparent disclosure, isolated <code>keys.toml</code> storage, automatic tier calibration, and live quota telemetry.</em></small>
+</p>
+
+<p align="center">
+  <a href="img/alphai_trigger_modes.png">
+    <img src="img/alphai_trigger_modes.png" alt="AlphAI Trigger Mode Selector: On-Demand vs Auto on Ticker Select" width="65%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
+  </a>
+  <br>
+  <small><em>Trigger Mode options: On-Demand (recommended for Free tier) or Auto on ticker select backed by the per-ticker LRU cache.</em></small>
+</p>
+
 1. **Strictly Opt-In (`news.alphai_enabled: false` by default)**:
    - When disabled, zero calls are made to `api.alphai.io`.
    - When enabled, NewsAlerts sends only the queried US equity ticker symbol to `api.alphai.io` using your personal key (no telemetry; zero browser CORS calls).

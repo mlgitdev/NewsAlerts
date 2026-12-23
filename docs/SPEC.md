@@ -179,6 +179,27 @@ A lightweight cross-platform desktop trading terminal (`Windows x64`, `macOS arm
     </tr>
     <tr>
       <td width="32%" valign="top">
+        <h3><a href="https://alphai.io/developers" target="_blank">AlphAI</a> Opt-In SEC 8-K Offering Overlay</h3>
+        <p><b>Optional BYOK Item 1.01 placement radar with Free/Basic/Pro rate-limit guards</b></p>
+        <ul>
+          <li><b>Strictly Opt-In &amp; Free-First</b>: Disabled by default; local BamSEC 8-K/6-K detection runs zero-key out of the box.</li>
+          <li><b>Isolated <code>keys.toml</code> Storage</b>: Personal API key saved strictly in <code>APP_DIR/keys.toml</code> (never in <code>config.json</code> or backups) with live tier calibration and quota telemetry.</li>
+          <li><b>On-Demand &amp; Auto Trigger Modes</b>: Default On-Demand <code>Enrich 8-K</code> button protects Free-tier budgets, or switch to cached Auto mode on ticker select.</li>
+          <li><b>Full Findings Strip</b>: Surfaces both matched BamSEC rows and archive 8-K hits beyond BamSEC's preview with stage pills, SEC items, and 1-click filing links.</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="img/alphai_settings.png" target="_blank">
+          <img src="img/alphai_settings.png" alt="Settings -> News: Opt-In AlphAI SEC Form 8-K Offering Overlay" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        </a>
+        <br><br>
+        <a href="img/alphai_trigger_modes.png" target="_blank">
+          <img src="img/alphai_trigger_modes.png" alt="AlphAI Trigger Mode Selector: On-Demand vs Auto on Ticker Select" width="75%" style="border-radius:6px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.3);" />
+        </a>
+      </td>
+    </tr>
+    <tr>
+      <td width="32%" valign="top">
         <h3>🩳 Institutional Short Borrow Locates</h3>
         <p><b>Real-time broker-grade locate availability and short squeeze detection</b></p>
         <ul>
