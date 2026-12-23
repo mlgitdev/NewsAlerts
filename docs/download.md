@@ -8,7 +8,9 @@ description: Official multi-OS downloads for NewsAlerts — Institutional US sma
 # ⬇️ Download NewsAlerts
 
 <p>
-  <img src="../assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="36" />
+  <a href="https://app.theforgingcompany.lekars.com/" target="_blank" rel="noopener" title="The Forging Company — Software built to endure">
+    <img src="../assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="36" />
+  </a>
 </p>
 
 **Institutional-grade, real-time US small-cap momentum screener, high-of-day tape, and news intelligence terminal by The Forging Company.**  

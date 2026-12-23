@@ -11,13 +11,19 @@
 <body>
   <header class="na-topbar">
     <div class="na-topbar-inner">
-      <a class="na-brand" href="{{ '/' | relative_url }}" title="NewsAlerts by The Forging Company">
-        <img src="{{ '/assets/app_icon_transparent.png' | relative_url }}" alt="NewsAlerts Logo" width="28" height="28">
+      <div class="na-brand">
+        <a class="na-brand-home" href="{{ '/' | relative_url }}" title="NewsAlerts Documentation Home">
+          <img src="{{ '/assets/app_icon_transparent.png' | relative_url }}" alt="NewsAlerts Logo" width="28" height="28">
+        </a>
         <span class="na-brand-sep" aria-hidden="true"></span>
-        <img src="{{ '/assets/the_forging_company_mark.png' | relative_url }}" alt="The Forging Company" class="na-brand-studio" width="22" height="22">
-        <span class="na-brand-name">NewsAlerts</span>
-        <span class="na-brand-tag">Docs</span>
-      </a>
+        <a class="na-brand-studio-link" href="https://app.theforgingcompany.lekars.com/" target="_blank" rel="noopener" title="The Forging Company — Software built to endure">
+          <img src="{{ '/assets/the_forging_company_mark.png' | relative_url }}" alt="The Forging Company" class="na-brand-studio" width="22" height="22">
+        </a>
+        <a class="na-brand-home" href="{{ '/' | relative_url }}" title="NewsAlerts Documentation Home">
+          <span class="na-brand-name">NewsAlerts</span>
+          <span class="na-brand-tag">Docs</span>
+        </a>
+      </div>
       <nav class="na-topnav" aria-label="Primary links">
         <a class="na-nav-pill{% if page.url == '/' or page.url == '/index.html' %} active{% endif %}" href="{{ '/' | relative_url }}">Home</a>
         <a class="na-nav-pill{% if page.url contains '/docs/wiki/' %} active{% endif %}" href="{{ '/docs/wiki/Home' | relative_url }}">Wiki Guides</a>

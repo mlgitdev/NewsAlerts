@@ -7,7 +7,7 @@
 <p align="center">
   <img src="assets/app_icon_transparent.png" alt="NewsAlerts Logo" width="76" height="76" style="vertical-align:middle;" />
   <span style="display:inline-block; vertical-align:middle; margin:0 16px; color:#334155; font-size:28px; font-weight:200;">|</span>
-  <a href="https://app.theforgingcompany.lekars.com/NewsAlerts/" style="text-decoration:none;">
+  <a href="https://app.theforgingcompany.lekars.com/" style="text-decoration:none;" title="The Forging Company — Software built to endure">
     <img src="assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="48" style="vertical-align:middle;" />
   </a>
   <br><br>
@@ -497,7 +497,7 @@ If package verification fails during a release run on `main`:
 NewsAlerts is developed by **The Forging Company** (*Software built to endure*, maintained by [@mlgitdev](https://github.com/mlgitdev)) and licensed under the **[Apache License 2.0](LICENSE)**.
 
 <p align="center">
-  <a href="https://app.theforgingcompany.lekars.com/NewsAlerts/">
+  <a href="https://app.theforgingcompany.lekars.com/" title="The Forging Company — Software built to endure">
     <img src="assets/the_forging_company_logo.png" alt="The Forging Company — Software built to endure" height="44" />
   </a>
   <br>
