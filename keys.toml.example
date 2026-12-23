@@ -13,3 +13,6 @@ mode = "auto" # "auto", "alpaca", or "heuristics"
 [telegram]
 bot_token = ""
 admin_chat_id = ""
+
+[alphai]
+api_key = ""

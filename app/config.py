@@ -4,9 +4,17 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 import sys
 import threading
 from pathlib import Path, PurePosixPath
+
+try:
+    import tomllib
+except ImportError:  # pragma: no cover
+    import tomli as tomllib  # type: ignore
+
+_SECRETS_LOCK = threading.RLock()
 
 def get_app_dir() -> Path:
     """Resolve and ensure the application data directory exists across all operating systems.
@@ -111,6 +119,88 @@ def find_secrets_file() -> Path | None:
             return p
     return None
 
+
+def read_secret_value(section: str, key: str, path: Path | None = None) -> str:
+    """Read a single string secret from [section].key in keys.toml without logging it."""
+    target = path if path is not None else find_secrets_file()
+    if not target or not target.is_file():
+        return ""
+    try:
+        with _SECRETS_LOCK:
+            with open(target, "rb") as f:
+                data = tomllib.load(f)
+        sec = data.get(section)
+        if isinstance(sec, dict):
+            val = sec.get(key)
+            if val is not None:
+                return str(val).strip()
+    except Exception:
+        return ""
+    return ""
+
+
+def save_secret_value(section: str, key: str, value: str, path: Path | None = None) -> Path:
+    """Atomically create or update [section].key in keys.toml while preserving other sections."""
+    target = path if path is not None else (APP_DIR / "keys.toml")
+    sec_name = str(section or "").strip()
+    key_name = str(key or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_\-]+", sec_name) or not re.fullmatch(r"[A-Za-z0-9_\-]+", key_name):
+        raise ValueError("Invalid TOML section or key name")
+
+    # Strip control characters and encode as a valid TOML basic string
+    clean_val = str(value or "").replace("\r", "").replace("\n", "").strip()
+    encoded = json.dumps(clean_val)
+    new_line = f"{key_name} = {encoded}"
+
+    with _SECRETS_LOCK:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        existing_lines: list[str] = []
+        if target.is_file():
+            try:
+                existing_lines = target.read_text(encoding="utf-8").splitlines()
+            except Exception:
+                existing_lines = []
+
+        sec_header_re = re.compile(r"^\s*\[([^\]]+)\]\s*(?:#.*)?$")
+        key_re = re.compile(rf"^\s*{re.escape(key_name)}\s*=")
+
+        out_lines: list[str] = []
+        in_section = False
+        section_found = False
+        key_updated = False
+
+        for line in existing_lines:
+            m = sec_header_re.match(line)
+            if m:
+                if in_section and not key_updated:
+                    out_lines.append(new_line)
+                    key_updated = True
+                in_section = (m.group(1).strip() == sec_name)
+                if in_section:
+                    section_found = True
+                out_lines.append(line)
+                continue
+            if in_section and key_re.match(line):
+                out_lines.append(new_line)
+                key_updated = True
+            else:
+                out_lines.append(line)
+
+        if in_section and not key_updated:
+            out_lines.append(new_line)
+            key_updated = True
+        elif not section_found:
+            if out_lines and out_lines[-1].strip():
+                out_lines.append("")
+            out_lines.append(f"[{sec_name}]")
+            out_lines.append(new_line)
+
+        text = "\n".join(out_lines) + "\n"
+        tmp = target.with_suffix(".tmp")
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(target)
+    return target
+
 DEFAULT_STRATEGIES = [
     {"name": "Low Float - Former Momo Stock", "family": "low", "trigger": "hod",
      "float_max": 20e6, "relvol_min": 1.5, "hi52_ratio_min": 2.0},
@@ -196,6 +286,10 @@ DEFAULT_CONFIG = {
         "bamsec_drawer_open": True,
         "stock_info_split": False,
         "stock_info_split_pct": 55,
+        "alphai_enabled": False,
+        "alphai_mode": "manual",
+        "alphai_daily_cap": 0,
+        "alphai_cache_hours": 6,
     },
     "screens": [
         {
@@ -293,6 +387,27 @@ def _merge(base: dict, override: dict) -> dict:
         except (TypeError, ValueError):
             split_pct = 55
         out["news"]["stock_info_split_pct"] = max(20, min(80, split_pct))
+        out["news"]["alphai_enabled"] = bool(out["news"].get("alphai_enabled", False))
+        mode = str(out["news"].get("alphai_mode", "manual") or "manual").strip().lower()
+        out["news"]["alphai_mode"] = mode if mode in ("manual", "auto") else "manual"
+        raw_cap = out["news"].get("alphai_daily_cap", 0)
+        try:
+            if isinstance(raw_cap, bool):
+                raise ValueError("bool not allowed")
+            cap_val = int(round(float(raw_cap)))
+        except (TypeError, ValueError):
+            cap_val = 0
+        out["news"]["alphai_daily_cap"] = max(0, min(1000000, cap_val))
+        raw_ttl = out["news"].get("alphai_cache_hours", 6)
+        try:
+            if isinstance(raw_ttl, bool):
+                raise ValueError("bool not allowed")
+            ttl_val = int(round(float(raw_ttl)))
+        except (TypeError, ValueError):
+            ttl_val = 6
+        out["news"]["alphai_cache_hours"] = max(1, min(24, ttl_val))
+        # Ensure raw API key is never accidentally persisted inside config.json
+        out["news"].pop("alphai_api_key", None)
     if "updates" not in out or not isinstance(out["updates"], dict):
         out["updates"] = {"check_on_startup": True, "skipped_version": ""}
     else:

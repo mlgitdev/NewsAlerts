@@ -44,6 +44,25 @@ NewsAlerts connects directly to low-latency institutional news wires—including
    - Dual presentation modes: **⚡ Collapsible Accordion Drawer** at the top of the news panel or **📑 Sub-Tabs View** (`📰 Wire News` / `📑 BamSEC Filings`).
    - Categorized filings with color-coded badges: News (`6-K`/`8-K`), Dilution & Offerings (`S-1`/`S-3`/`F-3`/`424B*` **plus offering-related `8-K`/`6-K` placements** such as Item 3.02 / Unregistered Sales of Equity Securities, Registered Directs, PIPEs, and ATMs highlighted with a compact rose **`OFFERING`** pill while remaining in News and appearing once under All), Ownership (`Form 3`/`4`/`SC 13D`), and Financials (`10-K`/`10-Q`).
    - **Togglable Opt-Out in Settings**: Enabled by default (`news.bamsec_enabled = true`), but can be completely disabled in **Settings &rarr; General**. When opted out, all BamSEC header buttons, badges, drawers, sub-tabs, and background scraper network requests are completely suppressed.
+7. **Optional Opt-In AlphAI SEC 8-K Offering Overlay (BYOK, v3.8.0)**:
+   - Disabled by default (`news.alphai_enabled = false`) so NewsAlerts remains 100% free-first.
+   - Configure in **Settings &rarr; News** using your personal key stored strictly in `<APP_DIR>/keys.toml` (`[alphai] api_key`), with **On-Demand (`Enrich 8-K`)** triggering by default (or optional **Auto on ticker select** backed by a 1–24h per-ticker cache), automatic Free/Basic/Pro tier calibration on **Test Key**, `429 Retry-After` and `00:00 UTC` daily-quota protection, and non-blocking accession-matched `OFFERING` + `ALPHAI` stage badges plus a collapsible **AlphAI 8-K Offering Findings** strip (strictly preserving all zero-key local matches).
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_settings.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_settings.png" alt="Settings -> News: Opt-In AlphAI SEC Form 8-K Offering Overlay" width="85%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <br>
+  <small><em>Settings &rarr; News (v3.8.0): Opt-in AlphAI SEC Form 8-K Offering Overlay with isolated <code>keys.toml</code> storage, automatic tier calibration, and live daily/burst quota status.</em></small>
+</p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_trigger_modes.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_trigger_modes.png" alt="AlphAI Trigger Mode Selector: On-Demand vs Auto" width="60%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
+  </a>
+  <br>
+  <small><em>Trigger Mode options: On-Demand (recommended for Free tier) or Auto on ticker select (cached per ticker).</em></small>
+</p>
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/bamsec_8k_offerings.png">

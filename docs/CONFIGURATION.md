@@ -205,3 +205,35 @@ NewsAlerts integrates live SEC EDGAR filing intelligence via BamSEC (by AlphaSen
    - `⚡ Collapsible Drawer (Top Accordion)`: Default accordion above news headlines with category filter pills and color-coded badges.
    - `📑 Sub-Tabs (Wire News / BamSEC Filings)`: Dedicated full-pane explorer with instant keyword search and category filters.
 
+---
+
+## 11. Opt-In AlphAI SEC 8-K Offering Overlay (BYOK)
+
+NewsAlerts' local zero-key BamSEC 8-K/6-K offering detection runs out of the box. For traders who want to catch **Item 1.01-only** private placements whose BamSEC titles omit Item 3.02 or explicit offering keywords, NewsAlerts provides an optional **AlphAI SEC 8-K Offering Overlay** in **Settings → News**:
+
+<p align="center">
+  <a href="img/alphai_settings.png">
+    <img src="img/alphai_settings.png" alt="Settings -> News: Opt-In AlphAI SEC Form 8-K Offering Overlay" width="90%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <br>
+  <small><em>Settings → News: Opt-in AlphAI SEC Form 8-K Offering Overlay with transparent disclosure, isolated <code>keys.toml</code> storage, automatic tier calibration, and live quota telemetry.</em></small>
+</p>
+
+<p align="center">
+  <a href="img/alphai_trigger_modes.png">
+    <img src="img/alphai_trigger_modes.png" alt="AlphAI Trigger Mode Selector: On-Demand vs Auto on Ticker Select" width="65%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
+  </a>
+  <br>
+  <small><em>Trigger Mode options: On-Demand (recommended for Free tier) or Auto on ticker select backed by the per-ticker LRU cache.</em></small>
+</p>
+
+1. **Strictly Opt-In (`news.alphai_enabled: false` by default)**:
+   - When disabled, zero calls are made to `api.alphai.io`.
+   - When enabled, NewsAlerts sends only the queried US equity ticker symbol to `api.alphai.io` using your personal key (no telemetry; zero browser CORS calls).
+2. **Isolated Key Storage (`<APP_DIR>/keys.toml`)**:
+   - Your AlphAI key is saved exclusively under `[alphai]` (`api_key = "..."`) in `<APP_DIR>/keys.toml`—never written to `config.json`, never exported in Settings backups, and masked in UI status badges.
+3. **Free-Tier Protection & Automatic Basic/Pro Tier Calibration**:
+   - **On-Demand Default (`news.alphai_mode: "manual"`)**: Adds a compact **`✦ Enrich 8-K`** button to BamSEC Drawer and Full-Tab headers so browsing tickers never silently spends your `100/day` Free budget. Optional `Auto on ticker select` mode is backed by a configurable `1–24h` per-ticker cache (default `6h`).
+   - **Test / Validate Key**: Probes `GET /api/news/?page_size=1` and auto-calibrates rate limits upward from the Free baseline (`20/min`, `100/day`, `80/day` soft cap, `page_size=20`) to **Basic** (`60/min`, `10,000/day`) or **Pro** (`150/min`, `100,000/day`, `page_size=50`).
+   - **Automatic Rate-Limit Cooldowns**: Honors HTTP `429` `Retry-After` burst cooldowns and pauses automatically until `00:00 UTC` (`X-RateLimit-Reset`) when daily quota hits `0` (persisted in `<APP_DIR>/alphai_quota.json` across restarts), while strictly preserving all local BamSEC offering matches.
+

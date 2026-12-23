@@ -87,6 +87,7 @@ class Api:
             "app_dir": str(APP_DIR),
             "secrets_file": str(sec_file) if sec_file else "",
             "has_keys_toml": bool(sec_file and sec_file.is_file()),
+            "alphai_status": self.get_alphai_status(),
         }
 
     def get_version(self) -> dict:
@@ -244,6 +245,77 @@ class Api:
         if hasattr(self._app, "bamsec"):
             return self._app.bamsec.get_filings(ticker, force=force)
         return {"ticker": ticker, "company": ticker, "bamsec_url": "", "categories": {}, "all_filings": [], "total": 0, "error": "BamSEC not available"}
+
+    # -------------------------------------------------------- alphai overlay
+    def _alphai_service(self):
+        svc = getattr(self._app, "alphai", None)
+        if svc is None:
+            from .alphai import AlphAIService
+            from .config import APP_DIR
+            svc = AlphAIService(app_dir=APP_DIR)
+            self._app.alphai = svc
+        return svc
+
+    def _news_cfg(self) -> dict:
+        raw_cfg = None
+        if hasattr(self._app, "cfg") and hasattr(self._app.cfg, "get"):
+            cand = self._app.cfg.get()
+            if isinstance(cand, dict):
+                raw_cfg = cand
+        if raw_cfg is None:
+            cand = getattr(self._app, "config", None)
+            raw_cfg = cand if isinstance(cand, dict) else {}
+        news = raw_cfg.get("news", {})
+        return news if isinstance(news, dict) else {}
+
+    def get_alphai_status(self) -> dict:
+        ncfg = self._news_cfg()
+        cap = int(ncfg.get("alphai_daily_cap") or 0)
+        st = self._alphai_service().get_status(daily_cap_override=cap if cap > 0 else None)
+        st["enabled"] = bool(ncfg.get("alphai_enabled", False))
+        st["mode"] = str(ncfg.get("alphai_mode", "manual") or "manual")
+        st["cache_hours"] = int(ncfg.get("alphai_cache_hours") or 6)
+        st["daily_cap_setting"] = cap
+        return st
+
+    def save_alphai_key(self, api_key: str = "") -> dict:
+        st = self._alphai_service().set_api_key(api_key)
+        full = self.get_alphai_status()
+        full.update({k: v for k, v in st.items() if k != "enabled"})
+        if hasattr(self._app, "bus") and self._app.bus is not None:
+            self._app.bus.emit("alphai_status", full)
+        return full
+
+    def test_alphai(self, api_key: str = "") -> dict:
+        res = self._alphai_service().validate_key(api_key=api_key)
+        st = self.get_alphai_status()
+        if hasattr(self._app, "bus") and self._app.bus is not None:
+            self._app.bus.emit("alphai_status", st)
+        if isinstance(res, dict) and "status" not in res:
+            res["status"] = st
+        return res
+
+    def get_bamsec_alphai(self, ticker: str, force: bool = False) -> dict:
+        ncfg = self._news_cfg()
+        if not ncfg.get("bamsec_enabled", True) or not ncfg.get("alphai_enabled", False):
+            return {
+                "ok": False,
+                "disabled": True,
+                "ticker": ticker,
+                "matches_by_accession": {},
+                "status": self.get_alphai_status(),
+            }
+        cap = int(ncfg.get("alphai_daily_cap") or 0)
+        ttl_h = int(ncfg.get("alphai_cache_hours") or 6)
+        res = self._alphai_service().enrich_ticker(
+            ticker,
+            force=bool(force),
+            cache_hours=ttl_h,
+            daily_cap_override=cap if cap > 0 else None,
+        )
+        if hasattr(self._app, "bus") and self._app.bus is not None and isinstance(res, dict) and res.get("status"):
+            self._app.bus.emit("alphai_status", self.get_alphai_status())
+        return res
 
     def get_stock_info(self, ticker: str, force: bool = False):
         if hasattr(self._app, "profiles") and self._app.profiles is not None:
