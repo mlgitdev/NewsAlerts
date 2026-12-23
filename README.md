@@ -1,37 +1,38 @@
 # Release Download Metrics — `mlgitdev/NewsAlerts`
 
-> Last snapshot: `2026-12-22T20:43:24Z` (UTC) · Automated via GitHub Releases API (`download_count`).
+> Last snapshot: `2026-12-23T06:00:39Z` (UTC) · Automated via GitHub Releases API (`download_count`).
 > Note: GitHub does not track `Code > Download ZIP` or auto-generated release source archives.
 
 ## Latest Summary
 
 | Metric | Value | Change vs. Prior Snapshot |
 |---|---:|---:|
-| Releases | 38 | — |
-| Total Asset Downloads | **240** | 0 |
-| Binary/Installer Downloads (excl. `.md`) | **206** | 0 |
+| Releases | 39 | — |
+| Total Asset Downloads | **249** | +9 |
+| Binary/Installer Downloads (excl. `.md`) | **214** | +8 |
 | Stars / Forks | 5 / 0 | — |
-| Cumulative Page Views (since 2026-11-30, 22d) | **87** | — |
-| Cumulative Git Clones (since 2026-11-30, 22d) | **1794** | — |
-| 14-Day Page Views (Total / Unique) | 56 / 50 | — |
-| 14-Day Git Clones (Total / Unique) | 1424 / 389 | — |
+| Cumulative Page Views (since 2026-11-30, 23d) | **95** | — |
+| Cumulative Git Clones (since 2026-11-30, 23d) | **2024** | — |
+| 14-Day Page Views (Total / Unique) | 64 / 52 | — |
+| 14-Day Git Clones (Total / Unique) | 1649 / 426 | — |
 
 ## Downloads by Asset Type
 
 | Asset Category | Cumulative Downloads |
 |---|---:|
-| Windows Setup (.exe) | 41 |
-| Windows Portable (.zip) | 43 |
-| macOS Installer (.dmg) | 27 |
-| macOS Archive (.tar.gz) | 41 |
-| Linux Archive (.tar.gz) | 47 |
-| Release Notes (.md) | 34 |
-| Other Assets | 7 |
+| Windows Setup (.exe) | 43 |
+| Windows Portable (.zip) | 44 |
+| macOS Installer (.dmg) | 28 |
+| macOS Archive (.tar.gz) | 42 |
+| Linux Archive (.tar.gz) | 48 |
+| Release Notes (.md) | 35 |
+| Other Assets | 9 |
 
 ## Recent Daily Snapshots (Last 30)
 
 | Date (UTC) | Releases | Total | Delta | Binaries | Binary Delta | Stars |
 |---|---:|---:|---:|---:|---:|---:|
+| 2026-12-23 | 39 | 249 | +9 | 214 | +8 | 5 |
 | 2026-12-22 | 38 | 240 | 0 | 206 | 0 | 5 |
 | 2026-12-21 | 38 | 240 | 0 | 206 | 0 | 5 |
 | 2026-12-20 | 38 | 240 | 0 | 206 | 0 | 5 |
@@ -50,6 +51,7 @@
 | `v3.6.1` | 2026-12-15 | 13 | 0 | 7 |
 | `v3.6.2` | 2026-12-16 | 12 | 0 | 7 |
 | `v2.8.0` | 2026-10-22 | 10 | 0 | 4 |
+| `v3.7.0` | 2026-12-22 | 9 | +9 | 7 |
 | `v3.6.0` | 2026-12-15 | 9 | 0 | 7 |
 | `v3.5.1` | 2026-12-15 | 9 | 0 | 7 |
 | `v3.5.0` | 2026-12-14 | 9 | 0 | 6 |
@@ -60,4 +62,3 @@
 | `v2.15.0` | 2026-12-04 | 7 | 0 | 6 |
 | `v2.12.1` | 2026-12-03 | 7 | 0 | 6 |
 | `v2.10.0` | 2026-10-23 | 7 | 0 | 6 |
-| `v3.3.0` | 2026-12-12 | 6 | 0 | 6 |

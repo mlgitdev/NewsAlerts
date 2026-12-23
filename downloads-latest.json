@@ -1,33 +1,83 @@
 {
   "repo": "mlgitdev/NewsAlerts",
-  "snapshot_utc": "2026-12-22T20:43:24Z",
-  "date_utc": "2026-12-22",
+  "snapshot_utc": "2026-12-23T06:00:39Z",
+  "date_utc": "2026-12-23",
   "traffic_since": "2026-11-30",
   "summary": {
-    "date_utc": "2026-12-22",
-    "releases_count": 38,
-    "total_downloads": 240,
-    "binary_downloads": 206,
-    "delta_total": 0,
-    "delta_binary": 0,
-    "windows_setup": 41,
-    "windows_portable": 43,
-    "macos_dmg": 27,
-    "macos_tar": 41,
-    "linux_tar": 47,
-    "release_notes": 34,
-    "other": 7,
+    "date_utc": "2026-12-23",
+    "releases_count": 39,
+    "total_downloads": 249,
+    "binary_downloads": 214,
+    "delta_total": 9,
+    "delta_binary": 8,
+    "windows_setup": 43,
+    "windows_portable": 44,
+    "macos_dmg": 28,
+    "macos_tar": 42,
+    "linux_tar": 48,
+    "release_notes": 35,
+    "other": 9,
     "stars": 5,
     "forks": 0,
-    "views_14d": 56,
-    "views_14d_uniques": 50,
-    "clones_14d": 1424,
-    "clones_14d_uniques": 389,
-    "cumulative_views": 87,
-    "cumulative_clones": 1794,
-    "traffic_tracked_days": 22
+    "views_14d": 64,
+    "views_14d_uniques": 52,
+    "clones_14d": 1649,
+    "clones_14d_uniques": 426,
+    "cumulative_views": 95,
+    "cumulative_clones": 2024,
+    "traffic_tracked_days": 23
   },
   "releases": [
+    {
+      "tag": "v3.7.0",
+      "published_date": "2026-12-22",
+      "total_downloads": 9,
+      "delta": 9,
+      "assets": [
+        {
+          "name": "NewsAlerts-Linux-x64.tar.gz",
+          "category": "linux_tar",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-Setup-v3.7.0.exe",
+          "category": "windows_setup",
+          "downloads": 2,
+          "delta": 2
+        },
+        {
+          "name": "NewsAlerts-Windows-x64.zip",
+          "category": "windows_portable",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-macOS-arm64.dmg",
+          "category": "macos_dmg",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-macOS-arm64.tar.gz",
+          "category": "macos_tar",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "ReleaseNotes-v3.7.0.md",
+          "category": "release_notes",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "category": "other",
+          "downloads": 2,
+          "delta": 2
+        }
+      ]
+    },
     {
       "tag": "v3.6.2",
       "published_date": "2026-12-16",
