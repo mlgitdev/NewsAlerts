@@ -21,6 +21,7 @@
   <a href="https://github.com/mlgitdev/NewsAlerts/actions/workflows/secret-scan.yml"><img src="https://github.com/mlgitdev/NewsAlerts/actions/workflows/secret-scan.yml/badge.svg" alt="Secret Scanning" /></a>
   <a href="https://mlgitdev.github.io/NewsAlerts/download"><img src="https://img.shields.io/badge/Download-Hub%20(Win%20%7C%20macOS%20%7C%20Linux)-22c993?logo=githubpages" alt="Download NewsAlerts" /></a>
   <a href="https://mlgitdev.github.io/NewsAlerts/roadmap"><img src="https://img.shields.io/badge/Feature-Roadmap-6366f1?logo=githubpages" alt="NewsAlerts Feature Roadmap" /></a>
+  <a href="https://mlgitdev.github.io/NewsAlerts/polls"><img src="https://img.shields.io/badge/Community-Polls-f59e0b?logo=github" alt="NewsAlerts Community Polls" /></a>
   <a href="https://github.com/mlgitdev/NewsAlerts/releases"><img src="https://img.shields.io/github/v/release/mlgitdev/NewsAlerts?color=10b981&label=SemVer%20Release&logo=semver" alt="Latest SemVer Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-22c993" alt="Apache License 2.0" /></a>
   <a href="https://github.com/mlgitdev/NewsAlerts/wiki"><img src="https://img.shields.io/badge/GitHub-Wiki%20Docs-blue?logo=gitbook" alt="GitHub Wiki Documentation" /></a>
@@ -448,6 +449,11 @@ All technical procedures are documented in detail within the [`docs/`](docs/) di
 - **Agentic AI Workspace & MCP**: Opt-out Left/Right chat sidebar, scrollable Left-Nav + JSON Settings tab, multi-provider LLM keys, local sessions, Internal MCP, Skills, and out-of-the-box AlphAI MCP.
 - **Terminal & Distribution Milestones**: Native OS toasts, mini chart, per-symbol notes, SignPath code signing, and upstream Homebrew readiness.
 &rarr; *Explore the live [Feature Roadmap](https://mlgitdev.github.io/NewsAlerts/roadmap)*
+
+### 🗳️ 9. Community Polls & Feature Voting &mdash; [docs/POLLS.md](docs/POLLS.md) ([GitHub Pages ↗](https://mlgitdev.github.io/NewsAlerts/polls) · [GitHub Discussions ↗](https://github.com/mlgitdev/NewsAlerts/discussions/categories/polls))
+*Vote on product direction and optional third-party integrations with full disclosure on trial/paid tiers:*
+- **[Poll #178 — Optional Paid-Only / Trial-Only BYOK Data Feeds (e.g., Intrinio)](https://github.com/mlgitdev/NewsAlerts/discussions/178)** *(Open · Related: [Issue #173](https://github.com/mlgitdev/NewsAlerts/issues/173))*: Asks whether NewsAlerts should accept optional third-party BYOK providers that offer only a **free trial followed by a paid license** (full disclosure: Intrinio offers a 14-day self-serve free trial then $150/month with no permanent free tier), restrict BYOK integrations to providers with a permanent free tier (e.g., Finnhub, AlphAI free tier), or stick strictly to zero-key/free-first sources.
+&rarr; *View full poll descriptions and cast your vote on the [Community Polls Page](https://mlgitdev.github.io/NewsAlerts/polls) or [GitHub Discussions Polls ↗](https://github.com/mlgitdev/NewsAlerts/discussions/categories/polls)*
 
 ---
 

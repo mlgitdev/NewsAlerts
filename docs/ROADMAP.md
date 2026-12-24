@@ -14,7 +14,7 @@ description: Official feature roadmap for NewsAlerts — SEC dilution intelligen
 </p>
 
 **NewsAlerts' Single Source of Truth for planned and in-progress product features.**  
-Published live at **[mlgitdev.github.io/NewsAlerts/roadmap](https://mlgitdev.github.io/NewsAlerts/roadmap)** and synchronized with [README.md](../README.md), [docs/SPEC.md](SPEC.md), [GitHub Issues](https://github.com/mlgitdev/NewsAlerts/issues), and the [NewsAlerts Wiki](https://github.com/mlgitdev/NewsAlerts/wiki).
+Published live at **[mlgitdev.github.io/NewsAlerts/roadmap](https://mlgitdev.github.io/NewsAlerts/roadmap)** and synchronized with [README.md](../README.md), [docs/SPEC.md](SPEC.md), [Community Polls](POLLS.md) ([mlgitdev.github.io/NewsAlerts/polls](https://mlgitdev.github.io/NewsAlerts/polls)), [GitHub Issues](https://github.com/mlgitdev/NewsAlerts/issues), and the [NewsAlerts Wiki](https://github.com/mlgitdev/NewsAlerts/wiki).
 
 > **Roadmap Policy:**
 > - **Features & enhancements only:** Bug fixes (`fix:`) and maintenance patches stay out of this roadmap and are tracked in [GitHub Issues](https://github.com/mlgitdev/NewsAlerts/issues) and [Release Notes](RELEASES.md).
