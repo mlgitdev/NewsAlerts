@@ -44,12 +44,12 @@
 
 | Metric | Lifetime Total | Recent / Change |
 |---|---:|---:|
-| **Release Asset Downloads** | **240** | 0 vs prior snapshot |
-| **Binary & Installer Downloads** *(excl. `.md`)* | **206** | 0 vs prior snapshot |
-| Published Releases | 38 | SemVer multi-OS bundles |
+| **Release Asset Downloads** | **259** | +10 vs prior snapshot |
+| **Binary & Installer Downloads** *(excl. `.md`)* | **223** | +9 vs prior snapshot |
+| Published Releases | 40 | SemVer multi-OS bundles |
 | Stars / Forks | 5 / 0 | Live GitHub repo count |
-| Cumulative Page Views *(since 2026-11-30, 22d)* | 87 | 14d: 56 (50 unique) |
-| Cumulative Git Clones *(since 2026-11-30, 22d)* | 1,794 | 14d: 1,424 (389 unique) |
+| Cumulative Page Views *(since 2026-11-30, 23d)* | 95 | 14d: 64 (52 unique) |
+| Cumulative Git Clones *(since 2026-11-30, 23d)* | 2,024 | 14d: 1,649 (426 unique) |
 
 <details>
 <summary>📦 Breakdown by Platform & Asset Type</summary>
@@ -59,19 +59,19 @@
     <tr><th align="left">Asset Category</th><th align="right">Cumulative Downloads</th></tr>
   </thead>
   <tbody>
-    <tr><td>Windows Setup (.exe)</td><td align="right">41</td></tr>
-    <tr><td>Windows Portable (.zip)</td><td align="right">43</td></tr>
-    <tr><td>macOS Installer (.dmg)</td><td align="right">27</td></tr>
-    <tr><td>macOS Archive (.tar.gz)</td><td align="right">41</td></tr>
-    <tr><td>Linux Archive (.tar.gz)</td><td align="right">47</td></tr>
-    <tr><td>Release Notes (.md)</td><td align="right">34</td></tr>
-    <tr><td>Other Assets</td><td align="right">7</td></tr>
+    <tr><td>Windows Setup (.exe)</td><td align="right">45</td></tr>
+    <tr><td>Windows Portable (.zip)</td><td align="right">46</td></tr>
+    <tr><td>macOS Installer (.dmg)</td><td align="right">29</td></tr>
+    <tr><td>macOS Archive (.tar.gz)</td><td align="right">43</td></tr>
+    <tr><td>Linux Archive (.tar.gz)</td><td align="right">49</td></tr>
+    <tr><td>Release Notes (.md)</td><td align="right">36</td></tr>
+    <tr><td>Other Assets</td><td align="right">11</td></tr>
   </tbody>
 </table>
 
 </details>
 
-<sub>Snapshot updated: `2026-12-22` (UTC) · Full daily CSV time-series & per-release history on the [`metrics` branch](https://github.com/mlgitdev/NewsAlerts/tree/metrics). GitHub does not count `Code > Download ZIP` or auto-generated source archives.</sub>
+<sub>Snapshot updated: `2026-12-24` (UTC) · Full daily CSV time-series & per-release history on the [`metrics` branch](https://github.com/mlgitdev/NewsAlerts/tree/metrics). GitHub does not count `Code > Download ZIP` or auto-generated source archives.</sub>
 
 <!-- DOWNLOAD_ANALYTICS:END -->
 
