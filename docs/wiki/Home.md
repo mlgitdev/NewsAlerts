@@ -20,6 +20,7 @@ Built on a native, ultra-responsive architecture (`pywebview` + Vanilla ES6+/CSS
 | :--- | :--- |
 | **[⬇️ Official Download Hub](https://mlgitdev.github.io/NewsAlerts/download)** | Direct verified downloads for **Windows x64**, **macOS arm64**, and **Linux x64 & arm64** |
 | **[🗺️ Feature Roadmap](https://mlgitdev.github.io/NewsAlerts/roadmap)** | Upcoming SEC intelligence, Agentic AI sidebar, MCP/Skills integrations, and distribution milestones (features only) |
+| **[🗳️ Community Polls](https://mlgitdev.github.io/NewsAlerts/polls)** | Active GitHub Discussions polls on product direction and optional BYOK integrations with full disclosure |
 | **[TradingView Integration & Charts](TradingView-Integration-&-Charts)** | Real-time session feeds, **Cloud Watchlist Sync**, and **One-Click Chart Popout** |
 | **[Real-Time Momentum Screener](Real-Time-Momentum-Screener)** | Sub-second low-float screener, live `NEW` badges, dynamic criteria filtering |
 | **[Running Momentum Tape](Running-Momentum-Tape)** | Warrior-Trading style HOD & squeeze breakout prints with 4-day persistence & quick-filter dropdown |

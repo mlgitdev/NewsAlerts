@@ -40,6 +40,8 @@ class TestGitHubPagesWikiLayout(unittest.TestCase):
                 self.assertTrue((ROOT / "docs" / "download.md").is_file())
             elif p == "/roadmap/":
                 self.assertTrue((ROOT / "docs" / "ROADMAP.md").is_file())
+            elif p == "/polls/":
+                self.assertTrue((ROOT / "docs" / "POLLS.md").is_file())
             else:
                 rel = p.lstrip("/")
                 target = ROOT / f"{rel}.md"
@@ -51,7 +53,23 @@ class TestGitHubPagesWikiLayout(unittest.TestCase):
         self.assertIn("@mlgitdev", footer)
         self.assertIn("/download/", footer)
         self.assertIn("/roadmap/", footer)
+        self.assertIn("/polls/", footer)
         self.assertIn("https://github.com/mlgitdev/NewsAlerts/wiki", footer)
+
+    def test_community_polls_page_and_references_exist(self):
+        polls = (ROOT / "docs" / "POLLS.md").read_text(encoding="utf-8")
+        self.assertIn("permalink: /polls/", polls)
+        self.assertIn("https://github.com/mlgitdev/NewsAlerts/discussions/178", polls)
+        self.assertIn("https://github.com/mlgitdev/NewsAlerts/issues/173", polls)
+        self.assertIn("https://github.com/mlgitdev/NewsAlerts/discussions/categories/polls", polls)
+
+        layout = (ROOT / "_layouts" / "default.html").read_text(encoding="utf-8")
+        self.assertIn("/polls/", layout)
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("https://mlgitdev.github.io/NewsAlerts/polls", readme)
+        self.assertIn("https://github.com/mlgitdev/NewsAlerts/discussions/178", readme)
+        self.assertIn("docs/POLLS.md", readme)
 
     def test_spec_documents_pages_wiki_layout(self):
         spec = (ROOT / "docs" / "SPEC.md").read_text(encoding="utf-8")
