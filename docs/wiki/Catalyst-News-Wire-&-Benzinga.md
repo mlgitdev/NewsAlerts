@@ -54,11 +54,22 @@ NewsAlerts connects directly to low-latency institutional news wires—including
   <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_controls.png">
     <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_controls.png" alt="AlphAI Radar Sticky Controls, Min Z Filter & Calendar Dates" width="48%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
   </a>
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_alphai_list.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_alphai_list.png" alt="AlphAI Radar Saved AlphAI List with Live Pro Delay & Quiet Coverage" width="48%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
+  </a>
+  <br>
+  <small><em>AlphAI News-Activity Radar (v3.9.0): Sticky controls with <code>Min z</code> &amp; custom calendar dates + focused-stock header badge (left), and saved <code>AlphAI List</code> mode with <code>Live</code> Pro badge &amp; <code>Quiet in 4h</code> coverage (right).</em></small>
+</p>
+
+<p align="center">
   <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_market.png">
     <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_market.png" alt="AlphAI Radar US Market Scan" width="48%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
   </a>
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_watchlist.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_watchlist.png" alt="AlphAI Radar Watchlist Mode" width="48%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
+  </a>
   <br>
-  <small><em>AlphAI News-Activity Radar (v3.9.0): Sticky controls with <code>Min z</code> &amp; custom calendar dates + focused-stock header badge (left), and US Market spike scan (right).</em></small>
+  <small><em>AlphAI News-Activity Radar (v3.9.0): US Market spike scan (left) and Watchlist mode with tone &amp; driving headlines (right).</em></small>
 </p>
 
 <p align="center">

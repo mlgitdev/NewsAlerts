@@ -221,10 +221,13 @@ NewsAlerts' local zero-key BamSEC 8-K/6-K offering detection runs out of the box
 
 <p align="center">
   <a href="img/alphai_radar_controls.png">
-    <img src="img/alphai_radar_controls.png" alt="AlphAI Radar Sticky Top Bar with Min Z Filter, Calendar Dates, and Focused-Stock Header Pill" width="90%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+    <img src="img/alphai_radar_controls.png" alt="AlphAI Radar Sticky Top Bar with Min Z Filter, Calendar Dates, and Focused-Stock Header Pill" width="48%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <a href="img/alphai_radar_alphai_list.png">
+    <img src="img/alphai_radar_alphai_list.png" alt="AlphAI Radar Saved AlphAI List Mode with Live Pro Delay and Quiet Coverage" width="48%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>AlphAI Radar (v3.9.0): Sticky top controls with Source switcher, <code>4h</code>/<code>24h</code> window, <code>z: Any</code> Min-Z selector, <code>📅 Dates</code> From/To calendar with <code>Today</code> quick buttons, and focused-ticker <code>📡 z=X.X</code> header pill.</em></small>
+  <small><em>AlphAI Radar (v3.9.0): Left — sticky top controls with Source switcher, <code>4h</code>/<code>24h</code> window, <code>z: Any</code> Min-Z selector, <code>📅 Dates</code> From/To calendar with <code>Today</code> quick buttons, and focused-ticker <code>📡 z=X.X</code> header pill. Right — saved <code>AlphAI List</code> (<code>scope=watchlist</code>) with <code>Live</code> Pro status, <code>Manage AlphAI List ↗</code>, active ticker cards, and <code>Quiet in 4h</code> coverage.</em></small>
 </p>
 
 <p align="center">
