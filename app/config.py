@@ -290,6 +290,11 @@ DEFAULT_CONFIG = {
         "alphai_mode": "manual",
         "alphai_daily_cap": 0,
         "alphai_cache_hours": 6,
+        "alphai_radar_enabled": False,
+        "alphai_radar_source": "screener",
+        "alphai_radar_window": "4h",
+        "alphai_radar_refresh": "tier",
+        "alphai_radar_min_z": 0.0,
     },
     "screens": [
         {
@@ -348,16 +353,61 @@ DEFAULT_CONFIG = {
 }
 
 
+def _clamp_int(raw, default: int, lo: int, hi: int) -> int:
+    try:
+        if isinstance(raw, bool):
+            raise ValueError("bool not allowed")
+        val = int(round(float(raw)))
+    except (TypeError, ValueError):
+        return default
+    return max(lo, min(hi, val))
+
+
+def _clamp_float(raw, default: float, lo: float, hi: float) -> float:
+    try:
+        if isinstance(raw, bool):
+            raise ValueError("bool not allowed")
+        val = float(raw)
+        if val != val:  # NaN
+            raise ValueError("NaN not allowed")
+    except (TypeError, ValueError):
+        return default
+    return max(lo, min(hi, val))
+
+
 def _merge(base: dict, override: dict) -> dict:
     out = copy.deepcopy(base)
+    if not isinstance(override, dict):
+        override = {}
     for k, v in override.items():
         if isinstance(v, dict) and isinstance(out.get(k), dict):
             out[k] = _merge(out[k], v)
+        elif k in out and isinstance(out.get(k), dict) and not isinstance(v, dict):
+            # Never let a malformed scalar/list replace a structured config section
+            continue
         else:
             out[k] = copy.deepcopy(v)
+    # Validate poll intervals so corrupt config.json can never tight-loop or crash workers
+    if "poll" in out and isinstance(out["poll"], dict):
+        out["poll"]["screener_sec"] = _clamp_int(out["poll"].get("screener_sec", 3), 3, 1, 300)
+        out["poll"]["tape_sec"] = _clamp_int(out["poll"].get("tape_sec", 2), 2, 1, 300)
+        out["poll"]["news_sec"] = _clamp_int(out["poll"].get("news_sec", 30), 30, 10, 3600)
+    if "alerts" in out and isinstance(out["alerts"], dict):
+        out["alerts"]["volume"] = _clamp_int(out["alerts"].get("volume", 80), 80, 0, 100)
+        out["alerts"]["reentry_min"] = _clamp_int(out["alerts"].get("reentry_min", 15), 15, 0, 1440)
+        out["alerts"]["telegram_tape_cooldown_sec"] = _clamp_int(
+            out["alerts"].get("telegram_tape_cooldown_sec", 60), 60, 0, 3600
+        )
+        out["alerts"]["mute"] = bool(out["alerts"].get("mute", False))
     # Ensure any new default tape strategies are added to existing configs, respecting user deletions
     if "tape" in out and isinstance(out["tape"], dict) and "strategies" in out["tape"]:
-        deleted = set(out["tape"].get("deleted_strategies", []))
+        if not isinstance(out["tape"]["strategies"], list):
+            out["tape"]["strategies"] = copy.deepcopy(DEFAULT_STRATEGIES)
+        raw_deleted = out["tape"].get("deleted_strategies", [])
+        if not isinstance(raw_deleted, list):
+            raw_deleted = []
+            out["tape"]["deleted_strategies"] = []
+        deleted = set(raw_deleted)
         existing_names = {s.get("name") for s in out["tape"]["strategies"] if isinstance(s, dict)}
         for default_s in DEFAULT_STRATEGIES:
             if default_s["name"] not in existing_names and default_s["name"] not in deleted:
@@ -367,45 +417,31 @@ def _merge(base: dict, override: dict) -> dict:
     if "ui" in out and isinstance(out["ui"], dict):
         theme = out["ui"].get("theme")
         out["ui"]["theme"] = theme if theme in ("glass", "standard") else "glass"
-        raw_intensity = out["ui"].get("glass_intensity", 65)
-        try:
-            if isinstance(raw_intensity, bool):
-                raise ValueError("bool not allowed")
-            clamped = int(round(float(raw_intensity)))
-        except (TypeError, ValueError):
-            clamped = 65
-        out["ui"]["glass_intensity"] = max(0, min(100, clamped))
+        out["ui"]["glass_intensity"] = _clamp_int(out["ui"].get("glass_intensity", 65), 65, 0, 100)
+        out["ui"]["font_size"] = _clamp_int(out["ui"].get("font_size", 13), 13, 10, 24)
         last_seen = out["ui"].get("last_seen_version", "")
         out["ui"]["last_seen_version"] = str(last_seen).strip() if last_seen is not None else ""
     if "news" in out and isinstance(out["news"], dict):
+        out["news"]["recency_hours"] = _clamp_int(out["news"].get("recency_hours", 12), 12, 1, 168)
+        out["news"]["benzinga_only"] = bool(out["news"].get("benzinga_only", False))
+        out["news"]["bamsec_enabled"] = bool(out["news"].get("bamsec_enabled", True))
+        bmode = str(out["news"].get("bamsec_mode", "drawer") or "drawer").strip().lower()
+        out["news"]["bamsec_mode"] = bmode if bmode in ("drawer", "tabs") else "drawer"
         out["news"]["stock_info_split"] = bool(out["news"].get("stock_info_split", False))
-        raw_split = out["news"].get("stock_info_split_pct", 55)
-        try:
-            if isinstance(raw_split, bool):
-                raise ValueError("bool not allowed")
-            split_pct = int(round(float(raw_split)))
-        except (TypeError, ValueError):
-            split_pct = 55
-        out["news"]["stock_info_split_pct"] = max(20, min(80, split_pct))
+        out["news"]["stock_info_split_pct"] = _clamp_int(out["news"].get("stock_info_split_pct", 55), 55, 20, 80)
         out["news"]["alphai_enabled"] = bool(out["news"].get("alphai_enabled", False))
         mode = str(out["news"].get("alphai_mode", "manual") or "manual").strip().lower()
         out["news"]["alphai_mode"] = mode if mode in ("manual", "auto") else "manual"
-        raw_cap = out["news"].get("alphai_daily_cap", 0)
-        try:
-            if isinstance(raw_cap, bool):
-                raise ValueError("bool not allowed")
-            cap_val = int(round(float(raw_cap)))
-        except (TypeError, ValueError):
-            cap_val = 0
-        out["news"]["alphai_daily_cap"] = max(0, min(1000000, cap_val))
-        raw_ttl = out["news"].get("alphai_cache_hours", 6)
-        try:
-            if isinstance(raw_ttl, bool):
-                raise ValueError("bool not allowed")
-            ttl_val = int(round(float(raw_ttl)))
-        except (TypeError, ValueError):
-            ttl_val = 6
-        out["news"]["alphai_cache_hours"] = max(1, min(24, ttl_val))
+        out["news"]["alphai_daily_cap"] = _clamp_int(out["news"].get("alphai_daily_cap", 0), 0, 0, 1000000)
+        out["news"]["alphai_cache_hours"] = _clamp_int(out["news"].get("alphai_cache_hours", 6), 6, 1, 24)
+        out["news"]["alphai_radar_enabled"] = bool(out["news"].get("alphai_radar_enabled", False))
+        rsrc = str(out["news"].get("alphai_radar_source", "screener") or "screener").strip().lower()
+        out["news"]["alphai_radar_source"] = rsrc if rsrc in ("screener", "watchlist", "alphai_watchlist", "market") else "screener"
+        rwin = str(out["news"].get("alphai_radar_window", "4h") or "4h").strip().lower()
+        out["news"]["alphai_radar_window"] = rwin if rwin in ("4h", "24h") else "4h"
+        rref = str(out["news"].get("alphai_radar_refresh", "tier") or "tier").strip().lower()
+        out["news"]["alphai_radar_refresh"] = rref if rref in ("tier", "manual") else "tier"
+        out["news"]["alphai_radar_min_z"] = round(_clamp_float(out["news"].get("alphai_radar_min_z", 0.0), 0.0, 0.0, 8.0), 2)
         # Ensure raw API key is never accidentally persisted inside config.json
         out["news"].pop("alphai_api_key", None)
     if "updates" not in out or not isinstance(out["updates"], dict):

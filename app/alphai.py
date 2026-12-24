@@ -1,4 +1,4 @@
-"""Opt-in AlphAI SEC 8-K offering overlay service (MCP-ready, pure Python).
+"""Opt-in AlphAI intelligence service — SEC 8-K offerings & News Radar (MCP-ready, pure Python).
 
 Zero GUI/WebView or Bottle dependencies so both Bottle HTTP routes and future
 NewsAlerts MCP servers (Phase 1 In-App and Phase 2 Headless --mcp) invoke the
@@ -37,6 +37,7 @@ TIER_PROFILES: dict[str, dict[str, Any]] = {
         "soft_daily_cap": 80,
         "page_size": 20,
         "archive_days": 30,
+        "radar_poll_sec": 0,
     },
     "basic": {
         "tier": "basic",
@@ -45,6 +46,7 @@ TIER_PROFILES: dict[str, dict[str, Any]] = {
         "soft_daily_cap": 10000,
         "page_size": 20,
         "archive_days": 90,
+        "radar_poll_sec": 300,
     },
     "pro": {
         "tier": "pro",
@@ -53,10 +55,148 @@ TIER_PROFILES: dict[str, dict[str, Any]] = {
         "soft_daily_cap": 100000,
         "page_size": 50,
         "archive_days": 180,
+        "radar_poll_sec": 60,
     },
 }
 
+RADAR_WINDOWS = ("4h", "24h")
+RADAR_SCOPES = ("market", "watchlist")
+RADAR_MARKETS = ("all", "us_equity", "crypto", "international")
+RADAR_SENTIMENTS = ("all", "positive", "negative", "mixed")
+RADAR_SORTS = ("score", "stories", "model_stories", "sentiment", "sentiment_change")
+RADAR_ORDERS = ("desc", "asc")
+
 _ACCESSION_DIGITS_RE = re.compile(r"[^0-9]")
+_RADAR_TICKER_RE = re.compile(r"^[A-Z0-9\-]{1,20}$")
+
+
+def recommended_radar_poll_sec(tier: str | None) -> int:
+    """Return tier-aligned Radar polling interval in seconds (0 = manual refresh only)."""
+    key = str(tier or "free").strip().lower()
+    prof = TIER_PROFILES.get(key) or TIER_PROFILES["free"]
+    return int(prof.get("radar_poll_sec", 0))
+
+
+def normalize_radar_tickers(
+    tickers: list[str] | tuple[str, ...] | str | None,
+    *,
+    max_chars: int = 16000,
+) -> list[str]:
+    """Normalize exact US symbols for /api/signals/snapshot/ tickers query param.
+
+    Strips EXCHANGE: prefixes, converts share-class dots to hyphens (BRK.B -> BRK-B),
+    deduplicates preserving order, and respects AlphAI's 16,384-char query cap.
+    """
+    if tickers is None:
+        return []
+    raw_items: list[str] = []
+    if isinstance(tickers, str):
+        raw_items = tickers.split(",")
+    elif isinstance(tickers, (list, tuple, set)):
+        for item in tickers:
+            if isinstance(item, str):
+                raw_items.extend(item.split(","))
+    out: list[str] = []
+    seen: set[str] = set()
+    total_len = 0
+    for item in raw_items:
+        sym = str(item or "").split(":")[-1].strip().upper().replace(".", "-")
+        if not sym or not _RADAR_TICKER_RE.fullmatch(sym):
+            continue
+        if sym in seen:
+            continue
+        added = len(sym) + (1 if out else 0)
+        if total_len + added > max_chars:
+            break
+        seen.add(sym)
+        out.append(sym)
+        total_len += added
+    return out
+
+
+def _sanitize_http_url(raw: Any) -> str:
+    s = str(raw or "").strip()
+    if s and s.lower().startswith(("http://", "https://")):
+        return s
+    return ""
+
+
+def _parse_float(val: Any) -> float | None:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        f = float(val)
+        return f if f == f else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _tone_from_sentiment(sent_obj: dict[str, Any] | None) -> str:
+    """Return 'positive'/'negative'/'mixed', or strictly '' when sent.value is null."""
+    if not isinstance(sent_obj, dict):
+        return ""
+    val = _parse_float(sent_obj.get("value"))
+    if val is None:
+        return ""
+    if val > 0.15:
+        return "positive"
+    if val < -0.15:
+        return "negative"
+    return "mixed"
+
+
+def _parse_radar_row(row: Any) -> dict[str, Any] | None:
+    if not isinstance(row, dict):
+        return None
+    ticker = str(row.get("ticker") or "").strip().upper()
+    if not ticker:
+        return None
+    raw_sent = row.get("sent") if isinstance(row.get("sent"), dict) else {}
+    sent_val = _parse_float(raw_sent.get("value"))
+    sent_clean = {
+        "value": sent_val,
+        "usable_stories": _parse_int(raw_sent.get("usable_stories")) or 0,
+        "coverage": _parse_float(raw_sent.get("coverage")),
+        "reason": str(raw_sent.get("reason") or "").strip() or None,
+    }
+    raw_ev = row.get("evidence")
+    evidence: list[dict[str, Any]] = []
+    if isinstance(raw_ev, list):
+        for item in raw_ev[:10]:
+            if not isinstance(item, dict):
+                continue
+            title = str(item.get("title") or "").strip()
+            if not title:
+                continue
+            evidence.append({
+                "uid": str(item.get("uid") or "").strip(),
+                "title": title,
+                "url": _sanitize_http_url(item.get("url")),
+                "source_domain": str(item.get("source_domain") or "").strip(),
+                "time_published": str(item.get("time_published") or "").strip(),
+            })
+    return {
+        "ticker": ticker,
+        "name": str(row.get("name") or "").strip(),
+        "sector": str(row.get("sector") or "").strip(),
+        "market": str(row.get("market") or "").strip(),
+        "stories": _parse_int(row.get("stories")) or 0,
+        "articles": _parse_int(row.get("articles")) or 0,
+        "outlets": _parse_int(row.get("outlets")) or 0,
+        "model_stories": _parse_int(row.get("model_stories")) or 0,
+        "model_outlets": _parse_int(row.get("model_outlets")) or 0,
+        "baseline_stories": _parse_int(row.get("baseline_stories")) or 0,
+        "baseline_active_days": _parse_int(row.get("baseline_active_days")) or 0,
+        "stories_expected": _parse_float(row.get("stories_expected")),
+        "news_z": _parse_float(row.get("news_z")),
+        "tail_probability": _parse_float(row.get("tail_probability")),
+        "candidate_news_spike": bool(row.get("candidate_news_spike", False)),
+        "anomaly_reason": str(row.get("anomaly_reason") or "").strip() or None,
+        "sent": sent_clean,
+        "sent_delta": _parse_float(row.get("sent_delta")),
+        "tone": _tone_from_sentiment(sent_clean),
+        "evidence": evidence,
+    }
 
 
 def mask_api_key(key: str | None) -> str:
@@ -304,6 +444,8 @@ class AlphAIService:
 
         self._lock = threading.RLock()
         self._cache: OrderedDict[str, tuple[float, float, dict[str, Any]]] = OrderedDict()
+        self._radar_cache: OrderedDict[str, tuple[float, float, dict[str, Any]]] = OrderedDict()
+        self._max_radar_cache = 64
         self._burst_window: deque[float] = deque()
         self._quota_path = self._app_dir / "alphai_quota.json"
 
@@ -330,16 +472,53 @@ class AlphAIService:
             "last_error": "",
         }
 
+    def _sanitize_quota_state(self, raw: Any) -> dict[str, Any]:
+        """Whitelist keys and clamp every field from alphai_quota.json so corrupt JSON never halts boot."""
+        base = self._default_quota_state()
+        if not isinstance(raw, dict):
+            return base
+        tier_raw = str(raw.get("tier") or "free").strip().lower()
+        prof = TIER_PROFILES.get(tier_raw) or TIER_PROFILES["free"]
+        base["tier"] = prof["tier"]
+
+        utc_raw = str(raw.get("utc_date") or "").strip()
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", utc_raw):
+            base["utc_date"] = utc_raw
+
+        def _clamped_int(key: str, default: int, lo: int, hi: int, *, fallback_below_lo: bool = False) -> int:
+            v = _parse_int(raw.get(key))
+            if v is None or (fallback_below_lo and v < lo):
+                return default
+            return max(lo, min(hi, v))
+
+        def _clamped_float(key: str, default: float, lo: float, hi: float) -> float:
+            v = _parse_float(raw.get(key))
+            return max(lo, min(hi, v)) if v is not None else default
+
+        base["burst_per_min"] = _clamped_int("burst_per_min", prof["burst_per_min"], 1, prof["burst_per_min"], fallback_below_lo=True)
+        base["daily_limit"] = _clamped_int("daily_limit", prof["daily_limit"], 1, prof["daily_limit"], fallback_below_lo=True)
+        base["soft_daily_cap"] = _clamped_int("soft_daily_cap", prof["soft_daily_cap"], 1, base["daily_limit"], fallback_below_lo=True)
+        base["page_size"] = _clamped_int("page_size", prof["page_size"], 1, prof["page_size"], fallback_below_lo=True)
+        base["archive_days"] = _clamped_int("archive_days", prof["archive_days"], 1, prof["archive_days"], fallback_below_lo=True)
+        base["local_calls_today"] = _clamped_int("local_calls_today", 0, 0, base["daily_limit"])
+        rem_v = _parse_int(raw.get("upstream_remaining"))
+        base["upstream_remaining"] = max(0, min(base["daily_limit"], rem_v)) if rem_v is not None else None
+        base["upstream_reset"] = _clamped_int("upstream_reset", int(base["upstream_reset"]), 0, 4_102_444_800)
+        base["burst_until"] = _clamped_float("burst_until", 0.0, 0.0, 4_102_444_800.0)
+        base["daily_exhausted_until"] = _clamped_float("daily_exhausted_until", 0.0, 0.0, 4_102_444_800.0)
+        base["last_validated_at"] = _clamped_float("last_validated_at", 0.0, 0.0, 4_102_444_800.0)
+        err_raw = raw.get("last_error")
+        base["last_error"] = str(err_raw).strip()[:300] if isinstance(err_raw, str) else ""
+        return base
+
     def _load_quota_state(self) -> None:
         try:
             if self._quota_path.is_file():
                 raw = json.loads(self._quota_path.read_text(encoding="utf-8"))
-                if isinstance(raw, dict):
-                    merged = self._default_quota_state()
-                    merged.update(raw)
-                    self._state = merged
+                self._state = self._sanitize_quota_state(raw)
         except Exception as e:
             log.debug("Unable to read %s: %s", self._quota_path, e)
+            self._state = self._default_quota_state()
         self._rollover_if_new_day_locked()
 
     def _save_quota_state_locked(self) -> None:
@@ -396,8 +575,9 @@ class AlphAIService:
             save_secret_value("alphai", "api_key", cleaned, path=target)
             if self._api_key_override is not None:
                 self._api_key_override = cleaned
-            # Reset cached ticker results and daily exhaustion when key changes
+            # Reset cached ticker & radar results and daily exhaustion when key changes
             self._cache.clear()
+            self._radar_cache.clear()
             self._state["burst_until"] = 0.0
             self._state["daily_exhausted_until"] = 0.0
             self._state["last_error"] = ""
@@ -498,6 +678,7 @@ class AlphAIService:
                 "remaining_effective": remaining_effective,
                 "page_size": int(self._state.get("page_size") or 20),
                 "archive_days": int(self._state.get("archive_days") or 30),
+                "recommended_radar_poll_sec": recommended_radar_poll_sec(self._state.get("tier", "free")),
                 "reset_epoch": reset_epoch,
                 "reset_utc": reset_utc,
                 "burst_cooldown_sec": burst_wait,
@@ -648,6 +829,75 @@ class AlphAIService:
             "status": self.get_status(),
         }
 
+    def _check_quota_locked(
+        self,
+        now: float,
+        daily_cap_override: int | None = None,
+    ) -> tuple[str | None, dict[str, Any] | None]:
+        """Shared preflight gate for API key, daily quota, Retry-After cooldown, and 60s burst cap.
+
+        Returns `(api_key, None)` when allowed to proceed, or `(None, block_info)` when blocked.
+        """
+        key = self.get_api_key()
+        if not key:
+            return None, {
+                "error_kind": "missing_key",
+                "error": "No AlphAI API key configured in keys.toml.",
+                "rate_limited": False,
+            }
+
+        exhausted_until = float(self._state.get("daily_exhausted_until") or 0.0)
+        upstream_rem = self._state.get("upstream_remaining")
+        if exhausted_until > now or (upstream_rem is not None and int(upstream_rem) <= 0):
+            rst = int(self._state.get("upstream_reset") or _next_utc_midnight(now))
+            reset_utc = datetime.fromtimestamp(rst, tz=timezone.utc).strftime("%H:%M UTC")
+            return None, {
+                "error_kind": "daily_exhausted",
+                "error": f"AlphAI daily quota exhausted. Paused until {reset_utc}.",
+                "rate_limited": True,
+                "retry_after": max(1, int(rst - now)),
+                "reset_epoch": rst,
+                "reset_utc": reset_utc,
+            }
+
+        eff_daily_cap = self._effective_daily_cap_locked(daily_cap_override)
+        local_calls = int(self._state.get("local_calls_today") or 0)
+        if local_calls >= eff_daily_cap:
+            rst = int(self._state.get("upstream_reset") or _next_utc_midnight(now))
+            reset_utc = datetime.fromtimestamp(rst, tz=timezone.utc).strftime("%H:%M UTC")
+            return None, {
+                "error_kind": "local_daily_cap",
+                "error": f"Local AlphAI daily cap reached ({local_calls}/{eff_daily_cap}). Resets {reset_utc}.",
+                "rate_limited": True,
+                "retry_after": max(1, int(rst - now)),
+                "reset_epoch": rst,
+                "reset_utc": reset_utc,
+            }
+
+        burst_until = float(self._state.get("burst_until") or 0.0)
+        if burst_until > now:
+            wait_sec = max(1, int(round(burst_until - now)))
+            return None, {
+                "error_kind": "burst_cooldown",
+                "error": f"AlphAI burst cooldown active — retry in {wait_sec}s.",
+                "rate_limited": True,
+                "retry_after": wait_sec,
+            }
+
+        self._prune_burst_window_locked(now)
+        eff_burst = self._effective_burst_cap_locked()
+        if len(self._burst_window) >= eff_burst:
+            oldest = self._burst_window[0]
+            wait_sec = max(1, int(round((oldest + 60.0) - now)))
+            return None, {
+                "error_kind": "local_burst_cap",
+                "error": f"Local AlphAI per-minute cap reached ({eff_burst}/min) — retry in {wait_sec}s.",
+                "rate_limited": True,
+                "retry_after": wait_sec,
+            }
+
+        return key, None
+
     def enrich_ticker(
         self,
         ticker: str,
@@ -687,91 +937,24 @@ class AlphAIService:
                     cached_res["status"] = self.get_status(daily_cap_override=daily_cap_override)
                     return cached_res
 
-            # 2. Check API key
-            key = self.get_api_key()
-            if not key:
-                return {
+            # 2. Shared key/quota/cooldown preflight gate
+            key, blocked = self._check_quota_locked(now, daily_cap_override=daily_cap_override)
+            if blocked is not None:
+                res_err: dict[str, Any] = {
                     "ok": False,
                     "ticker": sym,
-                    "error_kind": "missing_key",
+                    "error_kind": blocked["error_kind"],
                     "matches_by_accession": {},
-                    "error": "No AlphAI API key configured in keys.toml.",
+                    "error": blocked["error"],
                     "status": self.get_status(daily_cap_override=daily_cap_override),
                 }
-
-            # 3. Check upstream daily exhaustion pause
-            exhausted_until = float(self._state.get("daily_exhausted_until") or 0.0)
-            upstream_rem = self._state.get("upstream_remaining")
-            if exhausted_until > now or (upstream_rem is not None and int(upstream_rem) <= 0):
-                rst = int(self._state.get("upstream_reset") or _next_utc_midnight(now))
-                reset_utc = datetime.fromtimestamp(rst, tz=timezone.utc).strftime("%H:%M UTC")
-                msg = f"AlphAI daily quota exhausted. Paused until {reset_utc}."
-                return {
-                    "ok": False,
-                    "ticker": sym,
-                    "rate_limited": True,
-                    "error_kind": "daily_exhausted",
-                    "retry_after": max(1, int(rst - now)),
-                    "reset_epoch": rst,
-                    "reset_utc": reset_utc,
-                    "matches_by_accession": {},
-                    "error": msg,
-                    "status": self.get_status(daily_cap_override=daily_cap_override),
-                }
-
-            # 4. Check local soft/configured daily cap
-            eff_daily_cap = self._effective_daily_cap_locked(daily_cap_override)
-            local_calls = int(self._state.get("local_calls_today") or 0)
-            if local_calls >= eff_daily_cap:
-                rst = int(self._state.get("upstream_reset") or _next_utc_midnight(now))
-                reset_utc = datetime.fromtimestamp(rst, tz=timezone.utc).strftime("%H:%M UTC")
-                msg = f"Local AlphAI daily cap reached ({local_calls}/{eff_daily_cap}). Resets {reset_utc}."
-                return {
-                    "ok": False,
-                    "ticker": sym,
-                    "rate_limited": True,
-                    "error_kind": "local_daily_cap",
-                    "retry_after": max(1, int(rst - now)),
-                    "reset_epoch": rst,
-                    "reset_utc": reset_utc,
-                    "matches_by_accession": {},
-                    "error": msg,
-                    "status": self.get_status(daily_cap_override=daily_cap_override),
-                }
-
-            # 5. Check active Retry-After burst cooldown
-            burst_until = float(self._state.get("burst_until") or 0.0)
-            if burst_until > now:
-                wait_sec = max(1, int(round(burst_until - now)))
-                msg = f"AlphAI burst cooldown active — retry in {wait_sec}s."
-                return {
-                    "ok": False,
-                    "ticker": sym,
-                    "rate_limited": True,
-                    "error_kind": "burst_cooldown",
-                    "retry_after": wait_sec,
-                    "matches_by_accession": {},
-                    "error": msg,
-                    "status": self.get_status(daily_cap_override=daily_cap_override),
-                }
-
-            # 6. Check local sliding 60-second burst guard
-            self._prune_burst_window_locked(now)
-            eff_burst = self._effective_burst_cap_locked()
-            if len(self._burst_window) >= eff_burst:
-                oldest = self._burst_window[0]
-                wait_sec = max(1, int(round((oldest + 60.0) - now)))
-                msg = f"Local AlphAI per-minute cap reached ({eff_burst}/min) — retry in {wait_sec}s."
-                return {
-                    "ok": False,
-                    "ticker": sym,
-                    "rate_limited": True,
-                    "error_kind": "local_burst_cap",
-                    "retry_after": wait_sec,
-                    "matches_by_accession": {},
-                    "error": msg,
-                    "status": self.get_status(daily_cap_override=daily_cap_override),
-                }
+                if blocked.get("rate_limited"):
+                    res_err["rate_limited"] = True
+                    res_err["retry_after"] = blocked.get("retry_after", 60)
+                if "reset_epoch" in blocked:
+                    res_err["reset_epoch"] = blocked["reset_epoch"]
+                    res_err["reset_utc"] = blocked["reset_utc"]
+                return res_err
 
             page_size = int(self._state.get("page_size") or 20)
 
@@ -965,4 +1148,339 @@ class AlphAIService:
             self._cache.move_to_end(sym)
             while len(self._cache) > self._max_cache:
                 self._cache.popitem(last=False)
+            return payload
+
+    def get_radar_snapshot(
+        self,
+        *,
+        scope: str = "market",
+        window: str = "4h",
+        market: str = "us_equity",
+        ticker: str = "",
+        tickers: list[str] | tuple[str, ...] | str | None = None,
+        search: str = "",
+        sentiment: str = "all",
+        min_z: float | None = None,
+        sort: str = "score",
+        order: str = "desc",
+        limit: int = 50,
+        cursor: str = "",
+        force: bool = False,
+        cache_sec: int | None = None,
+        daily_cap_override: int | None = None,
+    ) -> dict[str, Any]:
+        """Fetch an AlphAI News-Activity Radar snapshot (`GET /api/signals/snapshot/`).
+
+        Shares the exact same `keys.toml` auth, `alphai_quota.json` state, sliding 60s
+        burst guard, `429 Retry-After` cooldowns, and `00:00 UTC` daily pause with
+        `enrich_ticker` (#153). Pure Python / MCP-ready with zero GUI dependencies.
+        """
+        clean_scope = str(scope or "market").strip().lower()
+        if clean_scope not in RADAR_SCOPES:
+            clean_scope = "market"
+        clean_window = str(window or "4h").strip().lower()
+        if clean_window not in RADAR_WINDOWS:
+            clean_window = "4h"
+        clean_market = str(market or "us_equity").strip().lower()
+        if clean_market not in RADAR_MARKETS:
+            clean_market = "us_equity"
+        clean_sent = str(sentiment or "all").strip().lower()
+        if clean_sent not in RADAR_SENTIMENTS:
+            clean_sent = "all"
+        clean_sort = str(sort or "score").strip().lower()
+        if clean_sort not in RADAR_SORTS:
+            clean_sort = "score"
+        clean_order = str(order or "desc").strip().lower()
+        if clean_order not in RADAR_ORDERS:
+            clean_order = "desc"
+        clean_limit = max(1, min(100, _parse_int(limit) or 50))
+        single_list = normalize_radar_tickers(ticker) if ticker else []
+        clean_single_ticker = single_list[0] if single_list else ""
+        # OpenAPI: `ticker` and `tickers` are mutually exclusive
+        clean_tickers = [] if clean_single_ticker else normalize_radar_tickers(tickers)
+        clean_search = str(search or "").strip()[:32]
+        clean_cursor = str(cursor or "").strip()[:4096]
+        clean_min_z = _parse_float(min_z)
+        if clean_min_z is not None:
+            clean_min_z = max(0.0, min(8.0, clean_min_z))
+
+        # Single-ticker header lookups cache longer (default 5 min) until explicitly refreshed; list snapshots 45s
+        default_ttl = 300 if clean_single_ticker else 45
+        ttl_sec = max(5.0, min(3600.0, float(cache_sec if cache_sec is not None else default_ttl)))
+        cache_key = json.dumps(
+            [
+                clean_scope,
+                clean_window,
+                clean_market,
+                clean_single_ticker,
+                clean_tickers,
+                clean_search.lower(),
+                clean_sent,
+                clean_min_z,
+                clean_sort,
+                clean_order,
+                clean_limit,
+            ],
+            separators=(",", ":"),
+        )
+
+        def _err_payload(
+            error_kind: str,
+            msg: str,
+            *,
+            rate_limited: bool = False,
+            retry_after: int | None = None,
+            status_code: int | None = None,
+            extra: dict[str, Any] | None = None,
+        ) -> dict[str, Any]:
+            st = self.get_status(daily_cap_override=daily_cap_override)
+            out: dict[str, Any] = {
+                "ok": False,
+                "error_kind": error_kind,
+                "error": msg,
+                "message": msg,
+                "results": [],
+                "total": 0,
+                "scope": clean_scope,
+                "window": clean_window,
+                "market": clean_market,
+                "recommended_poll_sec": st["recommended_radar_poll_sec"],
+                "status": st,
+            }
+            if rate_limited:
+                out["rate_limited"] = True
+            if retry_after is not None:
+                out["retry_after"] = retry_after
+            if status_code is not None:
+                out["status_code"] = status_code
+            if extra:
+                out.update(extra)
+            return out
+
+        with self._lock:
+            self._rollover_if_new_day_locked()
+            now = self._now()
+
+            # 1. Bounded LRU snapshot cache (0 quota spend)
+            if not force and not clean_cursor:
+                hit = self._radar_cache.get(cache_key)
+                if hit and (now - hit[0] < hit[1]):
+                    self._radar_cache.move_to_end(cache_key)
+                    cached_res = copy.deepcopy(hit[2])
+                    cached_res["cached"] = True
+                    st = self.get_status(daily_cap_override=daily_cap_override)
+                    cached_res["status"] = st
+                    cached_res["recommended_poll_sec"] = st["recommended_radar_poll_sec"]
+                    return cached_res
+
+            # 2. Shared key/quota/cooldown preflight gate
+            key, blocked = self._check_quota_locked(now, daily_cap_override=daily_cap_override)
+            if blocked is not None:
+                extra_blk = {}
+                if "reset_epoch" in blocked:
+                    extra_blk = {"reset_epoch": blocked["reset_epoch"], "reset_utc": blocked["reset_utc"]}
+                return _err_payload(
+                    blocked["error_kind"],
+                    blocked["error"],
+                    rate_limited=bool(blocked.get("rate_limited")),
+                    retry_after=blocked.get("retry_after"),
+                    extra=extra_blk or None,
+                )
+
+        def _build_params(with_cursor: bool) -> dict[str, Any]:
+            p: dict[str, Any] = {
+                "window": clean_window,
+                "scope": clean_scope,
+                "market": clean_market,
+                "sort": clean_sort,
+                "order": clean_order,
+                "limit": clean_limit,
+            }
+            if clean_single_ticker:
+                p["ticker"] = clean_single_ticker
+            elif clean_tickers:
+                p["tickers"] = ",".join(clean_tickers)
+            if clean_search:
+                p["search"] = clean_search
+            if clean_sent != "all":
+                p["sentiment"] = clean_sent
+            if clean_min_z is not None:
+                p["min_z"] = clean_min_z
+            if with_cursor and clean_cursor:
+                p["cursor"] = clean_cursor
+            return p
+
+        url = f"{self._base_url}/api/signals/snapshot/"
+        did_cursor_retry = False
+        while True:
+            try:
+                r = requests.get(
+                    url,
+                    params=_build_params(with_cursor=not did_cursor_retry),
+                    headers=self._headers(key),
+                    timeout=self._timeout,
+                    allow_redirects=False,
+                )
+            except requests.Timeout:
+                return _err_payload("timeout", "AlphAI Radar request timed out.")
+            except requests.RequestException as e:
+                return _err_payload("network", f"AlphAI Radar network error ({type(e).__name__}).")
+
+            # Auto-recover once on 409 Conflict when an immutable snapshot cursor expired/rotated
+            if r.status_code == 409 and clean_cursor and not did_cursor_retry:
+                did_cursor_retry = True
+                continue
+            break
+
+        if 300 <= r.status_code < 400:
+            return _err_payload(
+                "redirect_blocked",
+                f"AlphAI redirect HTTP {r.status_code} blocked for security.",
+                status_code=r.status_code,
+            )
+
+        with self._lock:
+            now_after = self._now()
+            self._rollover_if_new_day_locked()
+            self._apply_rate_headers_locked(r.headers, now_after)
+
+            if r.status_code == 429:
+                rl = self._handle_429_locked(r, now_after, ticker="")
+                rl["results"] = []
+                rl["total"] = 0
+                rl["scope"] = clean_scope
+                rl["window"] = clean_window
+                rl["market"] = clean_market
+                rl["recommended_poll_sec"] = recommended_radar_poll_sec(self._state.get("tier", "free"))
+                return rl
+
+            if r.status_code in (401, 403):
+                msg = f"Invalid or unauthorized AlphAI API key (HTTP {r.status_code})."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err_payload("auth", msg, status_code=r.status_code)
+
+            if r.status_code == 503:
+                msg = "AlphAI Radar snapshot is temporarily unavailable (HTTP 503 — producer behind or delayed history unavailable)."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err_payload("service_unavailable", msg, status_code=503)
+
+            if r.status_code == 409:
+                msg = "AlphAI Radar snapshot rotated (HTTP 409). Refresh to fetch the latest snapshot."
+                return _err_payload("snapshot_expired", msg, status_code=409)
+
+            if r.status_code == 400:
+                msg = "AlphAI Radar rejected query parameters (HTTP 400)."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err_payload("bad_request", msg, status_code=400)
+
+            if r.status_code != 200:
+                msg = f"AlphAI Radar returned HTTP {r.status_code}."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err_payload("upstream_error", msg, status_code=r.status_code)
+
+            # 200 OK — record shared quota spend
+            self._state["local_calls_today"] = int(self._state.get("local_calls_today") or 0) + 1
+            self._burst_window.append(now_after)
+            self._state["last_error"] = ""
+
+            try:
+                data = r.json()
+            except Exception:
+                self._save_quota_state_locked()
+                return _err_payload("parse_error", "AlphAI Radar returned invalid JSON.")
+
+            if not isinstance(data, dict):
+                self._save_quota_state_locked()
+                return _err_payload("parse_error", "AlphAI Radar returned unexpected payload shape.")
+
+            # If upstream access.tier is provided and headers didn't calibrate a higher tier, keep tier accurate
+            access_raw = data.get("access") if isinstance(data.get("access"), dict) else {}
+            access_tier = str(access_raw.get("tier") or "").strip().lower()
+            if access_tier in TIER_PROFILES and not r.headers.get("X-RateLimit-Limit"):
+                prof = TIER_PROFILES[access_tier]
+                self._state["tier"] = prof["tier"]
+                self._state["burst_per_min"] = prof["burst_per_min"]
+                self._state["daily_limit"] = prof["daily_limit"]
+                self._state["soft_daily_cap"] = prof["soft_daily_cap"]
+                self._state["page_size"] = prof["page_size"]
+                self._state["archive_days"] = prof["archive_days"]
+            self._save_quota_state_locked()
+
+            parsed_rows: list[dict[str, Any]] = []
+            raw_results = data.get("results")
+            if isinstance(raw_results, list):
+                for row in raw_results:
+                    parsed = _parse_radar_row(row)
+                    if parsed is not None:
+                        parsed_rows.append(parsed)
+
+            freshness_raw = data.get("freshness") if isinstance(data.get("freshness"), dict) else {}
+            access_delay = _parse_int(access_raw.get("delay_seconds"))
+            eff_delay = _parse_int(freshness_raw.get("effective_delay_seconds"))
+            # Use tier access delay (0 on Pro = Live, 900 Basic, 3600 Free); fall back to effective_delay_seconds
+            delay_seconds = access_delay if access_delay is not None else (eff_delay if eff_delay is not None else 0)
+
+            summary_raw = data.get("summary") if isinstance(data.get("summary"), dict) else {}
+            filtered_view = bool(clean_single_ticker or clean_tickers or clean_sent != "all" or clean_min_z is not None or clean_search)
+            filtered_elevated = sum(1 for r_item in parsed_rows if (r_item.get("news_z") or 0) >= 1.5)
+            filtered_spikes = sum(1 for r_item in parsed_rows if r_item.get("candidate_news_spike"))
+            coverage_raw = data.get("watchlist_coverage") if isinstance(data.get("watchlist_coverage"), dict) else None
+            coverage = None
+            if coverage_raw is not None:
+                coverage = {
+                    "no_recent_news": [str(x).strip().upper() for x in (coverage_raw.get("no_recent_news") or []) if str(x).strip()],
+                    "not_in_snapshot": [str(x).strip().upper() for x in (coverage_raw.get("not_in_snapshot") or []) if str(x).strip()],
+                }
+
+            st = self.get_status(daily_cap_override=daily_cap_override)
+            payload = {
+                "ok": True,
+                "cached": False,
+                "snapshot_id": str(data.get("snapshot_id") or ""),
+                "as_of": str(data.get("as_of") or ""),
+                "window": str(data.get("window") or clean_window),
+                "scope": str(access_raw.get("scope") or clean_scope),
+                "market": clean_market,
+                "ticker": clean_single_ticker,
+                "tickers_requested": clean_tickers,
+                "filtered_view": filtered_view,
+                "delay_seconds": delay_seconds,
+                "freshness": {
+                    "mode": str(freshness_raw.get("mode") or "live"),
+                    "effective_delay_seconds": eff_delay if eff_delay is not None else delay_seconds,
+                    "generated_at": freshness_raw.get("generated_at"),
+                },
+                "access": {
+                    "tier": access_tier or st["tier"],
+                    "delay_seconds": delay_seconds,
+                    "scope": str(access_raw.get("scope") or clean_scope),
+                    "watchlist_count": _parse_int(access_raw.get("watchlist_count")),
+                    "watchlist_limit": _parse_int(access_raw.get("watchlist_limit")),
+                },
+                "summary": {
+                    "active_tickers": len(parsed_rows) if filtered_view else (_parse_int(summary_raw.get("active_tickers")) or len(parsed_rows)),
+                    "scored_tickers": len(parsed_rows) if filtered_view else (_parse_int(summary_raw.get("scored_tickers")) or len(parsed_rows)),
+                    "elevated_tickers": filtered_elevated if filtered_view else (_parse_int(summary_raw.get("elevated_tickers")) or filtered_elevated),
+                    "verified_candidates": filtered_spikes if filtered_view else (_parse_int(summary_raw.get("verified_candidates")) or filtered_spikes),
+                    "market_active_tickers": _parse_int(summary_raw.get("active_tickers")),
+                    "market_elevated_tickers": _parse_int(summary_raw.get("elevated_tickers")),
+                },
+                "watchlist_coverage": coverage,
+                "universe": _parse_int(data.get("universe")) or 0,
+                "total": _parse_int(data.get("total")) if _parse_int(data.get("total")) is not None else len(parsed_rows),
+                "next_cursor": data.get("next_cursor") or None,
+                "results": parsed_rows,
+                "timestamp": now_after,
+                "recommended_poll_sec": st["recommended_radar_poll_sec"],
+                "status": st,
+            }
+            if not clean_cursor or did_cursor_retry:
+                self._radar_cache[cache_key] = (now_after, ttl_sec, copy.deepcopy(payload))
+                self._radar_cache.move_to_end(cache_key)
+                while len(self._radar_cache) > self._max_radar_cache:
+                    self._radar_cache.popitem(last=False)
             return payload

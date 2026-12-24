@@ -123,7 +123,7 @@ def create_social_preview(output_path: Path):
         ((34, 201, 147), "Screener & News Flame", "Multi-tab presets, fresh-news badge & bells"),
         ((34, 211, 238), "Stock Info Split View", "Exchange, origin radar & resizable splitter"),
         ((251, 191, 36), "Running Momentum Tape", "HOD & squeeze prints with Back-to-Top pill"),
-        ((244, 63, 94), "Zero-Lag Wire & BamSEC", "Benzinga PRs, 8-K/424B + opt-in AlphAI"),
+        ((244, 63, 94), "Zero-Lag Wire & BamSEC", "Benzinga PRs, 8-K/424B + AlphAI Radar"),
         ((59, 130, 246), "TV Cloud & Locates", "1-click watchlists + ETB / HTB / NO BORROW"),
         ((168, 85, 247), "Updates & Download Hub", "What's New modal, live checks & multi-OS hub"),
     ]
@@ -311,7 +311,7 @@ def create_social_preview(output_path: Path):
         draw.text((fx + 148 + al_w + 6, fy + 14), "(opt-in)", font=font_mono_11, fill=(125, 211, 252))
     else:
         draw.text((fx + 132, fy + 13), "EDGAR Dilution Radar", font=font_bold_14, fill=(244, 63, 94))
-    draw.text((fx + 70, fy + 39), "8-K Offerings · F-3 / S-3 / 424B Radar", font=font_mono_11, fill=(148, 163, 184))
+    draw.text((fx + 70, fy + 39), "8-K Offerings · News Radar · F-3 / 424B", font=font_mono_11, fill=(148, 163, 184))
 
     # 10. Overlaid v3.4.0 Stock Info Split & Origin Intelligence Card
     dx, dy = 910, 520

@@ -261,6 +261,51 @@ def make_app(api, web_dir: Path) -> Bottle:
             log.exception("Error in /api/alphai/status: %s", e)
             return json_resp({"ok": False, "error": str(e)})
 
+    @app.route("/api/alphai/radar", method=["GET"])
+    def get_alphai_radar():
+        scope = request.query.get("scope", "market")
+        window = request.query.get("window", "4h")
+        market = request.query.get("market", "us_equity")
+        ticker = request.query.get("ticker", "")
+        tickers = request.query.get("tickers", "")
+        search = request.query.get("search", "")
+        sentiment = request.query.get("sentiment", "all")
+        sort = request.query.get("sort", "score")
+        order = request.query.get("order", "desc")
+        cursor = request.query.get("cursor", "")
+        force = request.query.get("force", "0") in ("1", "true", "True")
+        raw_min_z = request.query.get("min_z", "").strip()
+        min_z = None
+        if raw_min_z:
+            try:
+                min_z = float(raw_min_z)
+            except ValueError:
+                min_z = None
+        raw_limit = request.query.get("limit", "50").strip()
+        try:
+            limit = int(raw_limit)
+        except ValueError:
+            limit = 50
+        try:
+            return json_resp(api.get_alphai_radar(
+                scope=scope,
+                window=window,
+                market=market,
+                ticker=ticker,
+                tickers=tickers,
+                search=search,
+                sentiment=sentiment,
+                min_z=min_z,
+                sort=sort,
+                order=order,
+                limit=limit,
+                cursor=cursor,
+                force=force,
+            ))
+        except Exception as e:
+            log.exception("Error in /api/alphai/radar: %s", e)
+            return json_resp({"ok": False, "results": [], "total": 0, "error": str(e)})
+
     @app.route("/api/alphai/key", method=["POST"])
     def save_alphai_key():
         try:
