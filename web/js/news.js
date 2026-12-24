@@ -1034,8 +1034,14 @@
       const fromStr = (News.radarDateFrom || "").trim();
       const toStr = (News.radarDateTo || "").trim();
       if (!fromStr && !toStr) return rows;
-      const fromMs = fromStr ? Date.parse(`${fromStr}T00:00:00`) : -Infinity;
-      const toMs = toStr ? Date.parse(`${toStr}T23:59:59.999`) : Infinity;
+      let fromMs = fromStr ? Date.parse(`${fromStr}T00:00:00`) : -Infinity;
+      let toMs = toStr ? Date.parse(`${toStr}T23:59:59.999`) : Infinity;
+      if (Number.isFinite(fromMs) && Number.isFinite(toMs) && fromMs > toMs) {
+        const swappedFrom = Date.parse(`${toStr}T00:00:00`);
+        const swappedTo = Date.parse(`${fromStr}T23:59:59.999`);
+        fromMs = swappedFrom;
+        toMs = swappedTo;
+      }
       const out = [];
       for (const row of rows) {
         const evList = Array.isArray(row.evidence) ? row.evidence : [];
@@ -1537,7 +1543,21 @@
       }
 
       const scrollBody = U.el("div", { class: "radar-scroll-body" }, ...scrollParts);
-      host.replaceChildren(stickyTop, scrollBody);
+      const existingTop = host.querySelector("#radar-sticky-top");
+      const activeEl = document.activeElement;
+      const interactingInTop = !!(
+        existingTop && activeEl && existingTop.contains(activeEl) &&
+        (activeEl.tagName === "INPUT" || activeEl.tagName === "SELECT")
+      );
+      if (interactingInTop) {
+        const oldMeta = existingTop.querySelector(".radar-meta-bar");
+        if (oldMeta) oldMeta.replaceWith(metaBar);
+        const oldScroll = host.querySelector(".radar-scroll-body");
+        if (oldScroll) oldScroll.replaceWith(scrollBody);
+        else host.append(scrollBody);
+      } else {
+        host.replaceChildren(stickyTop, scrollBody);
+      }
       if (prevScroll > 0) scrollBody.scrollTop = prevScroll;
     },
 
