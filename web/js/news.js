@@ -46,6 +46,9 @@
     radarDateTo: "",
     radarDatesOpen: false,
     radarExpanded: new Set(),
+    radarTickerMap: new Map(),
+    radarTickerReqId: 0,
+    radarTickerLoading: null,
 
     mount() {
       News.pane = U.$("#news-pane");
@@ -337,6 +340,16 @@
         News.renderBamsec();
       }
 
+      // Focused-ticker AlphAI Radar lookup: cached locally per (symbol, window) until refreshed.
+      // Auto-fetches on Basic/Pro tiers; on Free tier, user clicks the header "📡 Radar" pill to protect 100/day budget.
+      if (cfg.alphai_radar_enabled) {
+        const st = App.alphai_status || {};
+        const win = News.getRadarWindow();
+        if (st.configured && (st.tier || "free") !== "free" && !News.getCachedRadarTicker(ticker, win)) {
+          News.loadFocusedTickerRadar(ticker, false);
+        }
+      }
+
       clearInterval(News.timer);
       News.timer = setInterval(() => {
         News.load(true);
@@ -361,6 +374,7 @@
         News.load(true);
         if (bamsecEnabled) News.loadBamsec(News.ticker, true);
         if (News.bamsecActiveTab === "info" || News.isSplitView() || News.stockInfoData) News.loadStockInfo(News.ticker, true);
+        if (News.isRadarEnabled()) News.loadFocusedTickerRadar(News.ticker, true);
       };
       chart.onclick = () => App.api().open_chart(News.ticker);
 
@@ -399,19 +413,40 @@
         }, `📑 ${News.bamsecData.total} SEC`);
       }
 
-      // Zero-extra-call Radar z-score badge if active ticker exists in latest cached Radar snapshot
+      // Cached focused-ticker Radar z-score badge (populated by Radar scans or single-ticker lookup, kept until refreshed)
       let radarBadge = null;
-      if (cfg.alphai_radar_enabled && News.radarData && News.radarData.ok && Array.isArray(News.radarData.results)) {
-        const bare = String(sym || "").split(":").pop().trim().toUpperCase().replace(/\./g, "-");
-        const rHit = News.radarData.results.find((r) => r && String(r.ticker || "").toUpperCase() === bare);
-        if (rHit && rHit.news_z != null) {
+      if (cfg.alphai_radar_enabled) {
+        const bare = News.normRadarSym(sym);
+        const win = News.getRadarWindow();
+        const cacheKey = `${bare}|${win}`;
+        const cached = News.getCachedRadarTicker(bare, win);
+        if (cached && cached.row && cached.row.news_z != null) {
+          const rHit = cached.row;
           const zNum = Number(rHit.news_z);
           const spikeCls = (rHit.candidate_news_spike || zNum >= 3.0) ? " spike" : (zNum >= 1.5 ? " elevated" : "");
+          const asOfTxt = cached.as_of ? ` · as_of ${News.formatRadarAsOf(cached.as_of)}` : "";
           radarBadge = U.el("span", {
             class: "tag-radar-z" + spikeCls,
-            title: `AlphAI Radar (${News.radarData.window || "4h"}): z=${zNum.toFixed(2)} · ${rHit.model_stories} vs ${rHit.stories_expected != null ? Number(rHit.stories_expected).toFixed(1) : "—"} exp — Click to open Radar`,
+            title: `AlphAI Radar (${cached.window || win}${asOfTxt}): z=${zNum.toFixed(2)} · ${rHit.model_stories} vs ${rHit.stories_expected != null ? Number(rHit.stories_expected).toFixed(1) : "—"} exp (cached locally until ↻ Refresh) — Click to open Radar`,
             onclick: () => News.switchSubtab("radar"),
           }, `📡 z=${zNum.toFixed(1)}`);
+        } else if (News.radarTickerLoading === cacheKey) {
+          radarBadge = U.el("span", {
+            class: "tag-radar-z quiet",
+            title: `Fetching AlphAI Radar (${win}) for ${bare}…`,
+          }, "📡 …");
+        } else if (cached && cached.quiet) {
+          radarBadge = U.el("span", {
+            class: "tag-radar-z quiet",
+            title: `No AlphAI Radar news activity for ${bare} in ${win} (cached locally) — Click to refresh`,
+            onclick: () => News.loadFocusedTickerRadar(News.ticker || bare, true),
+          }, "📡 —");
+        } else if (App.alphai_status && App.alphai_status.configured) {
+          radarBadge = U.el("span", {
+            class: "tag-radar-z fetch",
+            title: `Check AlphAI Radar z-score for ${bare} (${win}) — cached locally until refreshed`,
+            onclick: () => News.loadFocusedTickerRadar(News.ticker || bare, false),
+          }, "📡 Radar");
         }
       }
 
@@ -868,6 +903,95 @@
       return News.isRadarEnabled() && News.bamsecActiveTab === "radar";
     },
 
+    normRadarSym(sym) {
+      return String(sym || "").split(":").pop().trim().toUpperCase().replace(/\./g, "-");
+    },
+
+    getRadarWindow() {
+      const cfg = (App.config && App.config.news) || {};
+      return News.radarWindow || (cfg.alphai_radar_window === "24h" ? "24h" : "4h");
+    },
+
+    cacheRadarRow(sym, row, asOf, win, quiet = false) {
+      const bare = News.normRadarSym(sym);
+      if (!bare) return;
+      const w = win === "24h" ? "24h" : "4h";
+      const key = `${bare}|${w}`;
+      if (News.radarTickerMap.has(key)) News.radarTickerMap.delete(key);
+      News.radarTickerMap.set(key, {
+        row: row || null,
+        window: w,
+        as_of: asOf || "",
+        quiet: !!quiet,
+        fetchedAt: Date.now(),
+      });
+      while (News.radarTickerMap.size > 160) {
+        const oldest = News.radarTickerMap.keys().next().value;
+        if (oldest === undefined) break;
+        News.radarTickerMap.delete(oldest);
+      }
+    },
+
+    getCachedRadarTicker(sym, win) {
+      const bare = News.normRadarSym(sym);
+      if (!bare) return null;
+      const w = win === "24h" ? "24h" : "4h";
+      const key = `${bare}|${w}`;
+      const hit = News.radarTickerMap.get(key);
+      if (hit) return hit;
+      // Fallback: warm from currently loaded Radar snapshot if same window
+      const d = News.radarData;
+      if (d && d.ok && (d.window || "4h") === w && Array.isArray(d.results)) {
+        const rHit = d.results.find((r) => r && News.normRadarSym(r.ticker) === bare);
+        if (rHit) {
+          News.cacheRadarRow(bare, rHit, d.as_of, w, false);
+          return News.radarTickerMap.get(key);
+        }
+      }
+      return null;
+    },
+
+    async loadFocusedTickerRadar(ticker, force = false) {
+      if (!News.isRadarEnabled() || !ticker) return;
+      const st = App.alphai_status || {};
+      if (!st.configured) return;
+      if (!force && (st.daily_paused || Number(st.burst_cooldown_sec || 0) > 0)) return;
+      const bare = News.normRadarSym(ticker);
+      if (!bare) return;
+      const win = News.getRadarWindow();
+      const key = `${bare}|${win}`;
+      if (!force && News.radarTickerMap.has(key)) {
+        if (News.normRadarSym(News.ticker) === bare) News.renderHead();
+        return;
+      }
+      const reqId = ++News.radarTickerReqId;
+      News.radarTickerLoading = key;
+      if (News.normRadarSym(News.ticker) === bare) News.renderHead();
+      try {
+        const res = await App.api().get_alphai_radar({
+          scope: "market",
+          window: win,
+          market: "us_equity",
+          ticker: bare,
+          limit: 1,
+          force: !!force,
+        });
+        if (res && res.status) App.alphai_status = res.status;
+        if (res && res.ok) {
+          const rows = Array.isArray(res.results) ? res.results : [];
+          const hit = rows.find((r) => r && News.normRadarSym(r.ticker) === bare) || rows[0] || null;
+          News.cacheRadarRow(bare, hit, res.as_of || "", res.window || win, !hit);
+        }
+      } catch (err) {
+        console.warn("Focused-ticker AlphAI Radar lookup failed:", err);
+      } finally {
+        if (reqId === News.radarTickerReqId) {
+          News.radarTickerLoading = null;
+          if (News.normRadarSym(News.ticker) === bare) News.renderHead();
+        }
+      }
+    },
+
     stopRadarPoll() {
       if (News.radarTimer) {
         clearTimeout(News.radarTimer);
@@ -977,6 +1101,25 @@
         if (reqId !== News.radarReqId) return;
         News.radarData = res || { ok: false, error: "Empty response from Radar endpoint", results: [] };
         if (res && res.status) App.alphai_status = res.status;
+        if (res && res.ok) {
+          const resWin = res.window || q.window;
+          const seenSyms = new Set();
+          for (const row of (Array.isArray(res.results) ? res.results : [])) {
+            if (row && row.ticker) {
+              seenSyms.add(News.normRadarSym(row.ticker));
+              News.cacheRadarRow(row.ticker, row, res.as_of || "", resWin, false);
+            }
+          }
+          const quietList = (res.watchlist_coverage && Array.isArray(res.watchlist_coverage.no_recent_news))
+            ? res.watchlist_coverage.no_recent_news
+            : [];
+          for (const sym of quietList) {
+            const norm = News.normRadarSym(sym);
+            if (norm && !seenSyms.has(norm)) {
+              News.cacheRadarRow(norm, null, res.as_of || "", resWin, true);
+            }
+          }
+        }
       } catch (err) {
         if (reqId !== News.radarReqId) return;
         News.radarData = { ok: false, error_kind: "network", error: String(err), results: [] };
@@ -1355,7 +1498,10 @@
       const rows = News.filterRadarRowsByDate(rawRows);
       if (d.summary) {
         const sum = d.summary;
-        scrollParts.push(U.el("div", { class: "radar-summary-strip" },
+        const sumTip = (d.filtered_view && sum.market_active_tickers != null)
+          ? `Filtered view (${rawRows.length} matched) · Market-wide (${win}): ${sum.market_active_tickers} active, ${sum.market_elevated_tickers ?? 0} elevated`
+          : `Snapshot summary (${win})`;
+        scrollParts.push(U.el("div", { class: "radar-summary-strip", title: sumTip },
           U.el("span", {}, `Active: ${sum.active_tickers ?? rawRows.length}`),
           U.el("span", { class: "sep" }, "·"),
           U.el("span", { class: "elev" }, `Elevated: ${sum.elevated_tickers ?? 0}`),

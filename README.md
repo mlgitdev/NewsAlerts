@@ -290,8 +290,8 @@ Active momentum day trading requires spotting low-float runners the split second
         <ul>
           <li><b>Dedicated Sticky-Header <code>Radar</code> Sub-Tab</b>: Scan <b>Screener</b> or <b>Watchlist</b> tickers in 1 batched call (<code>scope=market&amp;tickers=...</code>), your saved <b>AlphAI List</b> (managed on <a href="https://alphai.io/radar" target="_blank">alphai.io/radar</a>), or the full <b>US Market</b> across <code>4h</code>/<code>24h</code> windows.</li>
           <li><b>Quantitative Signal Filters</b>: Sticky top bar with <code>Min z</code> filter level (<code>Any</code> / <code>≥1.5</code> / <code>≥2.0</code> / <code>≥3.0</code> / <code>≥4.0</code>), tone pills (<code>All</code>/<code>Pos</code>/<code>Neg</code>/<code>Mixed</code>), and custom calendar <code>From</code>/<code>To</code> date filter with <code>Today</code> quick buttons.</li>
-          <li><b>Honest Null-Tone &amp; Driving Headlines</b>: Ranks by <code>news_z</code>, compares <code>model_stories</code> vs. <code>stories_expected</code>, leaves tone blank whenever <code>sent.value</code> is <code>null</code>, and opens validated <code>evidence[]</code> headlines with 1-click ticker inspection &amp; header <code>📡 z=X.X</code> badge.</li>
-          <li><b>Shared Free/Basic/Pro Quota Protection</b>: Shares <code>keys.toml</code> and <code>alphai_quota.json</code> with 8-K Offerings and auto-polls strictly while visible (Free: manual · Basic: 5m · Pro: 1m).</li>
+          <li><b>Honest Null-Tone, Focused-Ticker Cache &amp; Driving Headlines</b>: Ranks by <code>news_z</code>, compares <code>model_stories</code> vs. <code>stories_expected</code>, leaves tone blank whenever <code>sent.value</code> is <code>null</code>, opens validated <code>evidence[]</code> headlines with 1-click ticker inspection, and shows a locally cached header <code>📡 z=X.X</code> badge for any focused stock until refreshed.</li>
+          <li><b>Shared Free/Basic/Pro Quota Protection</b>: Shares <code>keys.toml</code> and <code>alphai_quota.json</code> with 8-K Offerings and auto-polls strictly while visible (Free: manual · Basic: 5m · Pro: 1m / Live).</li>
         </ul>
       </td>
       <td width="68%" align="center" valign="middle">
@@ -299,11 +299,11 @@ Active momentum day trading requires spotting low-float runners the split second
           <img src="docs/img/alphai_radar_terminal.png" alt="NewsAlerts v3.9.0 Full Terminal with AlphAI Radar Active" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); margin-bottom:10px;" />
         </a>
         <br>
+        <a href="docs/img/alphai_radar_controls.png" target="_blank">
+          <img src="docs/img/alphai_radar_controls.png" alt="AlphAI Radar Sticky Header with Min Z Filter, Calendar Dates, and Focused-Stock Pill" width="49%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
+        </a>
         <a href="docs/img/alphai_radar_market.png" target="_blank">
           <img src="docs/img/alphai_radar_market.png" alt="AlphAI Radar US Market Scan showing High news_z Spikes" width="49%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
-        </a>
-        <a href="docs/img/alphai_radar_watchlist.png" target="_blank">
-          <img src="docs/img/alphai_radar_watchlist.png" alt="AlphAI Radar Watchlist Mode with Tone and Driving Headlines" width="49%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
         </a>
       </td>
     </tr>

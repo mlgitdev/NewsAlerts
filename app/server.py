@@ -266,6 +266,7 @@ def make_app(api, web_dir: Path) -> Bottle:
         scope = request.query.get("scope", "market")
         window = request.query.get("window", "4h")
         market = request.query.get("market", "us_equity")
+        ticker = request.query.get("ticker", "")
         tickers = request.query.get("tickers", "")
         search = request.query.get("search", "")
         sentiment = request.query.get("sentiment", "all")
@@ -290,6 +291,7 @@ def make_app(api, web_dir: Path) -> Bottle:
                 scope=scope,
                 window=window,
                 market=market,
+                ticker=ticker,
                 tickers=tickers,
                 search=search,
                 sentiment=sentiment,

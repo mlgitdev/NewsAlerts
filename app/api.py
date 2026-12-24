@@ -268,22 +268,42 @@ class Api:
         news = raw_cfg.get("news", {})
         return news if isinstance(news, dict) else {}
 
+    @staticmethod
+    def _safe_int(val, default: int = 0) -> int:
+        if val is None or isinstance(val, bool):
+            return default
+        try:
+            return int(round(float(val)))
+        except (TypeError, ValueError):
+            return default
+
+    @staticmethod
+    def _safe_float(val, default: float = 0.0) -> float:
+        if val is None or isinstance(val, bool):
+            return default
+        try:
+            f = float(val)
+            return f if f == f else default
+        except (TypeError, ValueError):
+            return default
+
     def get_alphai_status(self) -> dict:
         ncfg = self._news_cfg()
-        cap = int(ncfg.get("alphai_daily_cap") or 0)
+        cap = max(0, self._safe_int(ncfg.get("alphai_daily_cap"), 0))
         st = self._alphai_service().get_status(daily_cap_override=cap if cap > 0 else None)
         st["enabled"] = bool(ncfg.get("alphai_enabled", False))
-        st["mode"] = str(ncfg.get("alphai_mode", "manual") or "manual")
-        st["cache_hours"] = int(ncfg.get("alphai_cache_hours") or 6)
+        mode = str(ncfg.get("alphai_mode", "manual") or "manual").strip().lower()
+        st["mode"] = mode if mode in ("manual", "auto") else "manual"
+        st["cache_hours"] = max(1, min(24, self._safe_int(ncfg.get("alphai_cache_hours"), 6)))
         st["daily_cap_setting"] = cap
         st["radar_enabled"] = bool(ncfg.get("alphai_radar_enabled", False))
-        st["radar_source"] = str(ncfg.get("alphai_radar_source", "screener") or "screener")
-        st["radar_window"] = str(ncfg.get("alphai_radar_window", "4h") or "4h")
-        st["radar_refresh"] = str(ncfg.get("alphai_radar_refresh", "tier") or "tier")
-        try:
-            st["radar_min_z"] = float(ncfg.get("alphai_radar_min_z") or 0.0)
-        except (TypeError, ValueError):
-            st["radar_min_z"] = 0.0
+        rsrc = str(ncfg.get("alphai_radar_source", "screener") or "screener").strip().lower()
+        st["radar_source"] = rsrc if rsrc in ("screener", "watchlist", "alphai_watchlist", "market") else "screener"
+        rwin = str(ncfg.get("alphai_radar_window", "4h") or "4h").strip().lower()
+        st["radar_window"] = rwin if rwin in ("4h", "24h") else "4h"
+        rref = str(ncfg.get("alphai_radar_refresh", "tier") or "tier").strip().lower()
+        st["radar_refresh"] = rref if rref in ("tier", "manual") else "tier"
+        st["radar_min_z"] = max(0.0, min(8.0, self._safe_float(ncfg.get("alphai_radar_min_z"), 0.0)))
         return st
 
     def save_alphai_key(self, api_key: str = "") -> dict:
@@ -313,8 +333,8 @@ class Api:
                 "matches_by_accession": {},
                 "status": self.get_alphai_status(),
             }
-        cap = int(ncfg.get("alphai_daily_cap") or 0)
-        ttl_h = int(ncfg.get("alphai_cache_hours") or 6)
+        cap = max(0, self._safe_int(ncfg.get("alphai_daily_cap"), 0))
+        ttl_h = max(1, min(24, self._safe_int(ncfg.get("alphai_cache_hours"), 6)))
         res = self._alphai_service().enrich_ticker(
             ticker,
             force=bool(force),
@@ -331,6 +351,7 @@ class Api:
         scope: str = "market",
         window: str = "4h",
         market: str = "us_equity",
+        ticker: str = "",
         tickers: str | list[str] | None = None,
         search: str = "",
         sentiment: str = "all",
@@ -350,11 +371,12 @@ class Api:
                 "total": 0,
                 "status": self.get_alphai_status(),
             }
-        cap = int(ncfg.get("alphai_daily_cap") or 0)
+        cap = max(0, self._safe_int(ncfg.get("alphai_daily_cap"), 0))
         res = self._alphai_service().get_radar_snapshot(
             scope=scope,
             window=window,
             market=market,
+            ticker=ticker,
             tickers=tickers,
             search=search,
             sentiment=sentiment,

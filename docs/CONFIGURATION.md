@@ -220,8 +220,20 @@ NewsAlerts' local zero-key BamSEC 8-K/6-K offering detection runs out of the box
 </p>
 
 <p align="center">
+  <a href="img/alphai_radar_controls.png">
+    <img src="img/alphai_radar_controls.png" alt="AlphAI Radar Sticky Top Bar with Min Z Filter, Calendar Dates, and Focused-Stock Header Pill" width="90%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <br>
+  <small><em>AlphAI Radar (v3.9.0): Sticky top controls with Source switcher, <code>4h</code>/<code>24h</code> window, <code>z: Any</code> Min-Z selector, <code>📅 Dates</code> From/To calendar with <code>Today</code> quick buttons, and focused-ticker <code>📡 z=X.X</code> header pill.</em></small>
+</p>
+
+<p align="center">
   <a href="img/alphai_radar_sources.png">
     <img src="img/alphai_radar_sources.png" alt="Radar Default Source Selector" width="75%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4); margin-bottom:8px;" />
+  </a>
+  <br>
+  <a href="img/alphai_radar_minz.png">
+    <img src="img/alphai_radar_minz.png" alt="Radar Min Z Activity Filter Selector" width="75%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4); margin-bottom:8px;" />
   </a>
   <br>
   <a href="img/alphai_radar_windows.png">
@@ -232,20 +244,22 @@ NewsAlerts' local zero-key BamSEC 8-K/6-K offering detection runs out of the box
     <img src="img/alphai_radar_refresh.png" alt="Radar Auto-Refresh Selector" width="75%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
   </a>
   <br>
-  <small><em>Radar Settings dropdowns: Default Source (Screener, NewsAlerts Watchlist, Saved AlphAI List, or US Market), Lookback Window (<code>4h</code> / <code>24h</code>), and Visible-Only Auto-Refresh cadence.</em></small>
+  <small><em>Radar Settings dropdowns: Default Source (Screener, NewsAlerts Watchlist, Saved AlphAI List with <code>Manage AlphAI List ↗</code>, or US Market), Min Z Activity Filter, Lookback Window (<code>4h</code> / <code>24h</code>), and Visible-Only Auto-Refresh cadence.</em></small>
 </p>
 
 1. **Strictly Opt-In (`news.alphai_enabled: false`, `news.alphai_radar_enabled: false` by default)**:
    - When disabled, zero calls are made to `api.alphai.io`.
-   - When enabled, NewsAlerts sends only the queried US equity ticker symbol (8-K overlay) or active Screener/Watchlist tickers (Radar) to `api.alphai.io` using your personal key (no telemetry; zero browser CORS calls).
-2. **Isolated Key Storage (`<APP_DIR>/keys.toml`)**:
+   - When enabled, NewsAlerts sends only the queried US equity ticker symbol (8-K overlay or focused-ticker `ticker=` lookup) or active Screener/Watchlist tickers (Radar) to `api.alphai.io` using your personal key (no telemetry; zero browser CORS calls).
+2. **Isolated Key Storage (`<APP_DIR>/keys.toml`) & Malformed-JSON Safety**:
    - Your AlphAI key is saved exclusively under `[alphai]` (`api_key = "..."`) in `<APP_DIR>/keys.toml`—never written to `config.json`, never exported in Settings backups, and masked in UI status badges. Both 8-K Offerings and Radar share this single key and quota guard.
+   - Local JSON files (`config.json` and `alphai_quota.json`) are strictly whitelisted and clamped on load so hand-edited or corrupt values can never halt startup or weaken rate limits.
 3. **Where Is `AlphAI List` (`scope=watchlist`) Managed?**:
    - **`Watchlist`** batches the symbols from your active **NewsAlerts TradingView / Local Watchlist** (or Custom Chips) in 1 call (`scope=market&tickers=...`).
    - **`AlphAI List`** reads the saved watchlist stored in your **AlphAI account** (`scope=watchlist`). Because AlphAI's public REST API is read-only for watchlists, click **`Manage AlphAI List ↗`** in Settings or the Radar sticky header to open [alphai.io/radar](https://alphai.io/radar) and edit your saved AlphAI symbols.
-4. **Free-Tier Protection & Automatic Basic/Pro Tier Calibration**:
+4. **Focused-Stock Header `z`-Score, Free-Tier Protection & Automatic Basic/Pro Tier Calibration**:
    - **8-K On-Demand Default (`news.alphai_mode: "manual"`)**: Adds a compact **`✦ Enrich 8-K`** button to BamSEC Drawer and Full-Tab headers so browsing tickers never silently spends your `100/day` Free budget. Optional `Auto on ticker select` mode is backed by a configurable `1–24h` per-ticker cache (default `6h`).
-   - **News-Activity Radar (`news.alphai_radar_enabled`, `news.alphai_radar_min_z`)**: Adds a dedicated **`Radar`** sub-tab with sticky non-scrolling controls (Source, `4h`/`24h` Window, `Min z` filter level, Sentiment filter, and custom `📅 Dates` From/To calendar with `Today` shortcuts). Polls **strictly while the Radar tab is open and visible**, aligned to your tier (**Free:** manual only, **Basic:** 5m, **Pro:** 1m) with a 45-second snapshot cache.
+   - **Focused-Stock Radar Lookup (`ticker=`)**: When Radar is enabled and you inspect a ticker not already in the current Radar list, NewsAlerts supports single-symbol `scope=market&ticker=<SYM>` lookups cached locally per `(symbol, window)` until explicitly refreshed (`↻ Refresh` or a Radar scan): **Basic/Pro** plans fetch the focused stock automatically on first visit (`0` extra calls on revisit), while **Free** tier shows a clickable **`📡 Radar`** header pill so browsing never silently burns your `100/day` quota.
+   - **News-Activity Radar (`news.alphai_radar_enabled`, `news.alphai_radar_min_z`)**: Adds a dedicated **`Radar`** sub-tab with sticky non-scrolling controls (Source, `4h`/`24h` Window, `Min z` filter level, Sentiment filter, and custom `📅 Dates` From/To calendar with `Today` shortcuts). Polls **strictly while the Radar tab is open and visible**, aligned to your tier (**Free:** manual only, **Basic:** 5m / `15m delay`, **Pro:** 1m / `Live`) with a 45-second list snapshot cache and 300-second single-ticker backend cache.
    - **Test / Validate Key**: Probes `GET /api/news/?page_size=1` and auto-calibrates rate limits upward from the Free baseline (`20/min`, `100/day`, `80/day` soft cap, `page_size=20`) to **Basic** (`60/min`, `10,000/day`) or **Pro** (`150/min`, `100,000/day`, `page_size=50`).
    - **Automatic Rate-Limit Cooldowns**: Honors HTTP `429` `Retry-After` burst cooldowns and pauses automatically until `00:00 UTC` (`X-RateLimit-Reset`) when daily quota hits `0` (persisted in `<APP_DIR>/alphai_quota.json` across restarts), while strictly preserving all local BamSEC offering matches.
 

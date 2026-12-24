@@ -48,25 +48,25 @@ NewsAlerts connects directly to low-latency institutional news wires—including
    - Disabled by default (`news.alphai_enabled = false`, `news.alphai_radar_enabled = false`) so NewsAlerts remains 100% free-first.
    - Configure in **Settings &rarr; News** using your single personal key stored strictly in `<APP_DIR>/keys.toml` (`[alphai] api_key`), with automatic Free/Basic/Pro tier calibration on **Test Key** and shared `429 Retry-After` + `00:00 UTC` daily-quota protection.
    - **SEC 8-K Offering Overlay (`v3.8.0`)**: On-Demand (`Enrich 8-K`) triggering by default (or optional Auto on ticker select backed by a 1–24h per-ticker cache), adding non-blocking accession-matched `OFFERING` + `ALPHAI` stage badges plus a collapsible **AlphAI 8-K Offering Findings** strip.
-   - **News-Activity Radar (`v3.9.0`)**: Dedicated sticky-header `Radar` sub-tab scanning active Screener tickers, Watchlist/Custom Chips (1 batched `scope=market&tickers=...` call), saved AlphAI Watchlist (`scope=watchlist` with `Manage AlphAI List ↗` link to `https://alphai.io/radar`), or the US Market (`4h`/`24h`), ranking by `news_z`, filtering by `Min z` level (`Any` / `≥1.5` / `≥2.0` / `≥3.0` / `≥4.0`), tone (`All`/`Pos`/`Neg`/`Mixed`), and custom calendar `From`/`To` dates (with `Today` quick buttons), comparing `model_stories` vs. `stories_expected`, showing tone (blank when `sent.value` is `null`) and `evidence[]` headlines, and auto-polling strictly while visible (Free: manual, Basic: 5m, Pro: 1m).
+   - **News-Activity Radar (`v3.9.0`)**: Dedicated sticky-header `Radar` sub-tab scanning active Screener tickers, Watchlist/Custom Chips (1 batched `scope=market&tickers=...` call), saved AlphAI Watchlist (`scope=watchlist` with `Manage AlphAI List ↗` link to `https://alphai.io/radar`), or the US Market (`4h`/`24h`), ranking by `news_z`, filtering by `Min z` level (`Any` / `≥1.5` / `≥2.0` / `≥3.0` / `≥4.0`), tone (`All`/`Pos`/`Neg`/`Mixed`), and custom calendar `From`/`To` dates (with `Today` quick buttons), comparing `model_stories` vs. `stories_expected`, showing tone (blank when `sent.value` is `null`), `evidence[]` headlines, and a locally cached focused-stock `📡 z=X.X` header badge (`ticker=` lookup cached until refreshed), while auto-polling strictly while visible (Free: manual, Basic: 5m, Pro: 1m / Live).
 
 <p align="center">
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_controls.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_controls.png" alt="AlphAI Radar Sticky Controls, Min Z Filter & Calendar Dates" width="48%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
+  </a>
   <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_market.png">
     <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_market.png" alt="AlphAI Radar US Market Scan" width="48%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
   </a>
-  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_watchlist.png">
-    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_radar_watchlist.png" alt="AlphAI Radar Watchlist Mode" width="48%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
-  </a>
   <br>
-  <small><em>AlphAI News-Activity Radar (v3.9.0): US Market spike scan (left) and Watchlist mode with tone &amp; driving headlines (right).</em></small>
+  <small><em>AlphAI News-Activity Radar (v3.9.0): Sticky controls with <code>Min z</code> &amp; custom calendar dates + focused-stock header badge (left), and US Market spike scan (right).</em></small>
 </p>
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_settings.png">
-    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_settings.png" alt="Settings -> News: Opt-In AlphAI SEC Form 8-K Offering Overlay" width="85%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/alphai_settings.png" alt="Settings -> News: Unified Opt-In AlphAI SEC Form 8-K Offerings & News Radar" width="85%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>Settings &rarr; News (v3.8.0): Opt-in AlphAI SEC Form 8-K Offering Overlay with isolated <code>keys.toml</code> storage, automatic tier calibration, and live daily/burst quota status.</em></small>
+  <small><em>Settings &rarr; News (v3.9.0): Unified Opt-in AlphAI SEC Form 8-K Offerings &amp; News Radar with isolated <code>keys.toml</code> storage, <code>Min z</code> default, <code>Manage AlphAI List ↗</code>, automatic tier calibration, and live daily/burst quota status.</em></small>
 </p>
 
 <p align="center">

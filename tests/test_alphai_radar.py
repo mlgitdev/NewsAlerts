@@ -29,6 +29,8 @@ class _MockRadarState:
         daily_limit: int = 100,
         burst_limit: int = 20,
         delay_seconds: int = 3600,
+        effective_delay_seconds: int | None = None,
+        market_summary_override: dict | None = None,
         retry_after_sec: int = 3,
         force_status: int | None = None,
         conflict_once_on_cursor: bool = False,
@@ -41,6 +43,8 @@ class _MockRadarState:
         self.remaining = daily_limit
         self.burst_limit = burst_limit
         self.delay_seconds = delay_seconds
+        self.effective_delay_seconds = effective_delay_seconds
+        self.market_summary_override = market_summary_override
         self.retry_after_sec = retry_after_sec
         self.force_status = force_status
         self.conflict_once_on_cursor = conflict_once_on_cursor
@@ -241,6 +245,9 @@ def _start_mock_server(state: _MockRadarState) -> tuple[ThreadingHTTPServer, str
                     if unknown:
                         self._send_json(400, {"detail": f"Unknown query params: {sorted(unknown)}"})
                         return
+                    if "ticker" in qs and "tickers" in qs:
+                        self._send_json(400, {"detail": "ticker and tickers are mutually exclusive"})
+                        return
                     if "cursor" in qs and state.conflict_once_on_cursor and not state._did_conflict:
                         state._did_conflict = True
                         self._send_json(409, {"detail": "Snapshot expired or changed"})
@@ -256,7 +263,11 @@ def _start_mock_server(state: _MockRadarState) -> tuple[ThreadingHTTPServer, str
 
                     rows = list(state.radar_rows)
                     req_tickers = []
-                    if "tickers" in qs:
+                    if "ticker" in qs:
+                        one = qs["ticker"][0].strip().upper()
+                        req_tickers = [one] if one else []
+                        rows = [r for r in rows if r["ticker"] == one]
+                    elif "tickers" in qs:
                         req_tickers = [t.strip().upper() for t in qs["tickers"][0].split(",") if t.strip()]
                         rows = [r for r in rows if r["ticker"] in req_tickers]
                     sent_filter = (qs.get("sentiment") or ["all"])[0]
@@ -283,7 +294,11 @@ def _start_mock_server(state: _MockRadarState) -> tuple[ThreadingHTTPServer, str
                         "preview_reference_at": None,
                         "freshness": {
                             "mode": "live",
-                            "effective_delay_seconds": state.delay_seconds,
+                            "effective_delay_seconds": (
+                                state.effective_delay_seconds
+                                if state.effective_delay_seconds is not None
+                                else state.delay_seconds
+                            ),
                             "generated_at": "2026-12-24T15:40:05Z",
                             "source_watermark": "2026-12-24T15:39:50Z",
                             "source_checked_at": "2026-12-24T15:40:00Z",
@@ -298,7 +313,7 @@ def _start_mock_server(state: _MockRadarState) -> tuple[ThreadingHTTPServer, str
                         },
                         "window": (qs.get("window") or ["24h"])[0],
                         "universe": 4200,
-                        "summary": {
+                        "summary": state.market_summary_override or {
                             "active_tickers": len(rows),
                             "scored_tickers": len(rows),
                             "elevated_tickers": sum(1 for r in rows if (r["news_z"] or 0) >= 1.5),
@@ -587,6 +602,10 @@ class TestAlphAIRadarService(unittest.TestCase):
         self.assertIn("radar-date-from", news_js)
         self.assertIn("radar-date-to", news_js)
         self.assertIn("Manage AlphAI List", news_js)
+        self.assertIn("loadFocusedTickerRadar", news_js)
+        self.assertIn("radarTickerMap", news_js)
+        util_js = (ROOT / "web" / "js" / "util.js").read_text(encoding="utf-8")
+        self.assertIn('qs.set("ticker"', util_js)
 
     def test_min_z_filter_parameter_forwarded_to_snapshot_endpoint(self):
         from app.alphai import AlphAIService
@@ -604,6 +623,164 @@ class TestAlphAIRadarService(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+    def test_single_ticker_lookup_mutual_exclusion_and_300s_caching(self):
+        from app.alphai import AlphAIService
+
+        state = _MockRadarState(tier="pro", daily_limit=100000, delay_seconds=0)
+        clock = [1_800_000_000.0]
+        state.reset_epoch = int(clock[0]) + 3600
+        srv, base_url = _start_mock_server(state)
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                svc = AlphAIService(
+                    app_dir=Path(td),
+                    base_url=base_url,
+                    api_key_override=_SYNTH_KEY,
+                    now_fn=lambda: clock[0],
+                )
+                # Passing both ticker and tickers must only forward ticker (mutually exclusive in OpenAPI)
+                r1 = svc.get_radar_snapshot(
+                    scope="market",
+                    window="4h",
+                    market="us_equity",
+                    ticker="NASDAQ:SMCI",
+                    tickers=["NVDA", "AAPL"],
+                )
+                self.assertTrue(r1["ok"], r1)
+                self.assertFalse(r1["cached"])
+                self.assertEqual([r["ticker"] for r in r1["results"]], ["SMCI"])
+                self.assertEqual(state.hits[0]["query"].get("ticker"), "SMCI")
+                self.assertNotIn("tickers", state.hits[0]["query"])
+
+                # Within 300s single-ticker cache TTL -> 0 extra upstream hits
+                clock[0] += 180.0
+                r2 = svc.get_radar_snapshot(scope="market", window="4h", market="us_equity", ticker="SMCI")
+                self.assertTrue(r2["ok"])
+                self.assertTrue(r2["cached"])
+                self.assertEqual(len(state.hits), 1)
+
+                # Explicit force=True refreshes immediately
+                r3 = svc.get_radar_snapshot(scope="market", window="4h", market="us_equity", ticker="SMCI", force=True)
+                self.assertTrue(r3["ok"])
+                self.assertFalse(r3["cached"])
+                self.assertEqual(len(state.hits), 2)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_filtered_summary_counts_and_pro_live_delay_fidelity(self):
+        from app.alphai import AlphAIService
+
+        state = _MockRadarState(
+            tier="pro",
+            daily_limit=100000,
+            delay_seconds=0,
+            effective_delay_seconds=60,
+            market_summary_override={
+                "active_tickers": 702,
+                "scored_tickers": 702,
+                "elevated_tickers": 12,
+                "verified_candidates": 4,
+                "collection_unverified": 0,
+            },
+        )
+        srv, base_url = _start_mock_server(state)
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                svc = AlphAIService(app_dir=Path(td), base_url=base_url, api_key_override=_SYNTH_KEY)
+                res = svc.get_radar_snapshot(scope="market", window="24h", market="us_equity", tickers=["NVDA", "AAPL"])
+                self.assertTrue(res["ok"], res)
+                # Pro access.delay_seconds == 0 -> Live (0), not 60s generation lag
+                self.assertEqual(res["delay_seconds"], 0)
+                self.assertTrue(res["filtered_view"])
+                # Summary reflects filtered rows (NVDA + AAPL -> 2 active, 1 elevated, 1 spike)
+                self.assertEqual(res["summary"]["active_tickers"], 2)
+                self.assertEqual(res["summary"]["elevated_tickers"], 1)
+                self.assertEqual(res["summary"]["verified_candidates"], 1)
+                # Market-wide counts preserved for tooltip
+                self.assertEqual(res["summary"]["market_active_tickers"], 702)
+                self.assertEqual(res["summary"]["market_elevated_tickers"], 12)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_corrupt_local_config_and_quota_json_whitelisted_without_crash(self):
+        from app.alphai import AlphAIService
+        from app.config import DEFAULT_CONFIG, _merge
+
+        # Non-dict root must fall back cleanly to defaults
+        merged_root = _merge(DEFAULT_CONFIG, ["not", "a", "dict"])
+        self.assertEqual(merged_root["news"]["alphai_radar_source"], "screener")
+
+        # Hand-edited/corrupt local JSON values must be whitelisted and clamped
+        corrupt = {
+            "poll": {"screener_sec": "fast", "news_sec": -99, "tape_sec": 99999},
+            "alerts": {"volume": 999, "telegram_tape_cooldown_sec": -5, "reentry_min": -1},
+            "ui": {"theme": "neon", "glass_intensity": 500, "font_size": "huge"},
+            "news": {
+                "recency_hours": 0,
+                "bamsec_mode": "floating",
+                "alphai_mode": "unlimited",
+                "alphai_daily_cap": "none",
+                "alphai_cache_hours": 999,
+                "alphai_radar_source": "hacker_list",
+                "alphai_radar_window": "99d",
+                "alphai_radar_refresh": "1ms",
+                "alphai_radar_min_z": 42.0,
+            },
+            "tape": {"strategies": "corrupted", "deleted_strategies": 123},
+        }
+        m = _merge(DEFAULT_CONFIG, corrupt)
+        self.assertEqual(m["poll"]["screener_sec"], DEFAULT_CONFIG["poll"]["screener_sec"])
+        self.assertEqual(m["poll"]["news_sec"], 10)
+        self.assertEqual(m["poll"]["tape_sec"], 300)
+        self.assertEqual(m["alerts"]["volume"], 100)
+        self.assertEqual(m["alerts"]["telegram_tape_cooldown_sec"], 0)
+        self.assertEqual(m["alerts"]["reentry_min"], 0)
+        self.assertEqual(m["ui"]["theme"], "glass")
+        self.assertEqual(m["ui"]["glass_intensity"], 100)
+        self.assertEqual(m["ui"]["font_size"], 13)
+        self.assertEqual(m["news"]["recency_hours"], 1)
+        self.assertEqual(m["news"]["bamsec_mode"], "drawer")
+        self.assertEqual(m["news"]["alphai_mode"], "manual")
+        self.assertEqual(m["news"]["alphai_daily_cap"], 0)
+        self.assertEqual(m["news"]["alphai_cache_hours"], 24)
+        self.assertEqual(m["news"]["alphai_radar_source"], "screener")
+        self.assertEqual(m["news"]["alphai_radar_window"], "4h")
+        self.assertEqual(m["news"]["alphai_radar_refresh"], "tier")
+        self.assertEqual(m["news"]["alphai_radar_min_z"], 8.0)
+        self.assertIsInstance(m["tape"]["strategies"], list)
+        self.assertIsInstance(m["tape"]["deleted_strategies"], list)
+
+        # Corrupt alphai_quota.json must sanitize cleanly without weakening rate limits
+        with tempfile.TemporaryDirectory() as td:
+            qfile = Path(td) / "alphai_quota.json"
+            qfile.write_text(json.dumps({
+                "tier": "enterprise_hack",
+                "daily_limit": "999999999",
+                "burst_per_min": 999999,
+                "page_size": -10,
+                "local_calls_today": -5,
+                "upstream_remaining": "bad",
+                "upstream_reset": "not-an-int",
+                "burst_until": "nan",
+                "daily_exhausted_until": -1,
+            }), encoding="utf-8")
+            svc = AlphAIService(app_dir=Path(td), api_key_override=_SYNTH_KEY)
+            st = svc.get_status()
+            self.assertEqual(st["tier"], "free")
+            self.assertEqual(st["daily_limit"], 100)
+            self.assertEqual(st["burst_per_min"], 20)
+            self.assertEqual(st["page_size"], 20)
+            self.assertEqual(st["local_calls_today"], 0)
+
+    def test_code_signing_policy_lists_byok_alphai_endpoints_disabled_by_default(self):
+        policy = (ROOT / "docs" / "CODE_SIGNING_POLICY.md").read_text(encoding="utf-8")
+        self.assertIn("api.alphai.io", policy)
+        self.assertIn("mcp.alphai.io", policy)
+        self.assertIn("keys.toml", policy)
+        self.assertIn("100% Disabled by Default", policy)
 
 
 if __name__ == "__main__":

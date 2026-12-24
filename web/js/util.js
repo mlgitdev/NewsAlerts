@@ -44,6 +44,7 @@
       if (opts.scope) qs.set("scope", opts.scope);
       if (opts.window) qs.set("window", opts.window);
       if (opts.market) qs.set("market", opts.market);
+      if (opts.ticker) qs.set("ticker", String(opts.ticker));
       if (opts.tickers) qs.set("tickers", Array.isArray(opts.tickers) ? opts.tickers.join(",") : String(opts.tickers));
       if (opts.search) qs.set("search", opts.search);
       if (opts.sentiment && opts.sentiment !== "all") qs.set("sentiment", opts.sentiment);

@@ -61,11 +61,14 @@ gh attestation verify .\NewsAlerts-Setup-v3.5.1.exe --owner mlgitdev
 **NewsAlerts** is a local desktop application built with privacy and zero telemetry by design:
 
 - **Zero Telemetry or Tracking:** NewsAlerts does **not** collect, log, sell, or transmit usage analytics, crash telemetry, personal information, or trading activity to The Forging Company or any third-party analytics service.
-- **Local-Only Credential Storage:** Optional user credentials (TradingView session cookies, Alpaca API keys, Telegram bot tokens) are stored exclusively on the user's local machine inside the OS user configuration directory (`%APPDATA%\NewsAlerts\`, `~/Library/Application Support/NewsAlerts/`, or `~/.config/NewsAlerts/`) and are never transmitted anywhere except directly to the user-configured third-party provider APIs.
+- **Local-Only Credential Storage:** Optional user credentials (TradingView session cookies, Alpaca API keys, Telegram bot tokens, and optional BYOK provider keys stored in `keys.toml`) are stored exclusively on the user's local machine inside the OS user configuration directory (`%APPDATA%\NewsAlerts\`, `~/Library/Application Support/NewsAlerts/`, or `~/.config/NewsAlerts/`) and are never transmitted anywhere except directly to the user-configured third-party provider APIs. Secrets in `keys.toml` are never written to `config.json`, settings exports, or crash logs.
 - **Direct Outbound Connections:** Network requests initiated by the application go strictly to:
   1. Market data & news feeds configured by the user (TradingView, Benzinga/wire endpoints, BamSEC SEC EDGAR filings, Alpaca Markets short-borrow API).
   2. Optional user-configured Telegram Bot API for outbound push alerts.
-  3. Optional startup/manual update check against the public GitHub Releases API (`https://api.github.com/repos/mlgitdev/NewsAlerts/releases/latest`), which sends no personal data and can be disabled in **Settings → About**.
+  3. **User-Configured BYOK Endpoints (100% Disabled by Default / Opt-In Only):** All Bring-Your-Own-Key (BYOK) integrations are strictly disabled out of the box—NewsAlerts makes **zero** outbound requests to these endpoints unless the user explicitly enables the feature in Settings **and** supplies their own API key in local `keys.toml` (or connects OAuth in the planned Agentic AI Sidebar):
+     - `api.alphai.io` — optional AlphAI SEC Form 8-K Offering Overlay (`#153`) and AlphAI News-Activity Radar (`#169`).
+     - `mcp.alphai.io` — planned optional AlphAI MCP server connector for the opt-in Agentic AI Sidebar (`#149`).
+  4. Optional startup/manual update check against the public GitHub Releases API (`https://api.github.com/repos/mlgitdev/NewsAlerts/releases/latest`), which sends no personal data and can be disabled in **Settings → About**.
 
 ---
 
