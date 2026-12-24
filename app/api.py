@@ -276,6 +276,14 @@ class Api:
         st["mode"] = str(ncfg.get("alphai_mode", "manual") or "manual")
         st["cache_hours"] = int(ncfg.get("alphai_cache_hours") or 6)
         st["daily_cap_setting"] = cap
+        st["radar_enabled"] = bool(ncfg.get("alphai_radar_enabled", False))
+        st["radar_source"] = str(ncfg.get("alphai_radar_source", "screener") or "screener")
+        st["radar_window"] = str(ncfg.get("alphai_radar_window", "4h") or "4h")
+        st["radar_refresh"] = str(ncfg.get("alphai_radar_refresh", "tier") or "tier")
+        try:
+            st["radar_min_z"] = float(ncfg.get("alphai_radar_min_z") or 0.0)
+        except (TypeError, ValueError):
+            st["radar_min_z"] = 0.0
         return st
 
     def save_alphai_key(self, api_key: str = "") -> dict:
@@ -311,6 +319,51 @@ class Api:
             ticker,
             force=bool(force),
             cache_hours=ttl_h,
+            daily_cap_override=cap if cap > 0 else None,
+        )
+        if hasattr(self._app, "bus") and self._app.bus is not None and isinstance(res, dict) and res.get("status"):
+            self._app.bus.emit("alphai_status", self.get_alphai_status())
+        return res
+
+    def get_alphai_radar(
+        self,
+        *,
+        scope: str = "market",
+        window: str = "4h",
+        market: str = "us_equity",
+        tickers: str | list[str] | None = None,
+        search: str = "",
+        sentiment: str = "all",
+        min_z: float | None = None,
+        sort: str = "score",
+        order: str = "desc",
+        limit: int = 50,
+        cursor: str = "",
+        force: bool = False,
+    ) -> dict:
+        ncfg = self._news_cfg()
+        if not ncfg.get("alphai_radar_enabled", False):
+            return {
+                "ok": False,
+                "disabled": True,
+                "results": [],
+                "total": 0,
+                "status": self.get_alphai_status(),
+            }
+        cap = int(ncfg.get("alphai_daily_cap") or 0)
+        res = self._alphai_service().get_radar_snapshot(
+            scope=scope,
+            window=window,
+            market=market,
+            tickers=tickers,
+            search=search,
+            sentiment=sentiment,
+            min_z=min_z,
+            sort=sort,
+            order=order,
+            limit=limit,
+            cursor=cursor,
+            force=bool(force),
             daily_cap_override=cap if cap > 0 else None,
         )
         if hasattr(self._app, "bus") and self._app.bus is not None and isinstance(res, dict) and res.get("status"):

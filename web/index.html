@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="shortcut icon" href="favicon.ico">
-  <link rel="stylesheet" href="css/app.css?v=22">
+  <link rel="stylesheet" href="css/app.css?v=23">
 </head>
 <body>
   <div class="app">
@@ -174,13 +174,18 @@
             <div class="news-chips-row" id="news-chips"></div>
           </div>
 
-          <!-- NEWS PANE SUB-TABS (Wire News · Stock Info · BamSEC Filings) -->
+          <!-- NEWS PANE SUB-TABS (Wire News · Stock Info · BamSEC Filings · AlphAI Radar) -->
           <div class="news-subtabs" id="news-subtabs" style="display:none">
             <button class="news-subtab active" data-subtab="wire" id="subtab-wire" title="Wire News headlines">📰 Wire</button>
             <button class="news-subtab" data-subtab="info" id="subtab-info" title="Stock Info & Company Origin">🏢 Info</button>
             <button class="news-subtab" data-subtab="bamsec" id="subtab-bamsec" title="BamSEC SEC EDGAR Filings">
               <span>📑 BamSEC</span>
               <span class="subtab-badge" id="bamsec-tab-badge">0</span>
+            </button>
+            <button class="news-subtab" data-subtab="radar" id="subtab-radar" style="display:none" title="AlphAI News-Activity Radar (unusual news volume & tone)">
+              <img src="img/alphai/alphai-icon-white.svg" alt="" class="alphai-subtab-icon" width="12" height="12">
+              <span>Radar</span>
+              <span class="subtab-badge radar-badge" id="radar-tab-badge" style="display:none">0</span>
             </button>
             <div class="spacer"></div>
             <button class="btn-mode-toggle btn-split-toggle" id="btn-news-split-toggle" type="button" aria-pressed="false" title="Split View: show Wire News and Stock Info together with a draggable splitter">◫ Split</button>
@@ -207,6 +212,9 @@
 
           <!-- BAMSEC FULL TAB VIEW (When BamSEC tab is active) -->
           <div class="pane-body bamsec-full-view" id="bamsec-full-view" style="display:none"></div>
+
+          <!-- ALPHAI RADAR VIEW (Opt-in unusual news activity & tone) -->
+          <div class="pane-body radar-view" id="radar-view" style="display:none"></div>
         </section>
       </div>
 
@@ -301,11 +309,11 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="js/util.js?v=22"></script>
-  <script src="js/screener.js?v=22"></script>
-  <script src="js/news.js?v=22"></script>
-  <script src="js/tape.js?v=22"></script>
-  <script src="js/settings.js?v=22"></script>
-  <script src="js/app.js?v=22"></script>
+  <script src="js/util.js?v=23"></script>
+  <script src="js/screener.js?v=23"></script>
+  <script src="js/news.js?v=23"></script>
+  <script src="js/tape.js?v=23"></script>
+  <script src="js/settings.js?v=23"></script>
+  <script src="js/app.js?v=23"></script>
 </body>
 </html>

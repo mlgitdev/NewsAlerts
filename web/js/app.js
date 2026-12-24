@@ -110,6 +110,7 @@
     App.sub("alphai_status", (st) => {
       if (st && typeof st === "object") {
         App.alphai_status = st;
+        if (window.News && News.onAlphaiStatus) News.onAlphaiStatus(st);
       }
     });
     App.sub("update_available", handleUpdateNotification);
@@ -1048,6 +1049,7 @@
           const currentVal = select.value || (res && res.active_id) || "";
           select.replaceChildren();
           const wls = res.watchlists || [];
+          App.watchlists = wls;
           if (!wls.length) {
             select.append(U.el("option", { value: "" }, "No watchlists found"));
           } else {

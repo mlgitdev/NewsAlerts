@@ -290,6 +290,11 @@ DEFAULT_CONFIG = {
         "alphai_mode": "manual",
         "alphai_daily_cap": 0,
         "alphai_cache_hours": 6,
+        "alphai_radar_enabled": False,
+        "alphai_radar_source": "screener",
+        "alphai_radar_window": "4h",
+        "alphai_radar_refresh": "tier",
+        "alphai_radar_min_z": 0.0,
     },
     "screens": [
         {

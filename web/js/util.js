@@ -39,6 +39,22 @@
     get_bamsec: (ticker, force) => fetch(`/api/bamsec?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
     get_bamsec_alphai: (ticker, force) => fetch(`/api/bamsec/alphai?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
     get_alphai_status: () => fetch("/api/alphai/status").then((r) => r.json()),
+    get_alphai_radar: (opts = {}) => {
+      const qs = new URLSearchParams();
+      if (opts.scope) qs.set("scope", opts.scope);
+      if (opts.window) qs.set("window", opts.window);
+      if (opts.market) qs.set("market", opts.market);
+      if (opts.tickers) qs.set("tickers", Array.isArray(opts.tickers) ? opts.tickers.join(",") : String(opts.tickers));
+      if (opts.search) qs.set("search", opts.search);
+      if (opts.sentiment && opts.sentiment !== "all") qs.set("sentiment", opts.sentiment);
+      if (opts.min_z != null && opts.min_z !== "") qs.set("min_z", String(opts.min_z));
+      if (opts.sort) qs.set("sort", opts.sort);
+      if (opts.order) qs.set("order", opts.order);
+      if (opts.limit) qs.set("limit", String(opts.limit));
+      if (opts.cursor) qs.set("cursor", opts.cursor);
+      if (opts.force) qs.set("force", "1");
+      return fetch(`/api/alphai/radar?${qs.toString()}`).then((r) => r.json());
+    },
     save_alphai_key: (api_key) => fetch("/api/alphai/key", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

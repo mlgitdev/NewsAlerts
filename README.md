@@ -94,7 +94,7 @@ Active momentum day trading requires spotting low-float runners the split second
 - 📋 **TradingView Cloud Watchlist Sync & 1-Click Quick-Add**: Real-time cloud watchlist selector bar docked directly above news headlines, paired with 1-click quick-add (`+`) buttons next to tickers in the Screener, Tape, and News header. Features 3-second green/red flickering feedback and instant cloud sync directly into your TradingView Desktop app.
 - 📰 **Zero-Lag Catalyst Confirmation (Beat the 15-Min Delay)**: Unlike retail charting platforms where news lags by 5 to 15 minutes, NewsAlerts pulls fresh headlines the second they cross the wire (Benzinga, GlobeNewswire, PR Newswire), enabling immediate verification of whether a runner is moving on real PR or sym-play noise.
 - 📑 **BamSEC Real-Time SEC Filings & Dilution Radar**: Directly integrated EDGAR intelligence surfacing critical SEC filings the moment they drop. Spot shelf registrations (`F-3`, `S-3`), toxic dilution offerings (`424B`), `8-K`/`6-K` placements, and insider stakes (`Form 4`) before entering a runner. Features dual drawer and sub-tab modes with 1-click external BamSEC hub launching.
-- <a href="https://alphai.io/developers"><img src="assets/alphai/alphai-logo-white.png" alt="AlphAI" height="16" style="vertical-align:middle;" /></a> **[AlphAI](https://alphai.io/developers) (Optional 8-K Offering Overlay)**: AlphAI (optional) checks SEC Form 8-K filings for securities offerings using your own API key (`keys.toml`), with on-demand lookup, per-ticker caching, and automatic Free/Basic/Pro rate-limit guards.
+- <a href="https://alphai.io/developers"><img src="assets/alphai/alphai-logo-white.png" alt="AlphAI" height="16" style="vertical-align:middle;" /></a> **[AlphAI](https://alphai.io/developers) (Optional 8-K Offering Overlay & News Radar)**: AlphAI (optional) checks SEC Form 8-K filings for securities offerings and scans unusual news-volume spikes (`news_z`, tone, driving headlines) across your Screener, Watchlist, or US Market using your own API key (`keys.toml`), with shared Free/Basic/Pro rate-limit guards and visible-only tier-aligned polling.
 - 🔍 **Custom US Equity Search & Watchlist Chips**: Inspect real-time quotes, float, borrow locates, and Benzinga headlines for any US equity ticker on demand, pinned as interactive quick-access chips.
 - 💾 **Configuration Backup & Strategy Sync**: Full disaster recovery export/import (`.json`) for screeners, sound configs, and strategies, with independent strategy preset sharing and safe factory reset.
 - 📈 **One-Click TradingView Chart Launching**: Dedicated chart icon button docked directly in the news headline banner header (`#news-chart`). Clicking it instantly opens the live interactive TradingView chart for the active ticker in your default browser—eliminating manual symbol typing during high-velocity breakouts.
@@ -114,7 +114,7 @@ Active momentum day trading requires spotting low-float runners the split second
     <img src="docs/img/terminal.png" alt="NewsAlerts Real-Time Momentum Terminal" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>Live institutional terminal capture (v3.4.0 — iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 76%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames, resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) with Company Origin &amp; Exchange Listing, BamSEC SEC filings radar (<code>42 SEC</code>), running momentum tape, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
+  <small><em>Live institutional terminal capture (v3.9.0 — iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 80%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames &amp; session-aware volume highlighting, resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) with Company Origin &amp; Exchange Listing, BamSEC SEC filings radar (<code>42 SEC</code>), opt-in <b>AlphAI Radar</b> sub-tab (<code>Radar 2</code>), running momentum tape, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
 </p>
 
 <table width="100%">
@@ -280,6 +280,30 @@ Active momentum day trading requires spotting low-float runners the split second
       <td width="68%" align="center" valign="middle">
         <a href="docs/img/bamsec_8k_offerings.png" target="_blank">
           <img src="docs/img/bamsec_8k_offerings.png" alt="BamSEC Real-Time SEC Filings with 8-K Offering Detection" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        </a>
+      </td>
+    </tr>
+    <tr>
+      <td width="32%" valign="top">
+        <h3><a href="https://alphai.io/developers" target="_blank">AlphAI</a> News-Activity Radar &amp; 8-K Offerings (Opt-In)</h3>
+        <p><b>Abnormal news-volume spikes (<code>news_z</code>), tone &amp; driving headlines with shared quota guards</b></p>
+        <ul>
+          <li><b>Dedicated Sticky-Header <code>Radar</code> Sub-Tab</b>: Scan <b>Screener</b> or <b>Watchlist</b> tickers in 1 batched call (<code>scope=market&amp;tickers=...</code>), your saved <b>AlphAI List</b> (managed on <a href="https://alphai.io/radar" target="_blank">alphai.io/radar</a>), or the full <b>US Market</b> across <code>4h</code>/<code>24h</code> windows.</li>
+          <li><b>Quantitative Signal Filters</b>: Sticky top bar with <code>Min z</code> filter level (<code>Any</code> / <code>≥1.5</code> / <code>≥2.0</code> / <code>≥3.0</code> / <code>≥4.0</code>), tone pills (<code>All</code>/<code>Pos</code>/<code>Neg</code>/<code>Mixed</code>), and custom calendar <code>From</code>/<code>To</code> date filter with <code>Today</code> quick buttons.</li>
+          <li><b>Honest Null-Tone &amp; Driving Headlines</b>: Ranks by <code>news_z</code>, compares <code>model_stories</code> vs. <code>stories_expected</code>, leaves tone blank whenever <code>sent.value</code> is <code>null</code>, and opens validated <code>evidence[]</code> headlines with 1-click ticker inspection &amp; header <code>📡 z=X.X</code> badge.</li>
+          <li><b>Shared Free/Basic/Pro Quota Protection</b>: Shares <code>keys.toml</code> and <code>alphai_quota.json</code> with 8-K Offerings and auto-polls strictly while visible (Free: manual · Basic: 5m · Pro: 1m).</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="docs/img/alphai_radar_terminal.png" target="_blank">
+          <img src="docs/img/alphai_radar_terminal.png" alt="NewsAlerts v3.9.0 Full Terminal with AlphAI Radar Active" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); margin-bottom:10px;" />
+        </a>
+        <br>
+        <a href="docs/img/alphai_radar_market.png" target="_blank">
+          <img src="docs/img/alphai_radar_market.png" alt="AlphAI Radar US Market Scan showing High news_z Spikes" width="49%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
+        </a>
+        <a href="docs/img/alphai_radar_watchlist.png" target="_blank">
+          <img src="docs/img/alphai_radar_watchlist.png" alt="AlphAI Radar Watchlist Mode with Tone and Driving Headlines" width="49%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
         </a>
       </td>
     </tr>

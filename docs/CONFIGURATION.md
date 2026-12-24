@@ -207,33 +207,45 @@ NewsAlerts integrates live SEC EDGAR filing intelligence via BamSEC (by AlphaSen
 
 ---
 
-## 11. Opt-In AlphAI SEC 8-K Offering Overlay (BYOK)
+## 11. Opt-In AlphAI SEC 8-K Offerings & News-Activity Radar (BYOK)
 
-NewsAlerts' local zero-key BamSEC 8-K/6-K offering detection runs out of the box. For traders who want to catch **Item 1.01-only** private placements whose BamSEC titles omit Item 3.02 or explicit offering keywords, NewsAlerts provides an optional **AlphAI SEC 8-K Offering Overlay** in **Settings → News**:
+NewsAlerts' local zero-key BamSEC 8-K/6-K offering detection runs out of the box. For traders who want optional **Item 1.01-only 8-K offering detection** (`v3.8.0`) and/or **AlphAI News-Activity Radar** (`v3.9.0` — abnormal news volume `news_z`, tone, and driving headlines), both features are configured under one unified **AlphAI** card in **Settings → News**:
 
 <p align="center">
   <a href="img/alphai_settings.png">
-    <img src="img/alphai_settings.png" alt="Settings -> News: Opt-In AlphAI SEC Form 8-K Offering Overlay" width="90%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+    <img src="img/alphai_settings.png" alt="Settings -> News: Opt-In AlphAI SEC Form 8-K Offerings & News Radar" width="90%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>Settings → News: Opt-in AlphAI SEC Form 8-K Offering Overlay with transparent disclosure, isolated <code>keys.toml</code> storage, automatic tier calibration, and live quota telemetry.</em></small>
+  <small><em>Settings → News (v3.9.0): Opt-in AlphAI SEC Form 8-K Offerings &amp; News Radar sharing one isolated <code>keys.toml</code> API key, automatic tier calibration, and live shared quota telemetry.</em></small>
 </p>
 
 <p align="center">
-  <a href="img/alphai_trigger_modes.png">
-    <img src="img/alphai_trigger_modes.png" alt="AlphAI Trigger Mode Selector: On-Demand vs Auto on Ticker Select" width="65%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
+  <a href="img/alphai_radar_sources.png">
+    <img src="img/alphai_radar_sources.png" alt="Radar Default Source Selector" width="75%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4); margin-bottom:8px;" />
   </a>
   <br>
-  <small><em>Trigger Mode options: On-Demand (recommended for Free tier) or Auto on ticker select backed by the per-ticker LRU cache.</em></small>
+  <a href="img/alphai_radar_windows.png">
+    <img src="img/alphai_radar_windows.png" alt="Radar Window Selector (4h vs 24h)" width="75%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4); margin-bottom:8px;" />
+  </a>
+  <br>
+  <a href="img/alphai_radar_refresh.png">
+    <img src="img/alphai_radar_refresh.png" alt="Radar Auto-Refresh Selector" width="75%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
+  </a>
+  <br>
+  <small><em>Radar Settings dropdowns: Default Source (Screener, NewsAlerts Watchlist, Saved AlphAI List, or US Market), Lookback Window (<code>4h</code> / <code>24h</code>), and Visible-Only Auto-Refresh cadence.</em></small>
 </p>
 
-1. **Strictly Opt-In (`news.alphai_enabled: false` by default)**:
+1. **Strictly Opt-In (`news.alphai_enabled: false`, `news.alphai_radar_enabled: false` by default)**:
    - When disabled, zero calls are made to `api.alphai.io`.
-   - When enabled, NewsAlerts sends only the queried US equity ticker symbol to `api.alphai.io` using your personal key (no telemetry; zero browser CORS calls).
+   - When enabled, NewsAlerts sends only the queried US equity ticker symbol (8-K overlay) or active Screener/Watchlist tickers (Radar) to `api.alphai.io` using your personal key (no telemetry; zero browser CORS calls).
 2. **Isolated Key Storage (`<APP_DIR>/keys.toml`)**:
-   - Your AlphAI key is saved exclusively under `[alphai]` (`api_key = "..."`) in `<APP_DIR>/keys.toml`—never written to `config.json`, never exported in Settings backups, and masked in UI status badges.
-3. **Free-Tier Protection & Automatic Basic/Pro Tier Calibration**:
-   - **On-Demand Default (`news.alphai_mode: "manual"`)**: Adds a compact **`✦ Enrich 8-K`** button to BamSEC Drawer and Full-Tab headers so browsing tickers never silently spends your `100/day` Free budget. Optional `Auto on ticker select` mode is backed by a configurable `1–24h` per-ticker cache (default `6h`).
+   - Your AlphAI key is saved exclusively under `[alphai]` (`api_key = "..."`) in `<APP_DIR>/keys.toml`—never written to `config.json`, never exported in Settings backups, and masked in UI status badges. Both 8-K Offerings and Radar share this single key and quota guard.
+3. **Where Is `AlphAI List` (`scope=watchlist`) Managed?**:
+   - **`Watchlist`** batches the symbols from your active **NewsAlerts TradingView / Local Watchlist** (or Custom Chips) in 1 call (`scope=market&tickers=...`).
+   - **`AlphAI List`** reads the saved watchlist stored in your **AlphAI account** (`scope=watchlist`). Because AlphAI's public REST API is read-only for watchlists, click **`Manage AlphAI List ↗`** in Settings or the Radar sticky header to open [alphai.io/radar](https://alphai.io/radar) and edit your saved AlphAI symbols.
+4. **Free-Tier Protection & Automatic Basic/Pro Tier Calibration**:
+   - **8-K On-Demand Default (`news.alphai_mode: "manual"`)**: Adds a compact **`✦ Enrich 8-K`** button to BamSEC Drawer and Full-Tab headers so browsing tickers never silently spends your `100/day` Free budget. Optional `Auto on ticker select` mode is backed by a configurable `1–24h` per-ticker cache (default `6h`).
+   - **News-Activity Radar (`news.alphai_radar_enabled`, `news.alphai_radar_min_z`)**: Adds a dedicated **`Radar`** sub-tab with sticky non-scrolling controls (Source, `4h`/`24h` Window, `Min z` filter level, Sentiment filter, and custom `📅 Dates` From/To calendar with `Today` shortcuts). Polls **strictly while the Radar tab is open and visible**, aligned to your tier (**Free:** manual only, **Basic:** 5m, **Pro:** 1m) with a 45-second snapshot cache.
    - **Test / Validate Key**: Probes `GET /api/news/?page_size=1` and auto-calibrates rate limits upward from the Free baseline (`20/min`, `100/day`, `80/day` soft cap, `page_size=20`) to **Basic** (`60/min`, `10,000/day`) or **Pro** (`150/min`, `100,000/day`, `page_size=50`).
    - **Automatic Rate-Limit Cooldowns**: Honors HTTP `429` `Retry-After` burst cooldowns and pauses automatically until `00:00 UTC` (`X-RateLimit-Reset`) when daily quota hits `0` (persisted in `<APP_DIR>/alphai_quota.json` across restarts), while strictly preserving all local BamSEC offering matches.
 

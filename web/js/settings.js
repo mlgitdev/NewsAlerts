@@ -295,7 +295,7 @@
         U.el("div", { class: "help", style: "grid-column:1/-1;margin:0" },
           "Source: TradingView news feed (includes Benzinga, Dow Jones, Reuters, press releases)."));
 
-      // Optional AlphAI SEC 8-K Offering Overlay
+      // Optional AlphAI SEC 8-K Offerings & News Radar
       const alphaiHeader = U.el("div", { class: "alphai-settings-head", style: "grid-column:1/-1;" },
         U.el("button", {
           type: "button",
@@ -305,19 +305,18 @@
         },
           U.el("img", { src: "img/alphai/alphai-logo-white.svg", alt: "AlphAI", class: "alphai-settings-logo", height: "20" })
         ),
-        U.el("span", { class: "alphai-settings-sub" }, "SEC Form 8-K Offering Overlay (Optional · Opt-In)")
+        U.el("span", { class: "alphai-settings-sub" }, "SEC Form 8-K Offerings & News Radar (Optional · Opt-In)")
       );
       g.append(alphaiHeader);
 
       const disclosure = U.el("div", { class: "alphai-disclosure", style: "grid-column:1/-1;" },
-        "When enabled, NewsAlerts sends the selected ticker to ",
+        "When enabled, NewsAlerts sends selected or active Screener/Watchlist tickers to ",
         U.el("code", {}, "api.alphai.io"),
-        " for each lookup. ",
-        "AlphAI (optional) checks SEC Form 8-K filings for securities offerings using your own API key (stored locally in ",
+        " using your own API key (stored locally in ",
         U.el("code", {}, "keys.toml"),
         ", never in ",
         U.el("code", {}, "config.json"),
-        " or backups). Local BamSEC 8-K/6-K detection continues to run free out of the box."
+        " or backups). Both SEC 8-K Offering Overlay and News Radar share the exact same key and quota guard. Local BamSEC 8-K/6-K detection continues to run free out of the box."
       );
       g.append(disclosure);
 
@@ -329,6 +328,9 @@
           ? U.el("span", { class: "alphai-badge ok" }, `Key in keys.toml (${s.key_masked || "configured"})`)
           : U.el("span", { class: "alphai-badge muted" }, "No API key in keys.toml");
         const tierBadge = U.el("span", { class: "alphai-badge tier" }, `Tier: ${tierName}`);
+        const pollSec = Number(s.recommended_radar_poll_sec || 0);
+        const radarCadence = pollSec >= 300 ? "Radar: 5m auto" : (pollSec > 0 ? "Radar: 1m auto" : "Radar: manual");
+        const radarBadge = U.el("span", { class: "alphai-badge muted" }, radarCadence);
         const quotaText = `Remaining: ${s.remaining_today != null ? Number(s.remaining_today).toLocaleString("en-US") : "—"} / ${s.daily_limit != null ? Number(s.daily_limit).toLocaleString("en-US") : "100"} · Local cap: ${s.effective_daily_cap || 80}/day · Burst: ${s.burst_per_min || 20}/min · Resets ${s.reset_utc || "00:00 UTC"}`;
         const warnLine = s.daily_paused
           ? U.el("div", { class: "alphai-warn" }, `⏸ Daily limit paused until ${s.reset_utc || "00:00 UTC"}`)
@@ -336,7 +338,7 @@
             ? U.el("div", { class: "alphai-warn" }, `⏳ Burst cooldown active (${s.burst_cooldown_sec}s remaining)`)
             : (s.last_error ? U.el("div", { class: "alphai-warn" }, `⚠️ ${s.last_error}`) : null));
         statusCard.replaceChildren(...[
-          U.el("div", { class: "alphai-status-row" }, keyBadge, tierBadge),
+          U.el("div", { class: "alphai-status-row" }, keyBadge, tierBadge, radarBadge),
           U.el("div", { class: "alphai-quota-line" }, quotaText),
           warnLine,
         ].filter(Boolean));
@@ -384,18 +386,79 @@
         c.news.alphai_cache_hours = Number.isFinite(v) ? Math.max(1, Math.min(24, v)) : 6;
       };
 
-      const syncAlphaiDisabled = (on) => {
-        [modeSel, capInput, ttlInput].forEach((el) => {
-          el.disabled = !on;
-          el.style.opacity = on ? "1" : "0.45";
+      const radarSourceSel = U.el("select", { id: "settings-alphai-radar-source" },
+        U.el("option", { value: "screener" }, "Active Screener Tickers (1 batched call)"),
+        U.el("option", { value: "watchlist" }, "Active NewsAlerts Watchlist / Custom Chips"),
+        U.el("option", { value: "alphai_watchlist" }, "Saved AlphAI Watchlist (scope=watchlist)"),
+        U.el("option", { value: "market" }, "US Equity Market Scan (scope=market)")
+      );
+      const validSources = ["screener", "watchlist", "alphai_watchlist", "market"];
+      radarSourceSel.value = validSources.includes(c.news.alphai_radar_source) ? c.news.alphai_radar_source : "screener";
+      radarSourceSel.onchange = () => { c.news.alphai_radar_source = radarSourceSel.value; };
+
+      const radarWinSel = U.el("select", { id: "settings-alphai-radar-window" },
+        U.el("option", { value: "4h" }, "4h (Intraday momentum)"),
+        U.el("option", { value: "24h" }, "24h (Full session)")
+      );
+      radarWinSel.value = c.news.alphai_radar_window === "24h" ? "24h" : "4h";
+      radarWinSel.onchange = () => { c.news.alphai_radar_window = radarWinSel.value; };
+
+      const radarRefreshSel = U.el("select", { id: "settings-alphai-radar-refresh" },
+        U.el("option", { value: "tier" }, "Auto by tier (Free: manual · Basic: 5m · Pro: 1m — only while visible)"),
+        U.el("option", { value: "manual" }, "Manual refresh only (0 background calls)")
+      );
+      radarRefreshSel.value = c.news.alphai_radar_refresh === "manual" ? "manual" : "tier";
+      radarRefreshSel.onchange = () => { c.news.alphai_radar_refresh = radarRefreshSel.value; };
+
+      const radarMinZSel = U.el("select", { id: "settings-alphai-radar-min-z" },
+        U.el("option", { value: "0" }, "Any activity (z ≥ 0)"),
+        U.el("option", { value: "1.5" }, "Elevated (z ≥ 1.5)"),
+        U.el("option", { value: "2" }, "Strong (z ≥ 2.0)"),
+        U.el("option", { value: "3" }, "Spikes (z ≥ 3.0)"),
+        U.el("option", { value: "4" }, "Extreme spikes (z ≥ 4.0)")
+      );
+      const validMinZ = ["0", "1.5", "2", "3", "4"];
+      const curMinZ = String(c.news.alphai_radar_min_z || 0);
+      radarMinZSel.value = validMinZ.includes(curMinZ) ? curMinZ : "0";
+      radarMinZSel.onchange = () => {
+        const v = parseFloat(radarMinZSel.value);
+        c.news.alphai_radar_min_z = Number.isFinite(v) && v >= 0 ? v : 0;
+      };
+
+      const manageAlphaiListBtn = U.el("button", {
+        type: "button",
+        class: "btn sm",
+        title: "Open alphai.io/radar in your browser to add or edit symbols in your saved AlphAI Watchlist",
+        onclick: () => App.api().open_url("https://alphai.io/radar"),
+      }, "Manage AlphAI List ↗");
+
+      const syncAlphaiDisabled = () => {
+        const ovOn = !!(enInput && enInput.checked);
+        const radOn = !!(radarEnInput && radarEnInput.checked);
+        const anyOn = ovOn || radOn;
+        [modeSel, ttlInput].forEach((el) => {
+          el.disabled = !ovOn;
+          el.style.opacity = ovOn ? "1" : "0.45";
         });
+        [radarSourceSel, radarWinSel, radarRefreshSel, radarMinZSel].forEach((el) => {
+          el.disabled = !radOn;
+          el.style.opacity = radOn ? "1" : "0.45";
+        });
+        capInput.disabled = !anyOn;
+        capInput.style.opacity = anyOn ? "1" : "0.45";
       };
 
       const enChk = Settings.check(c.news, "alphai_enabled", "Enable optional AlphAI 8-K offering enrichment in BamSEC");
       const enInput = enChk.querySelector("input");
       enInput.id = "settings-alphai-enabled";
-      enInput.addEventListener("change", () => syncAlphaiDisabled(enInput.checked));
-      syncAlphaiDisabled(!!c.news.alphai_enabled);
+      enInput.addEventListener("change", syncAlphaiDisabled);
+
+      const radarEnChk = Settings.check(c.news, "alphai_radar_enabled", "Enable optional AlphAI Radar sub-tab (unusual news volume & tone)");
+      const radarEnInput = radarEnChk.querySelector("input");
+      radarEnInput.id = "settings-alphai-radar-enabled";
+      radarEnInput.addEventListener("change", syncAlphaiDisabled);
+
+      syncAlphaiDisabled();
 
       const keyInput = U.el("input", {
         type: "password",
@@ -507,10 +570,16 @@
         saveKeyBtn, testKeyBtn, clearKeyBtn, signupBtn, docsBtn);
 
       g.append(
-        ...Settings.field("Enable AlphAI Overlay", enChk),
-        ...Settings.field("Trigger Mode", modeSel, "On-Demand keeps your 100/day Free quota untouched until you click ✦ Enrich 8-K in BamSEC."),
-        ...Settings.field("Local Daily Cap", capInput, "0 = auto from calibrated tier (80 soft cap on Free; upstream cap on Basic/Pro)."),
-        ...Settings.field("Ticker Cache (hours)", ttlInput, "Revisiting a cached symbol within this window spends 0 API calls (1–24 hours)."),
+        ...Settings.field("Enable 8-K Overlay", enChk),
+        ...Settings.field("8-K Trigger Mode", modeSel, "On-Demand keeps your 100/day Free quota untouched until you click ✦ Enrich 8-K in BamSEC."),
+        ...Settings.field("8-K Cache (hours)", ttlInput, "Revisiting a cached symbol within this window spends 0 API calls (1–24 hours)."),
+        ...Settings.field("Enable AlphAI Radar", radarEnChk),
+        ...Settings.field("Radar Default Source", U.el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, radarSourceSel, manageAlphaiListBtn),
+          "Screener & Watchlist batch your NewsAlerts tickers in 1 call; AlphAI List reads your saved watchlist managed on alphai.io/radar."),
+        ...Settings.field("Radar Window", radarWinSel, "Lookback window ending at AlphAI's snapshot cutoff (as_of)."),
+        ...Settings.field("Radar Min Z Filter", radarMinZSel, "Default minimum news_z activity score passed to /api/signals/snapshot/ (adjustable live in the Radar top bar)."),
+        ...Settings.field("Radar Auto-Refresh", radarRefreshSel, "Polls strictly while the Radar tab is open & visible. Free tier is always manual."),
+        ...Settings.field("Shared Daily Cap", capInput, "0 = auto from calibrated tier (80 soft cap on Free; upstream cap on Basic/Pro). Shared across 8-K & Radar."),
         ...Settings.field("AlphAI API Key", U.el("div", {}, keyInput, keyActions),
           "Stored exclusively in %APPDATA%\\NewsAlerts\\keys.toml ([alphai] api_key). Test Key uses 1 probe call to auto-detect Free/Basic/Pro limits."),
         statusCard

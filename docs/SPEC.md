@@ -179,22 +179,25 @@ A lightweight cross-platform desktop trading terminal (`Windows x64`, `macOS arm
     </tr>
     <tr>
       <td width="32%" valign="top">
-        <h3><a href="https://alphai.io/developers" target="_blank">AlphAI</a> Opt-In SEC 8-K Offering Overlay</h3>
-        <p><b>Optional BYOK Item 1.01 placement radar with Free/Basic/Pro rate-limit guards</b></p>
+        <h3><a href="https://alphai.io/developers" target="_blank">AlphAI</a> Opt-In SEC 8-K Offerings &amp; News-Activity Radar</h3>
+        <p><b>Optional BYOK Item 1.01 placement radar + abnormal news-volume &amp; tone signals</b></p>
         <ul>
-          <li><b>Strictly Opt-In &amp; Free-First</b>: Disabled by default; local BamSEC 8-K/6-K detection runs zero-key out of the box.</li>
-          <li><b>Isolated <code>keys.toml</code> Storage</b>: Personal API key saved strictly in <code>APP_DIR/keys.toml</code> (never in <code>config.json</code> or backups) with live tier calibration and quota telemetry.</li>
-          <li><b>On-Demand &amp; Auto Trigger Modes</b>: Default On-Demand <code>Enrich 8-K</code> button protects Free-tier budgets, or switch to cached Auto mode on ticker select.</li>
-          <li><b>Full Findings Strip</b>: Surfaces both matched BamSEC rows and archive 8-K hits beyond BamSEC's preview with stage pills, SEC items, and 1-click filing links.</li>
+          <li><b>Strictly Opt-In &amp; Free-First</b>: Both 8-K Overlay and Radar are disabled by default; local BamSEC 8-K/6-K detection runs zero-key out of the box.</li>
+          <li><b>Isolated <code>keys.toml</code> &amp; Shared Quota Guard</b>: Single personal API key in <code>APP_DIR/keys.toml</code> (never in <code>config.json</code> or backups) with live Free/Basic/Pro tier calibration, shared daily/burst counters, and visible-only Radar polling (Free: manual · Basic: 5m · Pro: 1m).</li>
+          <li><b>Sticky-Header Radar Controls</b>: Batched <b>Screener</b>/<b>Watchlist</b>, saved <b>AlphAI List</b> (with <code>Manage AlphAI List ↗</code> link to <code>alphai.io/radar</code>), and <b>US Market</b> modes; <code>4h</code>/<code>24h</code> windows, <code>Min z</code> filter level, tone filters, and custom calendar <code>From</code>/<code>To</code> dates with <code>Today</code> buttons.</li>
+          <li><b>8-K Findings &amp; Radar Spikes</b>: Surfaces matched + archive 8-K offering hits alongside <code>news_z</code> ranked Radar cards (<code>model_stories</code> vs. <code>stories_expected</code>, blank-on-null tone, validated <code>evidence[]</code> headlines, and header <code>📡 z=X.X</code> badge).</li>
         </ul>
       </td>
       <td width="68%" align="center" valign="middle">
         <a href="img/alphai_settings.png" target="_blank">
-          <img src="img/alphai_settings.png" alt="Settings -> News: Opt-In AlphAI SEC Form 8-K Offering Overlay" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+          <img src="img/alphai_settings.png" alt="Settings -> News: Opt-In AlphAI SEC Form 8-K Offerings & News Radar" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
         </a>
         <br><br>
-        <a href="img/alphai_trigger_modes.png" target="_blank">
-          <img src="img/alphai_trigger_modes.png" alt="AlphAI Trigger Mode Selector: On-Demand vs Auto on Ticker Select" width="75%" style="border-radius:6px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.3);" />
+        <a href="img/alphai_radar_market.png" target="_blank">
+          <img src="img/alphai_radar_market.png" alt="AlphAI Radar US Market Scan showing High news_z Spikes" width="49%" style="border-radius:6px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.3);" />
+        </a>
+        <a href="img/alphai_radar_watchlist.png" target="_blank">
+          <img src="img/alphai_radar_watchlist.png" alt="AlphAI Radar Watchlist Mode with Tone & Driving Headlines" width="49%" style="border-radius:6px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.3);" />
         </a>
       </td>
     </tr>
@@ -638,7 +641,7 @@ Settings modal (`#settings`, 9 tabs): **General & TV Login** · **Short Borrow**
 - **Storage Transparency & Direct Directory Access**: Settings → About and Settings → Backup & Sync display the active resolved OS directory (`APP_DIR`) on disk alongside a one-click `📂 Open App Data Folder` button (`POST /api/open_app_dir`, spawning Windows Explorer, macOS Finder, or Linux file manager) and `↺ Restore Factory Defaults` (`POST /api/reset_config`). Full Backup `.json` exports sanitize credentials by default unless explicitly opted in.
 - **Local HTTP API Security & Concurrency**: Mutating `POST /api/*` routes enforce localhost `Origin`/`Referer` verification (`guard_local_csrf` in `app/server.py`, blocking cross-site CSRF with HTTP 403). All responses disable caching (`Cache-Control: no-cache, no-store, must-revalidate`).
 - **Local HTTP API Routes (`app/server.py` ↔ `web/js/util.js`)**:
-  - **GET**: `/api/state`, `/api/events?after=<id>`, `/api/version`, `/api/whats_new`, `/api/check_update?force=0|1`, `/api/tv_watchlists`, `/api/news`, `/api/story`, `/api/quote`, `/api/bamsec`, `/api/bamsec/alphai`, `/api/alphai/status`, `/api/stock_info`.
+  - **GET**: `/api/state`, `/api/events?after=<id>`, `/api/version`, `/api/whats_new`, `/api/check_update?force=0|1`, `/api/tv_watchlists`, `/api/news`, `/api/story`, `/api/quote`, `/api/bamsec`, `/api/bamsec/alphai`, `/api/alphai/status`, `/api/alphai/radar`, `/api/stock_info`.
   - **POST (CSRF-guarded)**: `/api/config`, `/api/reset_config`, `/api/open_app_dir`, `/api/set_power`, `/api/set_volume`, `/api/set_focused`, `/api/set_on_top`, `/api/play_sound`, `/api/play_alert`, `/api/open_url`, `/api/open_chart`, `/api/pop_tape`, `/api/refresh`, `/api/clear_tape`, `/api/select_symbol`, `/api/tv_watchlist/select`, `/api/tv_watchlist/add`, `/api/ban_symbol`, `/api/unban_symbol`, `/api/toggle_filter_banned`, `/api/test_telegram`, `/api/test_alpaca`, `/api/alphai/key`, `/api/test_alphai`, `/api/mark_whats_new_seen`, `/api/skip_update_version`.
 - **Keyboard Shortcuts & Modifier Combos**: Hotkeys support both single keys (`m`, `t`, `Space`, `s`, `r`, `Escape`, `Enter`, `1`–`5`) and modifier combinations (default `toggle_telegram: "Ctrl+Shift+T"`), honoring user remappings cleanly.
 - **Credential Storage Architecture**: Credentials entered in the GUI are stored in `<APP_DIR>/config.json` with password masking and atomic writes. Alternatively, a standalone `<APP_DIR>/keys.toml` file can be used for separated secret management (which takes priority when present).
@@ -647,15 +650,20 @@ Settings modal (`#settings`, 9 tabs): **General & TV Login** · **Short Borrow**
   - Quick-action `🚫` ban buttons next to ticker symbols in Screener rows, Tape momentum cards, and News header.
   - Dedicated **Settings &rarr; 🚫 Banned Stocks** manager with chip list, one-click unban buttons, manual ticker entry (`+ Add Symbol`), and clear all action.
   - Suppresses audio chimes and Telegram alerts for blacklisted tickers when active. Persisted in `config.json` under `banned_symbols` (default `["YMAT"]`) and `filter_banned`.
-- **BamSEC SEC Filings & Opt-In AlphAI 8-K Overlay Settings (`news`)**:
+- **BamSEC SEC Filings & Opt-In AlphAI 8-K Overlay / Radar Settings (`news`)**:
   - `bamsec_enabled` (bool, default `true`): Master opt-in toggle controlling BamSEC utilization across the terminal. When disabled, all BamSEC buttons, badges, drawers, and tabs are removed from the DOM, and all network calls to `/api/bamsec` are halted.
   - `bamsec_mode` (`"drawer"` | `"tabs"`, default `"drawer"`): Default layout mode when BamSEC is enabled.
   - `bamsec_drawer_open` (bool, default `true`): Drawer expansion state persistence.
   - `alphai_enabled` (bool, default `false`): Strictly opt-in AlphAI SEC 8-K offering overlay (`api.alphai.io`) matched by canonical SEC `accession_number` to catch Item 1.01-only placements while strictly preserving all zero-key local PR #154 matches (`8-K/A`, `6-K`, Item 3.02). When disabled, zero calls are sent to `api.alphai.io`.
   - `alphai_mode` (`"manual"` | `"auto"`, default `"manual"`): Default `"manual"` renders a compact `✦ Enrich 8-K` button in BamSEC headers so browsing never silently burns Free-tier quota; `"auto"` triggers asynchronous enrichment on symbol select (backed by per-ticker cache).
-  - `alphai_daily_cap` (int, default `0`): Local daily request cap (`0` = auto from calibrated tier: `80` soft cap on Free `100/day`, upstream limit on Basic `10,000/day` and Pro `100,000/day`).
-  - `alphai_cache_hours` (int `1–24`, default `6`): Bounded LRU per-ticker cache TTL (revisiting cached symbols spends `0` quota).
-  - **Key & Quota Isolation**: `[alphai].api_key` is stored exclusively in `<APP_DIR>/keys.toml` (never in `config.json`, backups, or logs; masked in UI). Persisted UTC quota state lives in `<APP_DIR>/alphai_quota.json` so daily exhaustion pauses survive restarts until `X-RateLimit-Reset` (`00:00 UTC`), while burst HTTP `429` honors `Retry-After` without spending daily quota.
+  - `alphai_daily_cap` (int, default `0`): Local daily request cap (`0` = auto from calibrated tier: `80` soft cap on Free `100/day`, upstream limit on Basic `10,000/day` and Pro `100,000/day`), shared across 8-K and Radar.
+  - `alphai_cache_hours` (int `1–24`, default `6`): Bounded LRU per-ticker cache TTL for 8-K enrichment (revisiting cached symbols spends `0` quota).
+  - `alphai_radar_enabled` (bool, default `false`): Strictly opt-in AlphAI News-Activity Radar sub-tab (`#subtab-radar`, `GET /api/alphai/radar` → `GET https://api.alphai.io/api/signals/snapshot/`) with sticky non-scrolling top controls (`.radar-sticky-top` + `.radar-scroll-body`). Batches active Screener or Watchlist tickers into a single `scope=market&tickers=...` call (`BRK.B` → `BRK-B`), supports saved AlphAI watchlist (`scope=watchlist`, managed on `https://alphai.io/radar` via inline `Manage AlphAI List ↗` button) and US Market (`scope=market&market=us_equity`) scans, ranks by `news_z`, supports server-side `min_z` filtering (`Any` / `≥1.5` / `≥2.0` / `≥3.0` / `≥4.0`) and client-side custom calendar `From`/`To` date filtering (with `Today` quick buttons), compares `model_stories` vs. `stories_expected`, leaves tone blank whenever `sent.value` is `null`, validates `evidence[].url` to `http(s)`, surfaces `as_of` and tier delay, caches snapshots for `45s` (never caching `503`/`429`/errors), auto-recovers once on `409 Conflict` cursor expiry, and polls **strictly while the Radar tab is open and visible** (Free: manual `0s`, Basic: `300s`, Pro: `60s`).
+  - `alphai_radar_source` (`"screener"` | `"watchlist"` | `"alphai_watchlist"` | `"market"`, default `"screener"`): Default Radar scan source.
+  - `alphai_radar_window` (`"4h"` | `"24h"`, default `"4h"`): Default Radar lookback window ending at `as_of`.
+  - `alphai_radar_min_z` (float `0.0–8.0`, default `0.0`): Default minimum `news_z` activity threshold passed to `/api/signals/snapshot/?min_z=...`.
+  - `alphai_radar_refresh` (`"tier"` | `"manual"`, default `"tier"`): Tier-aligned visible-only auto-refresh vs. strict manual-only refresh.
+  - **Key & Quota Isolation**: `[alphai].api_key` is stored exclusively in `<APP_DIR>/keys.toml` (never in `config.json`, backups, or logs; masked in UI). Persisted UTC quota state lives in `<APP_DIR>/alphai_quota.json` and is shared across 8-K (`#153`) and Radar (`#169`) so daily exhaustion pauses survive restarts until `X-RateLimit-Reset` (`00:00 UTC`), while burst HTTP `429` honors `Retry-After` without spending daily quota.
 - **Appearance & Theme Controls (`ui`)**:
   - Configurable in **Settings → General & TV Login** under *Window & Appearance* (with live preview and Cancel rollback) and from the topbar `#btn-glass-theme` hover popover (`#glass-popover`), persisted under `config.json -> ui`:
     - `ui.theme` (`"glass"` | `"standard"`, default `"glass"`): Enables the default **iOS Frosted Glass** theme (`body.theme-glass`) or classic **Standard** dark theme (`body.theme-standard`).
@@ -688,7 +696,7 @@ app/
   tape.py          – tape universe poller, silent startup seeding, rolling history, strategy engine, debounced disk persistence, telegram push
   news.py          – NewsProvider interface, TradingViewNews, AlpacaNews, CombinedNews, bounded LRU cache, safe AST→HTML
   bamsec.py        – BamSEC SEC EDGAR filings scraper, category parser, local 8-K/6-K offering detector & bounded LRU TTL cache
-  alphai.py        – Pure-Python MCP-ready opt-in AlphAI SEC 8-K offering overlay, tier auto-calibration, 429/UTC quota persistence & accession matcher
+  alphai.py        – Pure-Python MCP-ready opt-in AlphAI service: SEC 8-K offering overlay & News-Activity Radar snapshots, tier auto-calibration, shared 429/UTC quota persistence & accession matcher
   profile.py       – StockProfileService: exchange listing, country/foreign-origin & ISIN jurisdiction, company profile & bounded LRU cache
   borrow.py        – short borrow locate service (Alpaca paper/live auto-routing + heuristic fallback)
   telegram.py      – async Telegram Bot API worker with queue lock checks, HTML escaping & 429 retry_after backoff
