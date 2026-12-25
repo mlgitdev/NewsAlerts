@@ -1,0 +1,71 @@
+name: Download Metrics PR Verification & Auto-Merge
+
+on:
+  pull_request:
+    branches: [ main ]
+    types: [ opened, synchronize, reopened, ready_for_review ]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  verify-and-automerge:
+    name: Verify Download Metrics Scope & Auto-Merge
+    # Strictly scoped: ONLY non-fork chore/readme-download-metrics PRs targeting main are ever eligible.
+    # No paths: filter so any follow-up push touching disallowed files always re-runs and disarms auto-merge.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.ref == 'chore/readme-download-metrics'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR Head & Fetch Main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch Origin Main
+        run: git fetch origin main
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify Diff Scope (README.md DOWNLOAD_ANALYTICS Markers Only)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          python3 scripts/verify_metrics_pr.py \
+            --repo "${PR_REPO}" \
+            --pr "${PR_NUMBER}" \
+            --head-ref "${PR_HEAD_REF}" \
+            --base-ref "${PR_BASE_REF}" \
+            --same-repo
+
+      - name: Enable SHA-Pinned Auto-Merge with Retry (Squash & Delete Branch)
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 scripts/automerge_pr.py \
+            --pr "${PR_NUMBER}" \
+            --expected-head-sha "${PR_HEAD_SHA}" \
+            --max-attempts 5 \
+            --initial-delay 5
+
+      - name: Disarm Auto-Merge on Verification Failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr merge "${PR_NUMBER}" --disable-auto || true
