@@ -2,19 +2,27 @@
 from __future__ import annotations
 
 import importlib.util
+import json
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WAITER_PATH = ROOT / ".agents" / "skills" / "fix-ci" / "scripts" / "wait_for_ci.py"
+SECRET_GUARD_PATH = ROOT / ".agents" / "hooks" / "secret_guard.py"
+PY_COMPILE_HOOK_PATH = ROOT / ".agents" / "hooks" / "python_compile_check.py"
 
 
-def _load_waiter():
-    spec = importlib.util.spec_from_file_location("wait_for_ci", WAITER_PATH)
+def _load_module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
     spec.loader.exec_module(mod)
     return mod
+
+
+def _load_waiter():
+    return _load_module("wait_for_ci", WAITER_PATH)
 
 
 class _FakeClock:
@@ -153,7 +161,15 @@ class TestWaitForCI(unittest.TestCase):
 class TestAgentSkillsCatalog(unittest.TestCase):
     def test_all_workspace_skills_have_valid_frontmatter(self):
         skills_dir = ROOT / ".agents" / "skills"
-        expected = {"issue", "fix-ci", "story-kickoff", "ui-qa-pass", "spec-sync"}
+        expected = {
+            "issue",
+            "fix-ci",
+            "story-kickoff",
+            "ui-qa-pass",
+            "spec-sync",
+            "release-prep",
+            "api-contract-check",
+        }
         found = {p.parent.name for p in skills_dir.glob("*/SKILL.md")}
         self.assertTrue(expected.issubset(found), f"Missing skills: {expected - found}")
 
@@ -162,6 +178,88 @@ class TestAgentSkillsCatalog(unittest.TestCase):
             self.assertTrue(text.startswith("---"), f"{name}/SKILL.md missing YAML frontmatter")
             self.assertIn(f"name: {name}", text)
             self.assertIn("description:", text)
+
+    def test_specialist_subagents_and_pyrightconfig_are_valid(self):
+        agents_dir = ROOT / ".agents" / "agents"
+        expected_agents = {"security-reviewer", "cross-os-parity-reviewer", "post-build-verifier"}
+        found = {p.stem for p in agents_dir.glob("*.md")}
+        self.assertTrue(expected_agents.issubset(found), f"Missing subagents: {expected_agents - found}")
+        agents_md = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        for name in expected_agents:
+            text = (agents_dir / f"{name}.md").read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("---"), f"{name}.md missing YAML frontmatter")
+            self.assertIn(f"name: {name}", text)
+            self.assertIn("description:", text)
+            self.assertIn("subagent: true", text)
+            self.assertIn("mainAgent: false", text)
+            self.assertIn("tools:", text)
+            self.assertIn(name, agents_md, f"Root AGENTS.md must reference subagent {name}")
+
+        pyright_cfg = json.loads((ROOT / "pyrightconfig.json").read_text(encoding="utf-8"))
+        self.assertEqual(pyright_cfg.get("pythonVersion"), "3.11")
+        self.assertIn("app", pyright_cfg.get("include", []))
+
+    def test_hooks_json_and_hook_scripts_enforce_secrets_and_python_compile(self):
+        hooks_cfg = json.loads((ROOT / ".agents" / "hooks.json").read_text(encoding="utf-8"))
+        self.assertIn("secret-file-guard", hooks_cfg)
+        self.assertIn("python-compile-check", hooks_cfg)
+        self.assertIn("PreToolUse", hooks_cfg["secret-file-guard"])
+        self.assertIn("PostToolUse", hooks_cfg["python-compile-check"])
+
+        sg = _load_module("secret_guard", SECRET_GUARD_PATH)
+        for bad_path in (
+            r"C:\Users\mikev\AppData\Roaming\NewsAlerts\keys.toml",
+            "secrets.toml",
+            "signpath.secrets.toml",
+            "custom.secrets.toml",
+            "secrets/token.txt",
+            ".env",
+            ".env.local",
+        ):
+            res = sg.evaluate_pre_tool_use({"toolCall": {"name": "read_file", "args": {"Path": bad_path}}})
+            self.assertEqual(res["decision"], "deny", f"Expected deny for {bad_path}")
+
+        for safe_path in (
+            "keys.toml.example",
+            "signpath.secrets.toml.example",
+            ".env.example",
+            "app/config.py",
+        ):
+            res = sg.evaluate_pre_tool_use({"toolCall": {"name": "read_file", "args": {"Path": safe_path}}})
+            self.assertEqual(res["decision"], "allow", f"Expected allow for {safe_path}")
+
+        for bad_cmd in (
+            "cat keys.toml",
+            r"Get-Content C:\Users\mikev\AppData\Roaming\NewsAlerts\keys.toml",
+            "grep api_key signpath.secrets.toml",
+            "Select-String -Path .env -Pattern TOKEN",
+        ):
+            res = sg.evaluate_pre_tool_use({"toolCall": {"name": "run_command", "args": {"CommandLine": bad_cmd}}})
+            self.assertEqual(res["decision"], "deny", f"Expected deny for command: {bad_cmd}")
+
+        for safe_cmd in (
+            "Get-Content keys.toml.example",
+            'git commit -m "docs: mention keys.toml isolation"',
+            "git diff --staged --name-only",
+        ):
+            res = sg.evaluate_pre_tool_use({"toolCall": {"name": "run_command", "args": {"CommandLine": safe_cmd}}})
+            self.assertEqual(res["decision"], "allow", f"Expected allow for command: {safe_cmd}")
+
+        pc = _load_module("python_compile_check", PY_COMPILE_HOOK_PATH)
+        ok_res = pc.evaluate_post_tool_use({
+            "toolCall": {"name": "edit_file", "args": {"Path": str(ROOT / "app" / "config.py")}},
+        })
+        self.assertEqual(ok_res, {})
+
+        with tempfile.TemporaryDirectory() as td:
+            bad_py = Path(td) / "app" / "broken_sample.py"
+            bad_py.parent.mkdir(parents=True, exist_ok=True)
+            bad_py.write_text("def broken(:\n    pass\n", encoding="utf-8")
+            bad_res = pc.evaluate_post_tool_use({
+                "toolCall": {"name": "write_file", "args": {"Path": str(bad_py)}},
+            })
+            self.assertIn("overwriteResult", bad_res)
+            self.assertIn("py_compile FAILED", bad_res["overwriteResult"])
 
     def test_agents_md_enforces_post_merge_release_gate_and_settings(self):
         agents_md = (ROOT / "AGENTS.md").read_text(encoding="utf-8")

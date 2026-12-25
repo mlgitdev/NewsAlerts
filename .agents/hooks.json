@@ -1,0 +1,30 @@
+{
+  "secret-file-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "read_file|edit_file|write_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "..\\.venv\\Scripts\\python.exe hooks/secret_guard.py || ..\\..\\..\\.venv\\Scripts\\python.exe hooks/secret_guard.py || ../.venv/bin/python hooks/secret_guard.py || ../../../.venv/bin/python hooks/secret_guard.py || python3 hooks/secret_guard.py || python hooks/secret_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "python-compile-check": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "..\\.venv\\Scripts\\python.exe hooks/python_compile_check.py || ..\\..\\..\\.venv\\Scripts\\python.exe hooks/python_compile_check.py || ../.venv/bin/python hooks/python_compile_check.py || ../../../.venv/bin/python hooks/python_compile_check.py || python3 hooks/python_compile_check.py || python hooks/python_compile_check.py",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
