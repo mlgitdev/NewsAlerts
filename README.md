@@ -39,6 +39,8 @@
 - 🌐 **[Open the NewsAlerts Download Hub ↗](https://mlgitdev.github.io/NewsAlerts/download)** *(Recommended — auto-resolves latest installer & portable links)*
 - 📦 **[Browse All GitHub Releases & Release Notes ↗](https://github.com/mlgitdev/NewsAlerts/releases)**
 
+> ⭐ **Using or enjoying NewsAlerts?** A quick [**Star on GitHub**](https://github.com/mlgitdev/NewsAlerts) helps other traders discover the project and brings us closer to community milestones like official Homebrew inclusion and Windows code signing — thank you!
+
 ### 📊 Download Analytics
 
 <!-- DOWNLOAD_ANALYTICS:START -->
