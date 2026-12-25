@@ -39,7 +39,11 @@ NewsAlerts connects directly to low-latency institutional news wires—including
    Filter news stories using the one-click horizon selector (`1h` · `2h` · `4h` · `8h` · `12h` · `24h` · `3d` · `7d`) and verify live wire health via the inline **`Online` / `Syncing…` / `Offline`** status pill on the `Benzinga only` toolbar (hover for active providers and last ET sync timestamp).
 5. **Market Catalyst Verification**:
    Instantly verify whether a runner is moving on legitimate corporate news (FDA clearance, defense contract, earnings beat) or sympathy / chatroom momentum.
-6. **BamSEC Real-Time SEC Filings, 8-K/6-K Offering Detection & Opt-Out Capability**:
+6. **Zero-Key `📊 Earnings` Pane & Window Highlight Icon (`v3.10.0`)**:
+   - Dedicated **`📊 Earnings`** sub-tab (`#subtab-earnings`) working 100% out of the box with zero accounts or API keys (`news.earnings_enabled = true`, opt-out in **Settings &rarr; News**).
+   - Fuses **TradingView Scanner** (next/last earnings dates, `BMO`/`AMC`, EPS & revenue forecasts), **NewsAlerts' existing Wire News** (sub-minute Benzinga/PR Newswire/Business Wire earnings-flash extractor), and **SEC EDGAR `data.sec.gov`** (direct `8-K Item 2.02` / `6-K` acceptance timestamp + 1-click `EX-99.1` earnings press release link).
+   - Lights up a live dot + badge on the **`📊 Earnings`** tab (and clickable header pill) strictly when earnings are due (`DUE BMO` / `DUE AMC` / `TODAY`) or just released (`BEAT` / `MISS` / `8-K 2.02`) inside your active `news.recency_hours` window.
+7. **BamSEC Real-Time SEC Filings, 8-K/6-K Offering Detection & Opt-Out Capability**:
    - Integrated SEC EDGAR filings explorer powered by BamSEC (by AlphaSense) directly beside wire news headlines.
    - Dual presentation modes: **⚡ Collapsible Accordion Drawer** at the top of the news panel or **📑 Sub-Tabs View** (`📰 Wire News` / `📑 BamSEC Filings`).
    - Categorized filings with color-coded badges: News (`6-K`/`8-K`), Dilution & Offerings (`S-1`/`S-3`/`F-3`/`424B*` **plus offering-related `8-K`/`6-K` placements** such as Item 3.02 / Unregistered Sales of Equity Securities, Registered Directs, PIPEs, and ATMs highlighted with a compact rose **`OFFERING`** pill while remaining in News and appearing once under All), Ownership (`Form 3`/`4`/`SC 13D`), and Financials (`10-K`/`10-Q`).

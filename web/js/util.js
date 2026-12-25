@@ -36,6 +36,7 @@
       body: JSON.stringify({ focused }),
     }).then((r) => r.json()).catch(() => {}),
     get_news: (ticker, force) => fetch(`/api/news?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
+    get_earnings: (ticker, force) => fetch(`/api/earnings?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
     get_bamsec: (ticker, force) => fetch(`/api/bamsec?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
     get_bamsec_alphai: (ticker, force) => fetch(`/api/bamsec/alphai?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
     get_alphai_status: () => fetch("/api/alphai/status").then((r) => r.json()),

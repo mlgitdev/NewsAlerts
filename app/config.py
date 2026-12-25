@@ -284,6 +284,7 @@ DEFAULT_CONFIG = {
         "bamsec_enabled": True,
         "bamsec_mode": "drawer",
         "bamsec_drawer_open": True,
+        "earnings_enabled": True,
         "stock_info_split": False,
         "stock_info_split_pct": 55,
         "alphai_enabled": False,
@@ -427,6 +428,7 @@ def _merge(base: dict, override: dict) -> dict:
         out["news"]["bamsec_enabled"] = bool(out["news"].get("bamsec_enabled", True))
         bmode = str(out["news"].get("bamsec_mode", "drawer") or "drawer").strip().lower()
         out["news"]["bamsec_mode"] = bmode if bmode in ("drawer", "tabs") else "drawer"
+        out["news"]["earnings_enabled"] = bool(out["news"].get("earnings_enabled", True))
         out["news"]["stock_info_split"] = bool(out["news"].get("stock_info_split", False))
         out["news"]["stock_info_split_pct"] = _clamp_int(out["news"].get("stock_info_split_pct", 55), 55, 20, 80)
         out["news"]["alphai_enabled"] = bool(out["news"].get("alphai_enabled", False))
