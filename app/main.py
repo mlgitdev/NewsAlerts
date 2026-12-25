@@ -13,6 +13,7 @@ try:
     from .bamsec import BamSECService
     from .borrow import BorrowService
     from .config import APP_DIR, Config
+    from .earnings import EarningsService
     from .news import AlpacaNews, CombinedNews, NewsService, TradingViewNews
     from .power import PowerManager
     from .profile import StockProfileService
@@ -30,6 +31,7 @@ except ImportError:
     from app.bamsec import BamSECService
     from app.borrow import BorrowService
     from app.config import APP_DIR, Config
+    from app.earnings import EarningsService
     from app.news import AlpacaNews, CombinedNews, NewsService, TradingViewNews
     from app.power import PowerManager
     from app.profile import StockProfileService
@@ -122,6 +124,7 @@ class App:
         self.alp_news = AlpacaNews(self.borrow.key_id, self.borrow.secret_key)
         self.news = NewsService(CombinedNews([self.alp_news, tv_news]))
         self.bamsec = BamSECService()
+        self.earnings = EarningsService(app_dir=APP_DIR)
         self.alphai = AlphAIService(app_dir=APP_DIR)
         self.profiles = StockProfileService(self.client, self.borrow)
         ac = c.get("alerts", {})

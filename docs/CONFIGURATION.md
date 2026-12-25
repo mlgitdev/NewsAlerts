@@ -266,3 +266,28 @@ NewsAlerts' local zero-key BamSEC 8-K/6-K offering detection runs out of the box
    - **Test / Validate Key**: Probes `GET /api/news/?page_size=1` and auto-calibrates rate limits upward from the Free baseline (`20/min`, `100/day`, `80/day` soft cap, `page_size=20`) to **Basic** (`60/min`, `10,000/day`) or **Pro** (`150/min`, `100,000/day`, `page_size=50`).
    - **Automatic Rate-Limit Cooldowns**: Honors HTTP `429` `Retry-After` burst cooldowns and pauses automatically until `00:00 UTC` (`X-RateLimit-Reset`) when daily quota hits `0` (persisted in `<APP_DIR>/alphai_quota.json` across restarts), while strictly preserving all local BamSEC offering matches.
 
+---
+
+## 12. Zero-Key `📊 Earnings` Pane & Window Highlight Icon (`v3.10.0`)
+
+NewsAlerts includes a dedicated **`📊 Earnings`** sub-tab inside the News panel that works **100% out of the box with zero API keys or third-party accounts**:
+
+<p align="center">
+  <a href="img/earnings_pane.png">
+    <img src="img/earnings_pane.png" alt="Zero-Key Earnings Pane showing Latest Release, Upcoming Schedule, and SEC EDGAR 8-K Item 2.02 Filings" width="54%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45); vertical-align:top;" />
+  </a>
+  <a href="img/news_settings.png">
+    <img src="img/news_settings.png" alt="Settings -> News showing Enable Earnings Pane toggle and Recency window" width="44%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45); vertical-align:top;" />
+  </a>
+  <br>
+  <small><em>Left: Live <b>📊 Earnings</b> pane for <code>SMCI</code> displaying latest EPS/Revenue surprises, upcoming <code>BMO</code> schedule, and direct SEC EDGAR <code>8-K Item 2.02</code> releases. Right: <b>Settings &rarr; News</b> with <code>Enable Earnings Pane</code> and the <code>Recency (hours)</code> window controlling the tab highlight icon.</em></small>
+</p>
+
+1. **Enabled by Default (`news.earnings_enabled: true`)**:
+   - Uncheck **Enable Earnings Pane** in **Settings → News** to completely hide `#subtab-earnings`, suppress the header earnings badge, and make zero `/api/earnings` or SEC EDGAR earnings calls.
+2. **Window Highlight Synced to `Recency (hours)` (`news.recency_hours`)**:
+   - The `📊 Earnings` tab dot/badge (`DUE BMO` / `DUE AMC` / `TODAY` / `BEAT` / `MISS` / `8-K 2.02`) and header pill light up strictly when earnings are due or just released inside your active News recency window (`1h`–`7d`).
+3. **Zero-Key Multi-Source Fusion**:
+   - Combines **TradingView** schedule & consensus forecasts, sub-minute **Wire** earnings-flash parsing (`0 ms` extra network calls), and direct **SEC EDGAR** `data.sec.gov` `8-K Item 2.02` / `6-K` + `EX-99.1` press release links (with automatic stale-actuals protection when a fresh `8-K Item 2.02` lands ahead of TradingView backfill).
+
+

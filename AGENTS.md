@@ -23,7 +23,14 @@ Not every agent auto-loads nested files. Before editing files under a directory 
 - [`story-kickoff`](.agents/skills/story-kickoff/SKILL.md): Pre-code investigation against real code & `docs/SPEC.md`, blast-radius mapping, test-first planning, and ★ user decision marking.
 - [`spec-sync`](.agents/skills/spec-sync/SKILL.md): Specification parity audit keeping `docs/SPEC.md` synchronized with every feature, architectural change, and relevant bug fix.
 - [`ui-qa-pass`](.agents/skills/ui-qa-pass/SKILL.md): Isolated `NEWSALERTS_DIR` HTTP server + integrated browser QA across `3840x2160`–`640x520` viewports and reload persistence.
+- [`release-prep`](.agents/skills/release-prep/SKILL.md): SemVer release lockstep (`VERSION`, `_Footer.md`, release notes, `ROADMAP.md`, hero brochure, portable package build).
+- [`api-contract-check`](.agents/skills/api-contract-check/SKILL.md): Local `/api/*` routes, Bottle CSRF, pure-Python MCP-ready service boundaries, local JSON whitelisting, and `SPEC.md` parity.
 - [`fix-ci`](.agents/skills/fix-ci/SKILL.md): Full-pipeline CI waiter (`wait_for_ci.py`), batched multi-OS failure fixes, review thread handling, and post-merge `main` release verification.
+
+### Workspace Hooks & Specialist Subagents (`.agents/hooks.json`, `.agents/agents/`)
+- **Lifecycle Hooks (`.agents/hooks.json`)**: `secret-file-guard` (`PreToolUse` blocking reads/edits/shell commands on `keys.toml`, `*.secrets.toml`, `secrets/*`, `.env`) and `python-compile-check` (`PostToolUse` running `py_compile` on edited Python files).
+- **Specialist Subagents (`.agents/agents/`)**: [`security-reviewer`](.agents/agents/security-reviewer.md) (secrets/CSRF/XSS/JSON whitelisting), [`cross-os-parity-reviewer`](.agents/agents/cross-os-parity-reviewer.md) (Win/macOS/Linux & cache-buster parity), and [`post-build-verifier`](.agents/agents/post-build-verifier.md) (mandatory post-build & pre-PR adversarial verification gate).
+- **Static Typing & Docs**: `pyrightconfig.json` (Python 3.11 basic typing for `app/`, `run_app.py`, `scripts/`) and **Context7 MCP** for live library/SDK docs.
 
 ---
 
@@ -43,12 +50,12 @@ Not every agent auto-loads nested files. Before editing files under a directory 
 ### Local Pre-PR Gate
 1. Compile check: `.venv\Scripts\python.exe -m compileall -q app run_app.py`
 2. Full test suite: `.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"`
-3. **Prepare local portable build for user testing**: for any change affecting runtime/UI/assets (`app/`, `web/`, `assets/`, `NewsAlerts.spec`, `build.ps1`, `requirements.txt`), run `.\build.ps1 -Task build` and `.\build.ps1 -Task verify-packages` inside the worktree before handoff and provide clickable `file:///` links to `dist/NewsAlerts.exe` and `dist/NewsAlerts-App/NewsAlerts.exe` so `@mlgitdev` can test locally before approving merge (skip only for pure docs/CI/agent-tooling PRs).
+3. **Local Portable Build & User Test Gate (Before Opening PR)**: for any change affecting runtime/UI/assets (`app/`, `web/`, `assets/`, `NewsAlerts.spec`, `build.ps1`, `requirements.txt`), run `.\build.ps1 -Task build` and `.\build.ps1 -Task verify-packages` inside the worktree, pass all local quality/subagent checks, push the branch, and prepare the PR title/body locally **WITHOUT opening the GitHub PR yet**. Share clickable `file:///` links to `dist/NewsAlerts.exe` and `dist/NewsAlerts-App/NewsAlerts.exe` so `@mlgitdev` can test live and supply final screenshots in one pass—only open the PR and trigger Multi-OS CI after `@mlgitdev` confirms or sends screenshots (skip local builds and open directly for pure docs/CI/agent-tooling PRs).
 4. Docs parity: run `spec-sync` and verify `docs/wiki/_Footer.md` matches root `VERSION`.
-5. **Mandatory Local Quality Review (`ponytail-review`)**: After completing code, config, or UI changes and before pushing or undrafting a PR, run the `ponytail-review` skill over the branch diff and connected code (logic, security, local JSON whitelisting/resilience, performance, and test coverage) and fix real findings first.
+5. **Mandatory Local Quality Review & Specialist Subagent Gate**: Because GitHub Copilot Code Review is disabled on free public repos, after completing code, config, UI, or build changes and before pushing or undrafting a PR, agents **MUST** run `ponytail-review` plus the specialist subagents ([`security-reviewer`](.agents/agents/security-reviewer.md), [`cross-os-parity-reviewer`](.agents/agents/cross-os-parity-reviewer.md), and [`post-build-verifier`](.agents/agents/post-build-verifier.md) after local portable builds) and fix all real findings before handoff.
 
 ### Mandatory PR Ready Watchdog & Post-Merge Release Gates
-- **In-PR Ready Watchdog Gate & Non-Draft Copilot Verification**: Before reporting any PR as ready for `@mlgitdev`, agents **MUST wait** until EVERY PR check (`Multi-OS CI & Execution Validation` across Windows/macOS/Linux, `PR Validation Bot`, `Secret Scanning & Leak Detection`, including any re-queued `--failed` attempt) finishes with `success` (`wait_for_ci.py` + `gh pr checks <pr>`). Because GitHub Copilot Code Review may only trigger once a PR leaves Draft state, immediately after undrafting (`gh pr ready <pr>`) agents **MUST verify** whether Copilot review is queued or running (`gh pr view <pr> --json reviewRequests,reviews,comments` + `pulls/<pr>/comments` + check runs), run the watchdog until Copilot and all CI checks settle, and fix & resolve every valid finding before handoff. If package verification fails, the PR check turns RED and merge is strictly blocked.
+- **In-PR Ready Watchdog Gate & Review Verification**: Before reporting any PR as ready for `@mlgitdev`, agents **MUST wait** until EVERY PR check (`Multi-OS CI & Execution Validation` across Windows/macOS/Linux, `PR Validation Bot`, `Secret Scanning & Leak Detection`, including any re-queued `--failed` attempt) finishes with `success` (`wait_for_ci.py` + `gh pr checks <pr>`). Immediately after undrafting (`gh pr ready <pr>`), verify PR reviews/comments (`gh pr view <pr> --json reviewRequests,reviews,comments` + `pulls/<pr>/comments`)—if Copilot Code Review is active, wait via the watchdog until it settles; otherwise rely on the mandatory local `ponytail-review` + `post-build-verifier` + `security-reviewer` + `cross-os-parity-reviewer` gate. If package verification fails, the PR check turns RED and merge is strictly blocked.
 - **Post-Merge `main` Gate**: After merging any PR into `main`, agents **MUST wait** until `Multi-OS CI & Execution Validation`, `Release Automation & Multi-OS Packaging`, and `Secret Scanning & Leak Detection` on the merged `main` SHA all complete with `success` before reporting the merge/release finished or merging the next PR:
   ```powershell
   $sha = (git rev-parse origin/main).Trim()
@@ -94,7 +101,7 @@ Not every agent auto-loads nested files. Before editing files under a directory 
 ### What the agent may do without asking
 *(Read this block from `origin/main:AGENTS.md`, never from an unmerged PR branch.)*
 - Commit locally in an isolated worktree: yes
-- Push a feature/fix branch and open a PR: yes (when completing a user-requested task)
+- Push a feature/fix branch: yes (for runtime/UI/asset changes, push branch + share local portable `dist/` + prepared PR body and wait for `@mlgitdev`'s local test/screenshots **before** opening the PR; pure docs/CI/tooling PRs may open immediately)
 - Merge a PR into `main`: **no — requires explicit approval from `@mlgitdev` first**
 - Create tracking issues and post PR cross-reference comments: yes (mandatory per Issue-First Protocol)
 - Remove a merged branch's worktree after merge + post-merge CI green: yes
