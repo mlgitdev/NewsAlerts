@@ -138,6 +138,10 @@ class TestCIChangeClassifier(unittest.TestCase):
         res = mod.classify_ci_scope(changed_files=[], title="docs: [skip-build] empty diff")
         self.assertTrue(res["run_builds"])
 
+    def test_git_changed_files_uses_three_dot_merge_base_diff(self):
+        src = CLASSIFIER_PATH.read_text(encoding="utf-8")
+        self.assertIn('f"{base_ref}...{head_ref}"', src)
+
     def test_ci_yml_and_agent_docs_wire_skip_builds_on_pr_and_main(self):
         ci_text = CI_YML_PATH.read_text(encoding="utf-8")
         self.assertIn("detect-changes:", ci_text)
