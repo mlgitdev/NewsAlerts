@@ -172,9 +172,23 @@ def classify_ci_scope(changed_files: list[str], title: str = "") -> dict[str, An
 def _git_changed_files(base_ref: str, head_ref: str) -> list[str]:
     if not base_ref or set(base_ref) == {"0"}:
         cmd = ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", head_ref]
+        res = subprocess.run(cmd, capture_output=True, text=True, check=False)
     else:
-        cmd = ["git", "diff", "--name-only", base_ref, head_ref]
-    res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        # Use three-dot merge-base diff so PRs slightly behind `main` only classify
+        # files actually modified by the PR branch (not unrelated commits on `main`).
+        res = subprocess.run(
+            ["git", "diff", "--name-only", f"{base_ref}...{head_ref}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if res.returncode != 0:
+            res = subprocess.run(
+                ["git", "diff", "--name-only", base_ref, head_ref],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
     if res.returncode != 0:
         return []
     return [line.strip() for line in res.stdout.splitlines() if line.strip()]
