@@ -283,6 +283,7 @@
 
     tab_news(c) {
       c.news = c.news || {};
+      if (c.news.earnings_enabled === undefined) c.news.earnings_enabled = true;
       if (c.news.alphai_enabled === undefined) c.news.alphai_enabled = false;
       if (!c.news.alphai_mode) c.news.alphai_mode = "manual";
       if (c.news.alphai_daily_cap === undefined) c.news.alphai_daily_cap = 0;
@@ -290,8 +291,9 @@
 
       const g = U.el("div", { class: "form-grid" });
       g.append(U.el("h3", {}, "News filter"),
-        ...Settings.field("Recency (hours)", Settings.num(c.news, "recency_hours"), "Only show headlines newer than this."),
+        ...Settings.field("Recency (hours)", Settings.num(c.news, "recency_hours"), "Only show headlines newer than this (also drives the 📊 Earnings window highlight icon)."),
         ...Settings.field("Benzinga only", Settings.check(c.news, "benzinga_only")),
+        ...Settings.field("Enable Earnings Pane", Settings.check(c.news, "earnings_enabled", "Show zero-key 📊 Earnings tab & window badge"), "Combines TradingView schedule/forecasts, live Wire earnings flashes, and SEC EDGAR 8-K Item 2.02 filings (zero API keys required)."),
         U.el("div", { class: "help", style: "grid-column:1/-1;margin:0" },
           "Source: TradingView news feed (includes Benzinga, Dow Jones, Reuters, press releases)."));
 

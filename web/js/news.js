@@ -27,6 +27,9 @@
     stockInfoData: null,
     stockInfoLoading: false,
     stockInfoReqId: 0,
+    earningsData: null,
+    earningsLoading: false,
+    earningsReqId: 0,
     alphaiOverlay: null,
     alphaiLoading: false,
     alphaiReqId: 0,
@@ -63,6 +66,9 @@
       News.subtabs = U.$("#news-subtabs");
       News.subtabWire = U.$("#subtab-wire");
       News.subtabInfo = U.$("#subtab-info");
+      News.subtabEarnings = U.$("#subtab-earnings");
+      News.earningsWinDot = U.$("#earnings-win-dot");
+      News.earningsTabBadge = U.$("#earnings-tab-badge");
       News.subtabBamsec = U.$("#subtab-bamsec");
       News.subtabRadar = U.$("#subtab-radar");
       News.tabBadge = U.$("#bamsec-tab-badge");
@@ -74,6 +80,7 @@
       News.wirePane = U.$("#news-wire-pane");
       News.splitBar = U.$("#news-info-split-bar");
       News.infoView = U.$("#stock-info-view");
+      News.earningsView = U.$("#earnings-view");
       News.fullView = U.$("#bamsec-full-view");
       News.radarView = U.$("#radar-view");
 
@@ -94,6 +101,9 @@
       }
       if (News.subtabInfo) {
         News.subtabInfo.onclick = () => News.switchSubtab("info");
+      }
+      if (News.subtabEarnings) {
+        News.subtabEarnings.onclick = () => News.switchSubtab("earnings");
       }
       if (News.subtabBamsec) {
         News.subtabBamsec.onclick = () => News.switchSubtab("bamsec");
@@ -141,7 +151,12 @@
       News.feedStatus = null;
       News.syncTools();
       bz.onchange = () => { App.config.news.benzinga_only = bz.checked; App.saveConfig(true); News.load(false); };
-      rec.onchange = () => { App.config.news.recency_hours = +rec.value; App.saveConfig(true); News.load(false); };
+      rec.onchange = () => {
+        App.config.news.recency_hours = +rec.value;
+        App.saveConfig(true);
+        News.load(false);
+        if (News.ticker && News.isEarningsEnabled()) News.loadEarnings(News.ticker, false);
+      };
       News.list.addEventListener("click", News.onClick);
       App.sub("select", (t) => { Screener.select(t); });
       App.sub("config", News.syncTools);
@@ -291,8 +306,11 @@
       if (News.wirePane) News.wirePane.style.display = "";
       if (News.splitBar) News.splitBar.style.display = "none";
       if (News.infoView) News.infoView.style.display = "none";
+      if (News.earningsView) News.earningsView.style.display = "none";
       if (News.fullView) News.fullView.style.display = "none";
       if (News.radarView) News.radarView.style.display = "none";
+      News.earningsData = null;
+      News.updateEarningsTabHighlight();
       News.renderChips();
       News.renderBamsec();
     },
@@ -305,6 +323,8 @@
         News.bamsecSearchTerm = "";
         News.stockInfoData = null;
         News.stockInfoLoading = false;
+        News.earningsData = null;
+        News.earningsLoading = false;
         News.alphaiOverlay = null;
         News.alphaiLoading = false;
         News.alphaiPanelOpen = false;
@@ -340,6 +360,14 @@
         News.renderBamsec();
       }
 
+      // Trigger zero-key Earnings lookup (fuses cached Wire flashes + TV schedule + SEC 8-K 2.02)
+      if (News.isEarningsEnabled()) {
+        News.loadEarnings(ticker, false);
+      } else {
+        News.earningsData = null;
+        News.updateEarningsTabHighlight();
+      }
+
       // Focused-ticker AlphAI Radar lookup: cached locally per (symbol, window) until refreshed.
       // Auto-fetches on Basic/Pro tiers; on Free tier, user clicks the header "📡 Radar" pill to protect 100/day budget.
       if (cfg.alphai_radar_enabled) {
@@ -357,6 +385,9 @@
         if (c.bamsec_enabled !== false) {
           News.loadBamsec(News.ticker, false);
         }
+        if (c.earnings_enabled !== false) {
+          News.loadEarnings(News.ticker, false);
+        }
       }, Math.max(10, App.config.poll.news_sec) * 1000);
     },
 
@@ -373,6 +404,7 @@
       refresh.onclick = () => {
         News.load(true);
         if (bamsecEnabled) News.loadBamsec(News.ticker, true);
+        if (News.isEarningsEnabled()) News.loadEarnings(News.ticker, true);
         if (News.bamsecActiveTab === "info" || News.isSplitView() || News.stockInfoData) News.loadStockInfo(News.ticker, true);
         if (News.isRadarEnabled()) News.loadFocusedTickerRadar(News.ticker, true);
       };
@@ -411,6 +443,18 @@
             }
           }
         }, `📑 ${News.bamsecData.total} SEC`);
+      }
+
+      // Window-aware Earnings highlight badge in header when due or just released inside recency_hours
+      let earningsBadge = null;
+      if (News.isEarningsEnabled() && News.earningsData && News.earningsData.ok && News.earningsData.window && News.earningsData.window.highlight) {
+        const ew = News.earningsData.window;
+        const kind = ew.badge_kind || "released";
+        earningsBadge = U.el("span", {
+          class: `tag-earnings-win ${kind}`,
+          title: `${ew.tooltip || "Earnings window active"} — Click to open Earnings pane`,
+          onclick: () => News.switchSubtab("earnings"),
+        }, `📊 ${ew.badge_text || "EARN"}`);
       }
 
       // Cached focused-ticker Radar z-score badge (populated by Radar scans or single-ticker lookup, kept until refreshed)
@@ -500,6 +544,7 @@
               i.sc != null ? U.el("span", { class: "num " + U.cls(i.sc), style: "font-weight:600;margin-left:6px;font-size:12.5px" }, U.pct(i.sc)) : null,
               bTag,
               bamsecBadge,
+              earningsBadge,
               radarBadge),
             U.el("div", {
               class: "sub sub-clickable",
@@ -591,6 +636,13 @@
     async loadBamsec(ticker, force) {
       if (!ticker) return;
       const cfg = App.config.news || {};
+      if (cfg.earnings_enabled === false) {
+        News.earningsData = null;
+        if (News.bamsecActiveTab === "earnings") News.bamsecActiveTab = "wire";
+        News.updateEarningsTabHighlight();
+      } else if (News.ticker && !News.earningsData && !News.earningsLoading) {
+        News.loadEarnings(News.ticker, false);
+      }
       if (cfg.bamsec_enabled === false) {
         News.bamsecData = null;
         News.renderBamsec();
@@ -868,6 +920,13 @@
         News._lastCfgRadarSource = cfgSrc;
         News._lastCfgRadarWindow = cfgWin;
         News._lastCfgRadarMinZ = cfgMinZ;
+      }
+      if (cfg.earnings_enabled === false) {
+        News.earningsData = null;
+        if (News.bamsecActiveTab === "earnings") News.bamsecActiveTab = "wire";
+        News.updateEarningsTabHighlight();
+      } else if (News.ticker && !News.earningsData && !News.earningsLoading) {
+        News.loadEarnings(News.ticker, false);
       }
       if (cfg.bamsec_enabled === false) {
         News.bamsecData = null;
@@ -1789,6 +1848,7 @@
     renderBamsec() {
       const cfg = App.config.news || {};
       const bamsecEnabled = cfg.bamsec_enabled !== false;
+      const earningsEnabled = cfg.earnings_enabled !== false;
       const radarEnabled = !!cfg.alphai_radar_enabled;
       const mode = cfg.bamsec_mode || "drawer";
       const hasTicker = !!News.ticker;
@@ -1797,6 +1857,9 @@
       if (!radarEnabled && News.bamsecActiveTab === "radar") {
         News.bamsecActiveTab = "wire";
         News.stopRadarPoll();
+      }
+      if (!earningsEnabled && News.bamsecActiveTab === "earnings") {
+        News.bamsecActiveTab = "wire";
       }
 
       if (News.subtabRadar) {
@@ -1807,12 +1870,14 @@
         if (News.pane) News.pane.classList.remove("split-active");
         if (News.subtabs) News.subtabs.style.display = radarEnabled ? "" : "none";
         if (News.subtabInfo) News.subtabInfo.style.display = "none";
+        if (News.subtabEarnings) News.subtabEarnings.style.display = "none";
         if (News.subtabBamsec) News.subtabBamsec.style.display = "none";
         if (News.splitToggleBtn) News.splitToggleBtn.style.display = "none";
         if (News.modeToggleBtn) News.modeToggleBtn.style.display = "none";
         if (News.drawer) News.drawer.style.display = "none";
         if (News.splitBar) News.splitBar.style.display = "none";
         if (News.infoView) News.infoView.style.display = "none";
+        if (News.earningsView) News.earningsView.style.display = "none";
         if (News.fullView) News.fullView.style.display = "none";
 
         const showingRadarNoTicker = radarEnabled && News.bamsecActiveTab === "radar";
@@ -1843,6 +1908,7 @@
       }
 
       if (News.subtabInfo) News.subtabInfo.style.display = "";
+      if (News.subtabEarnings) News.subtabEarnings.style.display = earningsEnabled ? "" : "none";
       if (News.splitToggleBtn) News.splitToggleBtn.style.display = "";
 
       if (!bamsecEnabled && News.bamsecActiveTab === "bamsec") {
@@ -1875,15 +1941,18 @@
 
       const active = News.bamsecActiveTab || "wire";
       const showingRadar = radarEnabled && active === "radar";
+      const showingEarnings = earningsEnabled && active === "earnings";
       const showingBamsecFull = bamsecEnabled && mode === "tabs" && active === "bamsec";
-      if (News.pane) News.pane.classList.toggle("split-active", splitOn && !showingBamsecFull && !showingRadar);
+      if (News.pane) News.pane.classList.toggle("split-active", splitOn && !showingBamsecFull && !showingRadar && !showingEarnings);
 
       if (showingRadar) {
         if (News.subtabWire) News.subtabWire.classList.remove("active");
         if (News.subtabInfo) News.subtabInfo.classList.remove("active");
+        if (News.subtabEarnings) News.subtabEarnings.classList.remove("active");
         if (News.subtabBamsec) News.subtabBamsec.classList.remove("active");
         if (News.subtabRadar) News.subtabRadar.classList.add("active");
         if (News.drawer) News.drawer.style.display = "none";
+        if (News.earningsView) News.earningsView.style.display = "none";
         if (News.fullView) News.fullView.style.display = "none";
         if (News.splitHost) {
           News.splitHost.style.display = "none";
@@ -1899,6 +1968,27 @@
       News.stopRadarPoll();
       if (News.radarView) News.radarView.style.display = "none";
       if (News.subtabRadar) News.subtabRadar.classList.remove("active");
+
+      if (showingEarnings) {
+        if (News.subtabWire) News.subtabWire.classList.remove("active");
+        if (News.subtabInfo) News.subtabInfo.classList.remove("active");
+        if (News.subtabEarnings) News.subtabEarnings.classList.add("active");
+        if (News.subtabBamsec) News.subtabBamsec.classList.remove("active");
+        if (News.drawer) News.drawer.style.display = "none";
+        if (News.fullView) News.fullView.style.display = "none";
+        if (News.splitHost) {
+          News.splitHost.style.display = "none";
+          News.splitHost.classList.remove("is-split");
+        }
+        if (News.earningsView) {
+          News.earningsView.style.display = "";
+          News.renderEarnings();
+        }
+        return;
+      }
+
+      if (News.earningsView) News.earningsView.style.display = "none";
+      if (News.subtabEarnings) News.subtabEarnings.classList.remove("active");
 
       if (showingBamsecFull) {
         if (News.subtabWire) News.subtabWire.classList.remove("active");
@@ -1971,6 +2061,273 @@
       } else if (News.drawer) {
         News.drawer.style.display = "none";
       }
+    },
+
+    isEarningsEnabled() {
+      return !!(App.config && App.config.news && App.config.news.earnings_enabled !== false);
+    },
+
+    async loadEarnings(ticker, force = false) {
+      if (!ticker || !News.isEarningsEnabled()) return;
+      const reqId = ++News.earningsReqId;
+      News.earningsLoading = true;
+      if (News.bamsecActiveTab === "earnings") News.renderEarnings();
+      try {
+        const res = await App.api().get_earnings(ticker, !!force);
+        if (reqId !== News.earningsReqId || News.ticker !== ticker) return;
+        News.earningsData = res || { ok: false, error: "Empty earnings response" };
+      } catch (err) {
+        if (reqId !== News.earningsReqId || News.ticker !== ticker) return;
+        News.earningsData = { ok: false, error: String(err) };
+      } finally {
+        if (reqId === News.earningsReqId) {
+          News.earningsLoading = false;
+          News.updateEarningsTabHighlight();
+          if (News.ticker === ticker) News.renderHead();
+          if (News.bamsecActiveTab === "earnings") News.renderEarnings();
+        }
+      }
+    },
+
+    updateEarningsTabHighlight() {
+      const dot = News.earningsWinDot;
+      const badge = News.earningsTabBadge;
+      const tab = News.subtabEarnings;
+      const d = News.earningsData;
+      const win = (News.isEarningsEnabled() && d && d.ok && d.window) ? d.window : null;
+      const active = !!(win && win.highlight && win.badge_text);
+      const kind = (win && win.badge_kind) ? win.badge_kind : "";
+      if (dot) {
+        dot.className = "earnings-win-dot" + (active && kind ? " " + kind : "");
+        dot.style.display = active ? "" : "none";
+      }
+      if (badge) {
+        badge.className = "subtab-badge earnings-badge" + (active && kind ? " " + kind : "");
+        badge.textContent = active ? win.badge_text : "";
+        badge.style.display = active ? "" : "none";
+      }
+      if (tab) {
+        tab.title = (win && win.tooltip)
+          ? win.tooltip
+          : "Earnings Schedule, Wire Flashes & SEC 8-K Item 2.02 (zero-key)";
+      }
+    },
+
+    renderEarnings() {
+      const host = News.earningsView;
+      if (!host) return;
+      if (!News.ticker) {
+        host.replaceChildren();
+        return;
+      }
+      if (!News.earningsData && !News.earningsLoading) {
+        News.loadEarnings(News.ticker, false);
+        return;
+      }
+      if (News.earningsLoading && !News.earningsData) {
+        host.replaceChildren(
+          U.el("div", { class: "empty" }, U.el("div", { class: "big" }, "📊"), "Loading zero-key Earnings (TV schedule · Wire flash · SEC 8-K 2.02)…")
+        );
+        return;
+      }
+      const d = News.earningsData || {};
+      if (!d.ok) {
+        host.replaceChildren(
+          U.el("div", { class: "empty" },
+            U.el("div", { class: "big" }, "⚠️"),
+            U.el("div", { style: "color:var(--text);font-weight:600;margin-bottom:4px" }, "Earnings Data Unavailable"),
+            U.el("div", { class: "muted", style: "font-size:12px" }, d.error || "Unable to fetch earnings data right now."),
+            U.el("button", {
+              type: "button",
+              class: "btn sm primary",
+              style: "margin-top:10px",
+              onclick: () => News.loadEarnings(News.ticker, true),
+            }, "↻ Retry")
+          )
+        );
+        return;
+      }
+
+      const fmtEps = (v) => (v == null || !Number.isFinite(Number(v))) ? "—" : `${Number(v) < 0 ? "-" : ""}$${Math.abs(Number(v)).toFixed(2)}`;
+      const fmtRev = (v) => (v == null || !Number.isFinite(Number(v))) ? "—" : `$${U.big(Number(v), 2)}`;
+      const fmtSurp = (v) => (v == null || !Number.isFinite(Number(v))) ? "—" : `${Number(v) > 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
+      const outcomeCls = (o) => o === "beat" ? "up" : (o === "miss" ? "down" : "");
+
+      const win = d.window || {};
+      const latest = d.latest || {};
+      const sched = d.schedule || {};
+      const flashes = Array.isArray(d.wire_flashes) ? d.wire_flashes : [];
+      const secFilings = Array.isArray(d.sec_filings) ? d.sec_filings : [];
+      const sources = Array.isArray(d.sources) ? d.sources : [];
+
+      // Top telemetry bar
+      const topBar = U.el("div", { class: "earn-top-bar" },
+        ...sources.map((s) => U.el("span", { class: "earn-src-pill" }, s)),
+        U.el("span", { class: "earn-src-pill", title: "Window synced to Wire News recency_hours" }, `Window: ${win.recency_hours || App.config.news.recency_hours || 12}h`),
+        d.cached ? U.el("span", { class: "earn-src-pill" }, "cached") : null,
+        U.el("div", { class: "spacer" }),
+        U.el("button", {
+          type: "button",
+          class: "btn sm",
+          id: "btn-earnings-refresh",
+          disabled: !!News.earningsLoading,
+          onclick: () => News.loadEarnings(News.ticker, true),
+        }, News.earningsLoading ? "Syncing…" : "↻ Refresh")
+      );
+
+      // Hero Latest Earnings Card
+      const heroCls = "earn-card" + (win.highlight && win.badge_kind ? ` highlight-${win.badge_kind}` : "");
+      const relMeta = [];
+      if (latest.release_date) relMeta.push(latest.release_date);
+      if (latest.session) relMeta.push(latest.session);
+      if (latest.release_ts) relMeta.push(`Reported ${U.ago(latest.release_ts)}`);
+      if (latest.actuals_source) relMeta.push(`via ${latest.actuals_source}`);
+
+      const kpis = [
+        { k: "EPS Actual", v: latest.actual_reported && latest.eps_actual != null ? fmtEps(latest.eps_actual) : (latest.tv_actuals_stale ? "Pending" : "—"), cls: outcomeCls(latest.eps_outcome) || (latest.tv_actuals_stale ? "muted" : "") },
+        { k: "EPS Est", v: fmtEps(latest.eps_estimate), cls: "" },
+        { k: "EPS Surprise", v: latest.actual_reported ? fmtSurp(latest.eps_surprise_pct) : "—", cls: outcomeCls(latest.eps_outcome) },
+        { k: "Rev Actual", v: latest.actual_reported && latest.revenue_actual != null ? fmtRev(latest.revenue_actual) : (latest.tv_actuals_stale ? "Pending" : "—"), cls: outcomeCls(latest.revenue_outcome) || (latest.tv_actuals_stale ? "muted" : "") },
+        { k: "Rev Est", v: fmtRev(latest.revenue_estimate), cls: "" },
+        { k: "Rev Surprise", v: latest.actual_reported ? fmtSurp(latest.revenue_surprise_pct) : "—", cls: outcomeCls(latest.revenue_outcome) },
+      ];
+
+      const actions = [];
+      const latestSec = latest.sec_filing || null;
+      if (latestSec && latestSec.ex99_url && /^https?:\/\//i.test(latestSec.ex99_url)) {
+        actions.push(U.el("button", {
+          type: "button",
+          class: "earn-link-btn",
+          title: "Open official SEC EX-99.1 earnings press release exhibit",
+          onclick: () => App.api().open_url(latestSec.ex99_url),
+        }, "📄 EX-99.1 Press Release ↗"));
+      }
+      if (latestSec && latestSec.sec_url && /^https?:\/\//i.test(latestSec.sec_url)) {
+        actions.push(U.el("button", {
+          type: "button",
+          class: "btn sm",
+          title: `Open ${latestSec.form || "8-K"} filing on SEC EDGAR`,
+          onclick: () => App.api().open_url(latestSec.sec_url),
+        }, `🏛️ ${latestSec.form || "8-K"} SEC ↗`));
+      }
+      if (d.bamsec_url && /^https?:\/\//i.test(d.bamsec_url)) {
+        actions.push(U.el("button", {
+          type: "button",
+          class: "btn sm",
+          title: "Open filings on BamSEC",
+          onclick: () => App.api().open_url(d.bamsec_url),
+        }, "📑 BamSEC ↗"));
+      }
+
+      const heroCard = U.el("div", { class: heroCls, id: "earnings-hero-card" },
+        U.el("div", { class: "earn-card-head" },
+          U.el("span", { class: "earn-card-title" }, "📊 Latest Earnings Release"),
+          win.highlight && win.badge_text ? U.el("span", { class: `subtab-badge earnings-badge ${win.badge_kind || "released"}` }, win.badge_text) : null,
+          U.el("span", { class: "earn-card-sub", style: "margin-left:auto" }, relMeta.join(" · ") || "No recent print recorded")
+        ),
+        U.el("div", { class: "earn-kpi-grid" },
+          ...kpis.map((item) => U.el("div", { class: "earn-kpi" },
+            U.el("span", { class: "earn-kpi-k" }, item.k),
+            U.el("span", { class: `earn-kpi-v ${item.cls}` }, item.v)
+          ))
+        ),
+        latest.tv_actuals_stale
+          ? U.el("div", { class: "earn-note" }, "⏳ Fresh SEC 8-K Item 2.02 detected ahead of TradingView fundamentals backfill — open EX-99.1 or Wire Flashes below for immediate headline numbers.")
+          : null,
+        actions.length ? U.el("div", { class: "earn-actions" }, ...actions) : null
+      );
+
+      // Next Scheduled Earnings Card
+      const schedMeta = [];
+      if (sched.next_report_date) schedMeta.push(sched.next_report_date);
+      if (sched.next_session) schedMeta.push(sched.next_session);
+      const schedCard = U.el("div", { class: "earn-card", id: "earnings-schedule-card" },
+        U.el("div", { class: "earn-card-head" },
+          U.el("span", { class: "earn-card-title" }, "📅 Upcoming Earnings Schedule"),
+          U.el("span", { class: "earn-card-sub", style: "margin-left:auto" }, schedMeta.join(" · ") || "Not scheduled yet")
+        ),
+        U.el("div", { class: "earn-kpi-grid" },
+          U.el("div", { class: "earn-kpi" },
+            U.el("span", { class: "earn-kpi-k" }, "Next Date"),
+            U.el("span", { class: "earn-kpi-v" }, sched.next_report_date || "—")
+          ),
+          U.el("div", { class: "earn-kpi" },
+            U.el("span", { class: "earn-kpi-k" }, "Session"),
+            U.el("span", { class: "earn-kpi-v" }, sched.next_session || "TBD")
+          ),
+          U.el("div", { class: "earn-kpi" },
+            U.el("span", { class: "earn-kpi-k" }, "Next EPS Est"),
+            U.el("span", { class: "earn-kpi-v" }, fmtEps(sched.eps_estimate_next))
+          ),
+          U.el("div", { class: "earn-kpi" },
+            U.el("span", { class: "earn-kpi-k" }, "Next Rev Est"),
+            U.el("span", { class: "earn-kpi-v" }, fmtRev(sched.revenue_estimate_next))
+          )
+        )
+      );
+
+      // Wire Earnings Flashes Card (0-ms sub-minute release layer)
+      let flashCard = null;
+      if (flashes.length) {
+        flashCard = U.el("div", { class: "earn-card", id: "earnings-wire-card" },
+          U.el("div", { class: "earn-card-head" },
+            U.el("span", { class: "earn-card-title" }, `⚡ Wire Earnings Flashes (${flashes.length})`),
+            U.el("span", { class: "earn-card-sub", style: "margin-left:auto" }, "Sub-minute wire extraction")
+          ),
+          U.el("div", { class: "earn-list" },
+            ...flashes.map((f) => {
+              const hasUrl = !!(f.url && /^https?:\/\//i.test(f.url));
+              const bits = [f.provider, f.quarter, f.published ? U.ago(f.published) : ""].filter(Boolean);
+              if (f.eps_actual != null) bits.push(`EPS ${fmtEps(f.eps_actual)}${f.eps_estimate != null ? ` vs ${fmtEps(f.eps_estimate)}` : ""}`);
+              if (f.revenue_actual != null) bits.push(`Rev ${fmtRev(f.revenue_actual)}${f.revenue_estimate != null ? ` vs ${fmtRev(f.revenue_estimate)}` : ""}`);
+              return U.el("div", { class: "earn-row" },
+                U.el("div", { class: "earn-row-main" },
+                  hasUrl
+                    ? U.el("button", { type: "button", class: "earn-row-title", onclick: () => App.api().open_url(f.url) }, f.title)
+                    : U.el("div", { class: "earn-row-title", style: "cursor:default" }, f.title),
+                  U.el("div", { class: "earn-row-meta" }, bits.join(" · "))
+                ),
+                f.eps_outcome
+                  ? U.el("span", { class: `subtab-badge earnings-badge ${f.eps_outcome === "beat" ? "beat" : (f.eps_outcome === "miss" ? "miss" : "released")}` }, f.eps_outcome.toUpperCase())
+                  : null
+              );
+            })
+          )
+        );
+      }
+
+      // SEC EDGAR 8-K Item 2.02 / 6-K Timeline Card
+      const secCard = U.el("div", { class: "earn-card", id: "earnings-sec-card" },
+        U.el("div", { class: "earn-card-head" },
+          U.el("span", { class: "earn-card-title" }, `🏛️ SEC EDGAR Earnings Releases (${secFilings.length})`),
+          U.el("span", { class: "earn-card-sub", style: "margin-left:auto" }, "Official 8-K Item 2.02 & 6-K primary filings")
+        ),
+        secFilings.length
+          ? U.el("div", { class: "earn-list" },
+              ...secFilings.map((f) => {
+                const when = f.acceptance_ts ? `${f.filing_date} · ${U.timeET(f.acceptance_ts, false)} ET` : (f.filing_date || "—");
+                const ex99Ok = !!(f.ex99_url && /^https?:\/\//i.test(f.ex99_url));
+                const secOk = !!(f.sec_url && /^https?:\/\//i.test(f.sec_url));
+                return U.el("div", { class: "earn-row" },
+                  U.el("div", { class: "earn-row-main" },
+                    U.el("div", { class: "earn-row-title", style: "cursor:default" }, `${f.form} · ${f.description || "Earnings Release"}`),
+                    U.el("div", { class: "earn-row-meta" }, `${when} · Acc ${f.accession || "—"}`)
+                  ),
+                  U.el("div", { class: "earn-actions" },
+                    ex99Ok ? U.el("button", { type: "button", class: "btn sm primary", onclick: () => App.api().open_url(f.ex99_url) }, "EX-99.1 ↗") : null,
+                    secOk ? U.el("button", { type: "button", class: "btn sm", onclick: () => App.api().open_url(f.sec_url) }, "SEC ↗") : null
+                  )
+                );
+              })
+            )
+          : U.el("div", { class: "earn-note" }, "No SEC Form 8-K Item 2.02 or Form 6-K earnings releases found for this symbol (normal for ETFs or newly listed issuers).")
+      );
+
+      const errNote = (Array.isArray(d.errors) && d.errors.length)
+        ? U.el("div", { class: "earn-note" }, `⚠️ Partial source warning: ${d.errors.join(" · ")}`)
+        : null;
+
+      host.replaceChildren(...[topBar, heroCard, flashCard, schedCard, secCard, errNote].filter(Boolean));
     },
 
     async loadStockInfo(ticker, force = false) {
@@ -2428,6 +2785,9 @@
       News.stopRadarPoll();
       if ((tab === "info" || News.isSplitView()) && News.ticker && !News.stockInfoData && !News.stockInfoLoading) {
         News.loadStockInfo(News.ticker, false);
+      }
+      if (tab === "earnings" && News.ticker && News.isEarningsEnabled() && !News.earningsData && !News.earningsLoading) {
+        News.loadEarnings(News.ticker, false);
       }
       if (News.isSplitView()) {
         if (tab === "info" && News.infoView) News.infoView.scrollTop = 0;

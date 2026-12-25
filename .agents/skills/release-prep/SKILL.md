@@ -44,5 +44,5 @@ Verify and prepare every NewsAlerts release artifact before opening or undraftin
      .\build.ps1 -Task build
      .\build.ps1 -Task verify-packages
      ```
-   - Run `ponytail-review` and the `post-build-verifier` subagent before pushing or undrafting the PR.
-   - Share clickable `file:///` links to worktree `dist/NewsAlerts.exe` and `dist/NewsAlerts-App/NewsAlerts.exe`.
+   - Run `ponytail-review` and the `post-build-verifier` subagent, push the branch, and prepare the PR body locally **without opening the PR yet**.
+   - Share clickable `file:///` links to worktree `dist/NewsAlerts.exe` and `dist/NewsAlerts-App/NewsAlerts.exe` so `@mlgitdev` can test live and provide final screenshots once—only open the PR and trigger Multi-OS CI afterward.

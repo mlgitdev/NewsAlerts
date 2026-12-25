@@ -256,6 +256,43 @@ class Api:
             self._app.alphai = svc
         return svc
 
+    def _earnings_service(self):
+        svc = getattr(self._app, "earnings", None)
+        if svc is None:
+            from .config import APP_DIR
+            from .earnings import EarningsService
+            svc = EarningsService(app_dir=APP_DIR)
+            self._app.earnings = svc
+        return svc
+
+    def get_earnings(self, ticker: str, force: bool = False) -> dict:
+        ncfg = self._news_cfg()
+        if ncfg.get("earnings_enabled", True) is False:
+            return {"ok": False, "disabled": True, "ticker": ticker}
+        hours = max(1, min(168, self._safe_int(ncfg.get("recency_hours"), 12)))
+        news_items = None
+        news_svc = getattr(self._app, "news", None)
+        if news_svc is not None and hasattr(news_svc, "_cache"):
+            try:
+                bare_q = str(ticker or "").split(":")[-1].strip().upper()
+                with news_svc._lock:
+                    cached = news_svc._cache.get(ticker)
+                    if cached is None and bare_q:
+                        for ck, cv in news_svc._cache.items():
+                            if str(ck or "").split(":")[-1].strip().upper() == bare_q:
+                                cached = cv
+                                break
+                    if cached and isinstance(cached, tuple) and len(cached) >= 2 and isinstance(cached[1], list):
+                        news_items = list(cached[1])
+            except Exception:
+                news_items = None
+        return self._earnings_service().get_earnings(
+            ticker,
+            recency_hours=hours,
+            news_items=news_items,
+            force=bool(force),
+        )
+
     def _news_cfg(self) -> dict:
         raw_cfg = None
         if hasattr(self._app, "cfg") and hasattr(self._app.cfg, "get"):

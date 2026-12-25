@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="shortcut icon" href="favicon.ico">
-  <link rel="stylesheet" href="css/app.css?v=23">
+  <link rel="stylesheet" href="css/app.css?v=24">
 </head>
 <body>
   <div class="app">
@@ -174,10 +174,15 @@
             <div class="news-chips-row" id="news-chips"></div>
           </div>
 
-          <!-- NEWS PANE SUB-TABS (Wire News · Stock Info · BamSEC Filings · AlphAI Radar) -->
+          <!-- NEWS PANE SUB-TABS (Wire News · Stock Info · Earnings · BamSEC Filings · AlphAI Radar) -->
           <div class="news-subtabs" id="news-subtabs" style="display:none">
             <button class="news-subtab active" data-subtab="wire" id="subtab-wire" title="Wire News headlines">📰 Wire</button>
             <button class="news-subtab" data-subtab="info" id="subtab-info" title="Stock Info & Company Origin">🏢 Info</button>
+            <button class="news-subtab" data-subtab="earnings" id="subtab-earnings" title="Earnings Schedule, Wire Flashes & SEC 8-K Item 2.02">
+              <span class="earnings-win-dot" id="earnings-win-dot" style="display:none"></span>
+              <span>📊 Earnings</span>
+              <span class="subtab-badge earnings-badge" id="earnings-tab-badge" style="display:none"></span>
+            </button>
             <button class="news-subtab" data-subtab="bamsec" id="subtab-bamsec" title="BamSEC SEC EDGAR Filings">
               <span>📑 BamSEC</span>
               <span class="subtab-badge" id="bamsec-tab-badge">0</span>
@@ -209,6 +214,9 @@
             <!-- STOCK INFO & COMPANY ORIGIN VIEW -->
             <div class="pane-body stock-info-view" id="stock-info-view" style="display:none"></div>
           </div>
+
+          <!-- EARNINGS PANE VIEW (Zero-key TV schedule + Wire flash + SEC 8-K Item 2.02) -->
+          <div class="pane-body earnings-view" id="earnings-view" style="display:none"></div>
 
           <!-- BAMSEC FULL TAB VIEW (When BamSEC tab is active) -->
           <div class="pane-body bamsec-full-view" id="bamsec-full-view" style="display:none"></div>
@@ -309,11 +317,11 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="js/util.js?v=23"></script>
-  <script src="js/screener.js?v=23"></script>
-  <script src="js/news.js?v=23"></script>
-  <script src="js/tape.js?v=23"></script>
-  <script src="js/settings.js?v=23"></script>
-  <script src="js/app.js?v=23"></script>
+  <script src="js/util.js?v=24"></script>
+  <script src="js/screener.js?v=24"></script>
+  <script src="js/news.js?v=24"></script>
+  <script src="js/tape.js?v=24"></script>
+  <script src="js/settings.js?v=24"></script>
+  <script src="js/app.js?v=24"></script>
 </body>
 </html>

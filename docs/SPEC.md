@@ -160,6 +160,25 @@ A lightweight cross-platform desktop trading terminal (`Windows x64`, `macOS arm
     </tr>
     <tr>
       <td width="32%" valign="top">
+        <h3>📊 Zero-Key Earnings Pane &amp; Window Highlight (v3.10.0)</h3>
+        <p><b>Out-of-the-box EPS/revenue actuals, forecasts &amp; SEC 8-K Item 2.02 releases — zero API keys</b></p>
+        <ul>
+          <li><b>Three Free Sources Fused (<code>app/earnings.py</code>)</b>: Combines <b>TradingView</b> schedule &amp; consensus forecasts, sub-minute <b>Wire</b> earnings-flash parsing, and direct <b>SEC EDGAR</b> <code>8-K Item 2.02</code> / <code>6-K</code> + <code>EX-99.1</code> press release links.</li>
+          <li><b>Window-Synced Highlight Icon</b>: Lights up <code>#subtab-earnings</code> and header pill (<code>DUE BMO</code> / <code>DUE AMC</code> / <code>BEAT</code> / <code>MISS</code> / <code>8-K 2.02</code>) strictly when earnings are due or just released inside <code>news.recency_hours</code>.</li>
+          <li><b>Stale-Actuals Guard &amp; Opt-Out</b>: Prevents displaying prior-quarter TV numbers when a fresh <code>8-K Item 2.02</code> lands first; toggleable in <b>Settings &rarr; News</b> (<code>news.earnings_enabled</code>).</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="img/earnings_pane.png" target="_blank">
+          <img src="img/earnings_pane.png" alt="NewsAlerts v3.10.0 Zero-Key Earnings Pane" width="54%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); vertical-align:top;" />
+        </a>
+        <a href="img/news_settings.png" target="_blank">
+          <img src="img/news_settings.png" alt="Settings -> News with Enable Earnings Pane" width="44%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); vertical-align:top;" />
+        </a>
+      </td>
+    </tr>
+    <tr>
+      <td width="32%" valign="top">
         <h3>📑 BamSEC Real-Time SEC Filings &amp; Dilution Radar</h3>
         <p><b>Zero-latency SEC EDGAR filing intelligence &amp; dilution risk radar</b></p>
         <ul>
@@ -641,7 +660,7 @@ Settings modal (`#settings`, 9 tabs): **General & TV Login** · **Short Borrow**
 - **Storage Transparency & Direct Directory Access**: Settings → About and Settings → Backup & Sync display the active resolved OS directory (`APP_DIR`) on disk alongside a one-click `📂 Open App Data Folder` button (`POST /api/open_app_dir`, spawning Windows Explorer, macOS Finder, or Linux file manager) and `↺ Restore Factory Defaults` (`POST /api/reset_config`). Full Backup `.json` exports sanitize credentials by default unless explicitly opted in.
 - **Local HTTP API Security & Concurrency**: Mutating `POST /api/*` routes enforce localhost `Origin`/`Referer` verification (`guard_local_csrf` in `app/server.py`, blocking cross-site CSRF with HTTP 403). All responses disable caching (`Cache-Control: no-cache, no-store, must-revalidate`).
 - **Local HTTP API Routes (`app/server.py` ↔ `web/js/util.js`)**:
-  - **GET**: `/api/state`, `/api/events?after=<id>`, `/api/version`, `/api/whats_new`, `/api/check_update?force=0|1`, `/api/tv_watchlists`, `/api/news`, `/api/story`, `/api/quote`, `/api/bamsec`, `/api/bamsec/alphai`, `/api/alphai/status`, `/api/alphai/radar`, `/api/stock_info`.
+  - **GET**: `/api/state`, `/api/events?after=<id>`, `/api/version`, `/api/whats_new`, `/api/check_update?force=0|1`, `/api/tv_watchlists`, `/api/news`, `/api/earnings?ticker=<SYM>&force=0|1`, `/api/story`, `/api/quote`, `/api/bamsec`, `/api/bamsec/alphai`, `/api/alphai/status`, `/api/alphai/radar`, `/api/stock_info`.
   - **POST (CSRF-guarded)**: `/api/config`, `/api/reset_config`, `/api/open_app_dir`, `/api/set_power`, `/api/set_volume`, `/api/set_focused`, `/api/set_on_top`, `/api/play_sound`, `/api/play_alert`, `/api/open_url`, `/api/open_chart`, `/api/pop_tape`, `/api/refresh`, `/api/clear_tape`, `/api/select_symbol`, `/api/tv_watchlist/select`, `/api/tv_watchlist/add`, `/api/ban_symbol`, `/api/unban_symbol`, `/api/toggle_filter_banned`, `/api/test_telegram`, `/api/test_alpaca`, `/api/alphai/key`, `/api/test_alphai`, `/api/mark_whats_new_seen`, `/api/skip_update_version`.
 - **Keyboard Shortcuts & Modifier Combos**: Hotkeys support both single keys (`m`, `t`, `Space`, `s`, `r`, `Escape`, `Enter`, `1`–`5`) and modifier combinations (default `toggle_telegram: "Ctrl+Shift+T"`), honoring user remappings cleanly.
 - **Credential Storage Architecture**: Credentials entered in the GUI are stored in `<APP_DIR>/config.json` with password masking and atomic writes. Alternatively, a standalone `<APP_DIR>/keys.toml` file can be used for separated secret management (which takes priority when present).
@@ -654,6 +673,7 @@ Settings modal (`#settings`, 9 tabs): **General & TV Login** · **Short Borrow**
   - `bamsec_enabled` (bool, default `true`): Master opt-in toggle controlling BamSEC utilization across the terminal. When disabled, all BamSEC buttons, badges, drawers, and tabs are removed from the DOM, and all network calls to `/api/bamsec` are halted.
   - `bamsec_mode` (`"drawer"` | `"tabs"`, default `"drawer"`): Default layout mode when BamSEC is enabled.
   - `bamsec_drawer_open` (bool, default `true`): Drawer expansion state persistence.
+  - `earnings_enabled` (bool, default `true`): Master toggle for the zero-key **`📊 Earnings`** News sub-tab (`#subtab-earnings`, `GET /api/earnings` → `app/earnings.py:EarningsService`). Fuses three zero-key sources out of the box—TradingView Scanner schedule/forecasts, sub-minute Wire News earnings-flash extraction (`parse_wire_earnings_flashes`), and direct SEC EDGAR `data.sec.gov` `8-K Item 2.02` / `6-K` acceptance timestamps + `EX-99.1` press release links (24h local disk CIK map `APP_DIR/sec_cik_cache.json`)—guards against stale prior-quarter TradingView actuals whenever a fresh `8-K 2.02` lands ahead of TV backfill, caches adaptively (`60s` intraday near earnings, `30m` otherwise; never caching transient errors), and drives the dynamic tab highlight dot/badge + header pill strictly against `news.recency_hours` (`BEAT` / `MISS` / `8-K 2.02` / `DUE BMO` / `DUE AMC` / `TODAY`). When disabled, zero earnings UI elements or SEC/TV earnings calls occur.
   - `alphai_enabled` (bool, default `false`): Strictly opt-in AlphAI SEC 8-K offering overlay (`api.alphai.io`) matched by canonical SEC `accession_number` to catch Item 1.01-only placements while strictly preserving all zero-key local PR #154 matches (`8-K/A`, `6-K`, Item 3.02). When disabled, zero calls are sent to `api.alphai.io`.
   - `alphai_mode` (`"manual"` | `"auto"`, default `"manual"`): Default `"manual"` renders a compact `✦ Enrich 8-K` button in BamSEC headers so browsing never silently burns Free-tier quota; `"auto"` triggers asynchronous enrichment on symbol select (backed by per-ticker cache).
   - `alphai_daily_cap` (int, default `0`): Local daily request cap (`0` = auto from calibrated tier: `80` soft cap on Free `100/day`, upstream limit on Basic `10,000/day` and Pro `100,000/day`), shared across 8-K and Radar.
@@ -696,6 +716,7 @@ app/
   tape.py          – tape universe poller, silent startup seeding, rolling history, strategy engine, debounced disk persistence, telegram push
   news.py          – NewsProvider interface, TradingViewNews, AlpacaNews, CombinedNews, bounded LRU cache, safe AST→HTML
   bamsec.py        – BamSEC SEC EDGAR filings scraper, category parser, local 8-K/6-K offering detector & bounded LRU TTL cache
+  earnings.py      – Pure-Python MCP-ready zero-key Earnings service: TV schedule/forecasts, Wire flash parser, SEC EDGAR 8-K Item 2.02 / 6-K + EX-99.1 & recency_hours window state machine
   alphai.py        – Pure-Python MCP-ready opt-in AlphAI service: SEC 8-K offering overlay & News-Activity Radar snapshots, tier auto-calibration, shared 429/UTC quota persistence & accession matcher
   profile.py       – StockProfileService: exchange listing, country/foreign-origin & ISIN jurisdiction, company profile & bounded LRU cache
   borrow.py        – short borrow locate service (Alpaca paper/live auto-routing + heuristic fallback)
