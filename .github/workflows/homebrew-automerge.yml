@@ -4,9 +4,6 @@ on:
   pull_request:
     branches: [ main ]
     types: [ opened, synchronize, reopened, ready_for_review ]
-    paths:
-      - 'Formula/newsalerts.rb'
-      - 'Casks/newsalerts.rb'
 
 permissions:
   contents: write
@@ -16,6 +13,7 @@ jobs:
   verify-and-automerge:
     name: Verify Homebrew Checksums & Auto-Merge
     # Strictly scoped: ONLY non-fork chore/homebrew-v* PRs targeting main are ever eligible.
+    # No paths: filter so any follow-up push touching disallowed files always re-runs and disarms auto-merge.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.base.ref == 'main' &&
@@ -39,20 +37,38 @@ jobs:
       - name: Verify Diff Scope, Live Release SHA-256 Digests & Deterministic Render
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           python3 scripts/verify_homebrew_pr.py \
-            --repo "${{ github.repository }}" \
-            --pr "${{ github.event.pull_request.number }}" \
-            --head-ref "${{ github.event.pull_request.head.ref }}" \
-            --base-ref "${{ github.event.pull_request.base.ref }}" \
+            --repo "${PR_REPO}" \
+            --pr "${PR_NUMBER}" \
+            --head-ref "${PR_HEAD_REF}" \
+            --base-ref "${PR_BASE_REF}" \
             --same-repo
 
       - name: Validate Ruby Syntax
         run: ruby -c Formula/newsalerts.rb Casks/newsalerts.rb
 
-      - name: Enable Auto-Merge (Squash & Delete Branch)
+      - name: Enable SHA-Pinned Auto-Merge with Retry (Squash & Delete Branch)
         if: success()
         env:
           GH_TOKEN: ${{ secrets.HOMEBREW_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          gh pr merge "${{ github.event.pull_request.number }}" --auto --squash --delete-branch
+          python3 scripts/automerge_pr.py \
+            --pr "${PR_NUMBER}" \
+            --expected-head-sha "${PR_HEAD_SHA}" \
+            --max-attempts 5 \
+            --initial-delay 5
+
+      - name: Disarm Auto-Merge on Verification Failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr merge "${PR_NUMBER}" --disable-auto || true
