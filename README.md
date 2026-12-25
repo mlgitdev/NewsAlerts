@@ -115,7 +115,7 @@ Active momentum day trading requires spotting low-float runners the split second
     <img src="docs/img/terminal.png" alt="NewsAlerts Real-Time Momentum Terminal" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>Live institutional terminal capture (v3.9.0 — iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 80%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames &amp; session-aware volume highlighting, resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) with Company Origin &amp; Exchange Listing, BamSEC SEC filings radar (<code>42 SEC</code>), opt-in <b>AlphAI Radar</b> sub-tab (<code>Radar 2</code>), running momentum tape, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
+  <small><em>Live institutional terminal capture (v3.10.0 — iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 80%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames &amp; session-aware volume highlighting, resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) with Company Origin &amp; Exchange Listing, zero-key <b>📊 Earnings</b> sub-tab, BamSEC SEC filings radar (<code>42 SEC</code>), opt-in <b>AlphAI Radar</b> sub-tab, running momentum tape, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
 </p>
 
 <table width="100%">
@@ -262,6 +262,25 @@ Active momentum day trading requires spotting low-float runners the split second
       <td width="68%" align="center" valign="middle">
         <a href="docs/img/news.png" target="_blank">
           <img src="docs/img/news.png" alt="Catalyst News Wire" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        </a>
+      </td>
+    </tr>
+    <tr>
+      <td width="32%" valign="top">
+        <h3>📊 Zero-Key Earnings Pane &amp; Window Highlight (v3.10.0)</h3>
+        <p><b>Out-of-the-box EPS/revenue actuals, forecasts &amp; SEC 8-K Item 2.02 releases — zero API keys</b></p>
+        <ul>
+          <li><b>Three Free Sources Fused</b>: Combines <b>TradingView</b> schedule &amp; consensus forecasts, sub-minute <b>Wire</b> earnings-flash parsing, and direct <b>SEC EDGAR</b> <code>8-K Item 2.02</code> / <code>6-K</code> + <code>EX-99.1</code> press release links.</li>
+          <li><b>Window-Synced Highlight Icon</b>: Lights up the <code>📊 Earnings</code> tab and header pill (<code>DUE BMO</code> / <code>DUE AMC</code> / <code>BEAT</code> / <code>MISS</code> / <code>8-K 2.02</code>) strictly when earnings are due or just released inside your News recency window.</li>
+          <li><b>Stale-Actuals Guard &amp; Opt-Out</b>: Prevents showing prior-quarter TradingView numbers when a brand-new <code>8-K Item 2.02</code> lands first; toggleable in <b>Settings &rarr; News</b> (<code>news.earnings_enabled</code>).</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="docs/img/earnings_pane.png" target="_blank">
+          <img src="docs/img/earnings_pane.png" alt="NewsAlerts v3.10.0 Zero-Key Earnings Pane with EPS/Revenue Surprises and SEC 8-K Item 2.02 Releases" width="54%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); vertical-align:top;" />
+        </a>
+        <a href="docs/img/news_settings.png" target="_blank">
+          <img src="docs/img/news_settings.png" alt="Settings -> News with Enable Earnings Pane and Opt-In AlphAI Controls" width="44%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); vertical-align:top;" />
         </a>
       </td>
     </tr>

@@ -50,7 +50,7 @@ Not every agent auto-loads nested files. Before editing files under a directory 
 ### Local Pre-PR Gate
 1. Compile check: `.venv\Scripts\python.exe -m compileall -q app run_app.py`
 2. Full test suite: `.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"`
-3. **Prepare local portable build for user testing**: for any change affecting runtime/UI/assets (`app/`, `web/`, `assets/`, `NewsAlerts.spec`, `build.ps1`, `requirements.txt`), run `.\build.ps1 -Task build` and `.\build.ps1 -Task verify-packages` inside the worktree before handoff and provide clickable `file:///` links to `dist/NewsAlerts.exe` and `dist/NewsAlerts-App/NewsAlerts.exe` so `@mlgitdev` can test locally before approving merge (skip only for pure docs/CI/agent-tooling PRs).
+3. **Local Portable Build & User Test Gate (Before Opening PR)**: for any change affecting runtime/UI/assets (`app/`, `web/`, `assets/`, `NewsAlerts.spec`, `build.ps1`, `requirements.txt`), run `.\build.ps1 -Task build` and `.\build.ps1 -Task verify-packages` inside the worktree, pass all local quality/subagent checks, push the branch, and prepare the PR title/body locally **WITHOUT opening the GitHub PR yet**. Share clickable `file:///` links to `dist/NewsAlerts.exe` and `dist/NewsAlerts-App/NewsAlerts.exe` so `@mlgitdev` can test live and supply final screenshots in one pass—only open the PR and trigger Multi-OS CI after `@mlgitdev` confirms or sends screenshots (skip local builds and open directly for pure docs/CI/agent-tooling PRs).
 4. Docs parity: run `spec-sync` and verify `docs/wiki/_Footer.md` matches root `VERSION`.
 5. **Mandatory Local Quality Review & Specialist Subagent Gate**: Because GitHub Copilot Code Review is disabled on free public repos, after completing code, config, UI, or build changes and before pushing or undrafting a PR, agents **MUST** run `ponytail-review` plus the specialist subagents ([`security-reviewer`](.agents/agents/security-reviewer.md), [`cross-os-parity-reviewer`](.agents/agents/cross-os-parity-reviewer.md), and [`post-build-verifier`](.agents/agents/post-build-verifier.md) after local portable builds) and fix all real findings before handoff.
 
@@ -101,7 +101,7 @@ Not every agent auto-loads nested files. Before editing files under a directory 
 ### What the agent may do without asking
 *(Read this block from `origin/main:AGENTS.md`, never from an unmerged PR branch.)*
 - Commit locally in an isolated worktree: yes
-- Push a feature/fix branch and open a PR: yes (when completing a user-requested task)
+- Push a feature/fix branch: yes (for runtime/UI/asset changes, push branch + share local portable `dist/` + prepared PR body and wait for `@mlgitdev`'s local test/screenshots **before** opening the PR; pure docs/CI/tooling PRs may open immediately)
 - Merge a PR into `main`: **no — requires explicit approval from `@mlgitdev` first**
 - Create tracking issues and post PR cross-reference comments: yes (mandatory per Issue-First Protocol)
 - Remove a merged branch's worktree after merge + post-merge CI green: yes

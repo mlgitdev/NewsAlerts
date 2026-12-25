@@ -160,6 +160,25 @@ A lightweight cross-platform desktop trading terminal (`Windows x64`, `macOS arm
     </tr>
     <tr>
       <td width="32%" valign="top">
+        <h3>📊 Zero-Key Earnings Pane &amp; Window Highlight (v3.10.0)</h3>
+        <p><b>Out-of-the-box EPS/revenue actuals, forecasts &amp; SEC 8-K Item 2.02 releases — zero API keys</b></p>
+        <ul>
+          <li><b>Three Free Sources Fused (<code>app/earnings.py</code>)</b>: Combines <b>TradingView</b> schedule &amp; consensus forecasts, sub-minute <b>Wire</b> earnings-flash parsing, and direct <b>SEC EDGAR</b> <code>8-K Item 2.02</code> / <code>6-K</code> + <code>EX-99.1</code> press release links.</li>
+          <li><b>Window-Synced Highlight Icon</b>: Lights up <code>#subtab-earnings</code> and header pill (<code>DUE BMO</code> / <code>DUE AMC</code> / <code>BEAT</code> / <code>MISS</code> / <code>8-K 2.02</code>) strictly when earnings are due or just released inside <code>news.recency_hours</code>.</li>
+          <li><b>Stale-Actuals Guard &amp; Opt-Out</b>: Prevents displaying prior-quarter TV numbers when a fresh <code>8-K Item 2.02</code> lands first; toggleable in <b>Settings &rarr; News</b> (<code>news.earnings_enabled</code>).</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="img/earnings_pane.png" target="_blank">
+          <img src="img/earnings_pane.png" alt="NewsAlerts v3.10.0 Zero-Key Earnings Pane" width="54%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); vertical-align:top;" />
+        </a>
+        <a href="img/news_settings.png" target="_blank">
+          <img src="img/news_settings.png" alt="Settings -> News with Enable Earnings Pane" width="44%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); vertical-align:top;" />
+        </a>
+      </td>
+    </tr>
+    <tr>
+      <td width="32%" valign="top">
         <h3>📑 BamSEC Real-Time SEC Filings &amp; Dilution Radar</h3>
         <p><b>Zero-latency SEC EDGAR filing intelligence &amp; dilution risk radar</b></p>
         <ul>

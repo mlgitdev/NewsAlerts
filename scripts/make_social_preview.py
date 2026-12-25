@@ -123,7 +123,7 @@ def create_social_preview(output_path: Path):
         ((34, 201, 147), "Screener & News Flame", "Multi-tab presets, fresh-news badge & bells"),
         ((34, 211, 238), "Stock Info Split View", "Exchange, origin radar & resizable splitter"),
         ((251, 191, 36), "Running Momentum Tape", "HOD & squeeze prints with Back-to-Top pill"),
-        ((244, 63, 94), "Zero-Lag Wire & BamSEC", "Benzinga PRs, 8-K/424B + AlphAI Radar"),
+        ((244, 63, 94), "Wire, Earnings & BamSEC", "Benzinga PRs, 8-K 2.02 + AlphAI Radar"),
         ((59, 130, 246), "TV Cloud & Locates", "1-click watchlists + ETB / HTB / NO BORROW"),
         ((168, 85, 247), "Updates & Download Hub", "What's New modal, live checks & multi-OS hub"),
     ]
@@ -337,8 +337,8 @@ def create_social_preview(output_path: Path):
         fill=(56, 189, 248, 255),
     )
     draw = ImageDraw.Draw(img)
-    draw.text((dx + 16, dy + 11), "Wire + Stock Info Split · Origin", font=font_bold_14, fill=(255, 255, 255))
-    draw.text((dx + 16, dy + 34), "Resizable Split · Foreign Risk · Updates", font=font_mono_11, fill=(125, 211, 252))
+    draw.text((dx + 16, dy + 11), "Zero-Key Earnings · Info Split", font=font_bold_14, fill=(255, 255, 255))
+    draw.text((dx + 16, dy + 34), "EPS/Rev Surprises · 8-K 2.02 · Origin", font=font_mono_11, fill=(125, 211, 252))
 
     # Save PNG and JPG versions
     output_path.parent.mkdir(parents=True, exist_ok=True)
