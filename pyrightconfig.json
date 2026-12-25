@@ -1,0 +1,20 @@
+{
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "basic",
+  "venvPath": ".",
+  "venv": ".venv",
+  "include": [
+    "app",
+    "run_app.py",
+    "scripts"
+  ],
+  "exclude": [
+    ".venv",
+    ".worktrees",
+    "build",
+    "dist",
+    "**/__pycache__"
+  ],
+  "reportMissingImports": "warning",
+  "reportMissingModuleSource": "none"
+}
