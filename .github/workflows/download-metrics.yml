@@ -77,11 +77,19 @@ jobs:
           GH_TOKEN: ${{ secrets.HOMEBREW_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           cd repo
+          BRANCH="chore/readme-download-metrics"
           if git diff --quiet README.md; then
             echo "No README.md download analytics changes to commit."
+            EXISTING_PR=$(gh pr list --head "${BRANCH}" --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository == false)][0].number // empty')
+            if [ -n "${EXISTING_PR}" ]; then
+              MERGE_STATE=$(gh pr view "${EXISTING_PR}" --json mergeStateStatus --jq '.mergeStateStatus // ""')
+              if [ "${MERGE_STATE}" = "BEHIND" ]; then
+                echo "Updating stale open metrics PR #${EXISTING_PR} onto main..."
+                gh pr update-branch "${EXISTING_PR}" || true
+              fi
+            fi
             exit 0
           fi
-          BRANCH="chore/readme-download-metrics"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config --unset-all http.https://github.com/.extraheader || true
@@ -105,7 +113,7 @@ jobs:
           Updates the automated Download Analytics dashboard table in `README.md` with the latest snapshot ({date_utc}) collected by `download-metrics.yml`.
 
           ## Motivation / Context
-          Protected `main` branch rules require changes to `README.md` to arrive via Pull Request rather than direct push (no `VERSION` bump; does not trigger a new release or auto-merge).
+          Protected `main` branch rules require changes to `README.md` to arrive via Pull Request rather than direct push (no `VERSION` bump; skips heavy OS builds and auto-merges automatically once verified by `metrics-automerge.yml`).
 
           ## Changes
           - Updated the `<!-- DOWNLOAD_ANALYTICS:START -->` block in `README.md` from the latest `metrics` branch snapshot (`{date_utc}`).
@@ -122,7 +130,7 @@ jobs:
           """
           Path("/tmp/metrics_pr_body.md").write_text(body, encoding="utf-8")
           PYEOF
-          EXISTING_PR=$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number // empty')
+          EXISTING_PR=$(gh pr list --head "${BRANCH}" --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository == false)][0].number // empty')
           if [ -n "${EXISTING_PR}" ]; then
             gh pr edit "${EXISTING_PR}" \
               --title "chore(metrics): update README download analytics (${DATE_UTC})" \

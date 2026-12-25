@@ -199,8 +199,12 @@ class TestHomebrewPRVerifierSecurity(unittest.TestCase):
         self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", wf)
         self.assertIn("scripts/verify_homebrew_pr.py", wf)
         self.assertIn("ruby -c Formula/newsalerts.rb Casks/newsalerts.rb", wf)
-        self.assertIn("gh pr merge", wf)
-        self.assertIn("--auto --squash --delete-branch", wf)
+        self.assertIn("scripts/automerge_pr.py", wf)
+
+        automerge_py = (ROOT / "scripts" / "automerge_pr.py").read_text(encoding="utf-8")
+        self.assertIn("--auto", automerge_py)
+        self.assertIn("--squash", automerge_py)
+        self.assertIn("--delete-branch", automerge_py)
 
         release_yml = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         self.assertIn("secrets.HOMEBREW_BOT_TOKEN", release_yml)

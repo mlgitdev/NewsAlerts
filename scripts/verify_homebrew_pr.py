@@ -122,9 +122,13 @@ def verify_homebrew_pr(
     ver = m.group(1)
     tag = f"v{ver}"
 
-    norm_files = [str(f).replace("\\", "/").strip() for f in changed_files if str(f).strip()]
-    if not norm_files:
+    if not changed_files:
         raise VerificationError("PR changes no files")
+    norm_files: list[str] = []
+    for f in changed_files:
+        if not isinstance(f, str) or not f:
+            raise VerificationError(f"Invalid filename entry in PR diff: {f!r}")
+        norm_files.append(f)
     disallowed = sorted(set(norm_files) - ALLOWED_FILES)
     if disallowed:
         raise VerificationError(
@@ -210,8 +214,11 @@ def _list_pr_files(repo: str, pr_number: int, token: str) -> list[str]:
         if not batch:
             break
         for item in batch:
-            if isinstance(item, dict) and item.get("filename"):
-                files.append(item["filename"])
+            if isinstance(item, dict):
+                if item.get("filename"):
+                    files.append(item["filename"])
+                if item.get("previous_filename"):
+                    files.append(item["previous_filename"])
         if len(batch) < 100:
             break
         page += 1
