@@ -294,6 +294,9 @@
       if (!c.news.alphai_news_refresh) c.news.alphai_news_refresh = "tier";
       if (c.news.alphai_earnings_enabled === undefined) c.news.alphai_earnings_enabled = false;
       if (!c.news.alphai_earnings_mode) c.news.alphai_earnings_mode = "manual";
+      if (c.news.alphai_insider_enabled === undefined) c.news.alphai_insider_enabled = false;
+      if (!c.news.alphai_insider_mode) c.news.alphai_insider_mode = "manual";
+      if (c.news.alphai_insider_cache_hours === undefined) c.news.alphai_insider_cache_hours = 6;
       if (c.news.finnhub_enabled === undefined) c.news.finnhub_enabled = false;
       if (c.news.finnhub_earnings_enabled === undefined) c.news.finnhub_earnings_enabled = true;
       if (c.news.finnhub_news_enabled === undefined) c.news.finnhub_news_enabled = false;
@@ -316,7 +319,7 @@
         },
           U.el("img", { src: "img/alphai/alphai-logo-white.svg", alt: "AlphAI", class: "alphai-settings-logo", height: "20" })
         ),
-        U.el("span", { class: "alphai-settings-sub" }, "SEC 8-K Offerings, AI News, Radar & Earnings (Optional · Opt-In)")
+        U.el("span", { class: "alphai-settings-sub" }, "SEC 8-K Offerings, Form 4 Insiders, AI News, Radar & Earnings (Optional · Opt-In)")
       );
       g.append(alphaiHeader);
 
@@ -327,7 +330,7 @@
         U.el("code", {}, "keys.toml"),
         ", never in ",
         U.el("code", {}, "config.json"),
-        " or backups). SEC 8-K Offerings, AI-Scored News, News Radar, and Filing-Read Earnings all share the exact same key and quota guard. Local BamSEC and free Wire/Earnings continue to run out of the box."
+        " or backups). SEC 8-K Offerings, Form 4 Insiders, AI-Scored News, News Radar, and Filing-Read Earnings all share the exact same key and quota guard. Local BamSEC and free Wire/Earnings continue to run out of the box."
       );
       g.append(disclosure);
 
@@ -485,12 +488,34 @@
       earnModeSel.value = c.news.alphai_earnings_mode === "auto" ? "auto" : "manual";
       earnModeSel.onchange = () => { c.news.alphai_earnings_mode = earnModeSel.value; };
 
+      const insiderModeSel = U.el("select", { id: "settings-alphai-insider-mode" },
+        U.el("option", { value: "manual" }, "On-Demand (✦ Enrich Form 4 / Load History — recommended for Free tier)"),
+        U.el("option", { value: "auto" }, "Auto on ticker / Stock Info open (cached per ticker)")
+      );
+      insiderModeSel.value = c.news.alphai_insider_mode === "auto" ? "auto" : "manual";
+      insiderModeSel.onchange = () => { c.news.alphai_insider_mode = insiderModeSel.value; };
+
+      const insiderTtlInput = U.el("input", {
+        type: "number",
+        id: "settings-alphai-insider-cache-hours",
+        min: "1",
+        max: "24",
+        step: "1",
+        value: String(c.news.alphai_insider_cache_hours ?? 6),
+        style: "width:100px",
+      });
+      insiderTtlInput.oninput = () => {
+        const v = parseInt(insiderTtlInput.value, 10);
+        c.news.alphai_insider_cache_hours = Number.isFinite(v) ? Math.max(1, Math.min(24, v)) : 6;
+      };
+
       const syncAlphaiDisabled = () => {
         const ovOn = !!(enInput && enInput.checked);
         const radOn = !!(radarEnInput && radarEnInput.checked);
         const newsOn = !!(newsEnInput && newsEnInput.checked);
         const earnOn = !!(earnEnInput && earnEnInput.checked);
-        const anyOn = ovOn || radOn || newsOn || earnOn;
+        const insOn = !!(insiderEnInput && insiderEnInput.checked);
+        const anyOn = ovOn || radOn || newsOn || earnOn || insOn;
         [modeSel, ttlInput].forEach((el) => {
           el.disabled = !ovOn;
           el.style.opacity = ovOn ? "1" : "0.45";
@@ -505,6 +530,10 @@
         });
         earnModeSel.disabled = !earnOn;
         earnModeSel.style.opacity = earnOn ? "1" : "0.45";
+        [insiderModeSel, insiderTtlInput].forEach((el) => {
+          el.disabled = !insOn;
+          el.style.opacity = insOn ? "1" : "0.45";
+        });
         capInput.disabled = !anyOn;
         capInput.style.opacity = anyOn ? "1" : "0.45";
       };
@@ -528,6 +557,11 @@
       const earnEnInput = earnEnChk.querySelector("input");
       earnEnInput.id = "settings-alphai-earnings-enabled";
       earnEnInput.addEventListener("change", syncAlphaiDisabled);
+
+      const insiderEnChk = Settings.check(c.news, "alphai_insider_enabled", "Enable optional AlphAI Form 4 Insider Tracker in BamSEC Ownership & Stock Info");
+      const insiderEnInput = insiderEnChk.querySelector("input");
+      insiderEnInput.id = "settings-alphai-insider-enabled";
+      insiderEnInput.addEventListener("change", syncAlphaiDisabled);
 
       syncAlphaiDisabled();
 
@@ -656,7 +690,10 @@
         ...Settings.field("Radar Auto-Refresh", radarRefreshSel, "Polls strictly while the Radar tab is open & visible. Free tier is always manual."),
         ...Settings.field("Enable AlphAI Earnings", earnEnChk),
         ...Settings.field("AlphAI Earnings Mode", earnModeSel, "On-Demand keeps your 100/day Free quota untouched until you click ✦ Enrich Earnings in the Earnings pane."),
-        ...Settings.field("Shared Daily Cap", capInput, "0 = auto from calibrated tier (80 soft cap on Free; upstream cap on Basic/Pro). Shared across 8-K, AI News, Radar & Earnings."),
+        ...Settings.field("Enable Form 4 Insiders", insiderEnChk),
+        ...Settings.field("Form 4 Trigger Mode", insiderModeSel, "On-Demand keeps your 100/day Free quota untouched until you click ✦ Enrich Form 4 in BamSEC or ✦ Load Insider History in Stock Info."),
+        ...Settings.field("Form 4 Cache (hours)", insiderTtlInput, "Per-ticker cache for Form 4 overlay and insider history (1–24 hours; 0 calls on revisit)."),
+        ...Settings.field("Shared Daily Cap", capInput, "0 = auto from calibrated tier (80 soft cap on Free; upstream cap on Basic/Pro). Shared across 8-K, Form 4 Insiders, AI News, Radar & Earnings."),
         ...Settings.field("AlphAI API Key", U.el("div", {}, keyInput, keyActions),
           "Stored exclusively in APP_DIR/keys.toml ([alphai] api_key). Test Key uses 1 probe call to auto-detect Free/Basic/Pro limits."),
         statusCard

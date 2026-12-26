@@ -72,6 +72,9 @@ RADAR_ORDERS = ("desc", "asc")
 NEWS_SORTS = ("ingested", "published", "relevance")
 
 _ACCESSION_DIGITS_RE = re.compile(r"[^0-9]")
+_ACCESSION_DASHED_IN_STR_RE = re.compile(r"(\d{10})-(\d{2})-(\d{6})")
+_ACCESSION_EDGAR_PATH_RE = re.compile(r"/Archives/edgar/data/\d+/(\d{18})(?:/|$)", re.I)
+_ACCESSION_BAMSEC_PATH_RE = re.compile(r"/filing/(\d{9,18})(?:/|[?#]|$)", re.I)
 _RADAR_TICKER_RE = re.compile(r"^[A-Z0-9\-]{1,20}$")
 
 
@@ -393,6 +396,305 @@ def normalize_accession(raw: str | None) -> str | None:
     return f"{padded[:10]}-{padded[10:12]}-{padded[12:]}"
 
 
+def extract_accession_digits(raw: str | None) -> str | None:
+    """Extract an SEC accession number from a URL or accession string as an 18-digit str.
+
+    Strictly preserves leading zeros (never casts to int), strips dashes, and handles:
+    - SEC EDGAR URLs (/Archives/edgar/data/<cik>/<18digits>/... or <10>-<2>-<6>-index.htm)
+    - BamSEC URLs (https://www.bamsec.com/filing/<9..18digits>)
+    - Canonical dashed (0000950103-26-016962) or dashless 9-18 digit accession strings
+    """
+    if not isinstance(raw, str):
+        return None
+    s = raw.strip()
+    if not s:
+        return None
+    m_dashed = _ACCESSION_DASHED_IN_STR_RE.search(s)
+    if m_dashed:
+        return f"{m_dashed.group(1)}{m_dashed.group(2)}{m_dashed.group(3)}"
+    m_edgar = _ACCESSION_EDGAR_PATH_RE.search(s)
+    if m_edgar:
+        return m_edgar.group(1).zfill(18)
+    m_bam = _ACCESSION_BAMSEC_PATH_RE.search(s)
+    if m_bam:
+        return m_bam.group(1).zfill(18)
+    # Plain accession string (only digits and optional dashes)
+    if re.fullmatch(r"[0-9\-]{9,20}", s):
+        digits = _ACCESSION_DIGITS_RE.sub("", s)
+        if 9 <= len(digits) <= 18:
+            return digits.zfill(18)
+    return None
+
+
+def _build_insider_role_tags(
+    *,
+    is_officer: bool = False,
+    is_director: bool = False,
+    is_ten_percent_owner: bool = False,
+    officer_title: str = "",
+) -> list[str]:
+    tags: list[str] = []
+    title = str(officer_title or "").strip()
+    if is_officer:
+        tags.append(title if title else "Officer")
+    if is_director:
+        tags.append("Director")
+    if is_ten_percent_owner:
+        tags.append("10% Owner")
+    return tags
+
+
+def _parse_insider_news_event(row: Any) -> dict[str, Any] | None:
+    """Parse an AlphAI /api/news/insider/ Form 4 item (@makeev's Issue #170 contract).
+
+    Tolerates `filing: null`, extracts the 18-digit dashless accession string from
+    `original.url`, reads role flags / `transaction_code` / `total_value_usd` from
+    `insider`, and reads `relevance_score` (1-10) from `enrichment.relevance_score`.
+    """
+    if not isinstance(row, dict):
+        return None
+    orig = row.get("original") if isinstance(row.get("original"), dict) else {}
+    enrich = row.get("enrichment") if isinstance(row.get("enrichment"), dict) else {}
+    ins = row.get("insider") if isinstance(row.get("insider"), dict) else {}
+    filing = row.get("filing") if isinstance(row.get("filing"), dict) else {}
+
+    raw_url = orig.get("url") or row.get("url") or ins.get("url") or filing.get("exhibit_url") or ""
+    url = _sanitize_http_url(raw_url)
+
+    acc_digits = (
+        extract_accession_digits(str(orig.get("url") or ""))
+        or extract_accession_digits(str(ins.get("accession_number") or ins.get("accession") or ""))
+        or extract_accession_digits(str(filing.get("accession_number") or ""))
+        or extract_accession_digits(str(row.get("url") or ""))
+    )
+
+    uid = str(
+        orig.get("uid")
+        or row.get("uid")
+        or row.get("id")
+        or (f"{acc_digits}:{ins.get('transaction_code') or ''}:{ins.get('total_value_usd') or ''}" if acc_digits else "")
+    ).strip()
+
+    insider_name = str(
+        ins.get("insider_name")
+        or ins.get("reporting_owner_name")
+        or ins.get("owner_name")
+        or ins.get("name")
+        or ""
+    ).strip()
+    is_director = bool(ins.get("is_director", False))
+    is_officer = bool(ins.get("is_officer", False))
+    is_ten_pct = bool(ins.get("is_ten_percent_owner", False))
+    officer_title = str(ins.get("officer_title") or "").strip()
+
+    tx_code = str(ins.get("transaction_code") or row.get("transaction_code") or "").strip().upper()[:4]
+    total_value_usd = _parse_float(ins.get("total_value_usd"))
+    if total_value_usd is None:
+        total_value_usd = _parse_float(ins.get("value_usd"))
+    shares = _parse_float(ins.get("shares") or ins.get("total_shares") or ins.get("transaction_shares"))
+    price_per_share = _parse_float(ins.get("price_per_share") or ins.get("avg_price") or ins.get("price"))
+    ownership_type = str(ins.get("ownership_type") or ins.get("direct_or_indirect") or "").strip().lower()
+    if ownership_type == "d":
+        ownership_type = "direct"
+    elif ownership_type == "i":
+        ownership_type = "indirect"
+
+    rel_raw = _parse_float(enrich.get("relevance_score"))
+    if rel_raw is None:
+        rel_raw = _parse_float(row.get("relevance_score"))
+    relevance_score = max(1, min(10, int(round(rel_raw)))) if rel_raw is not None else None
+
+    title = str(orig.get("title") or row.get("title") or "").strip()
+    filed_at = str(ins.get("filed_at") or orig.get("published_at") or row.get("published_at") or "").strip()
+    tx_date = str(ins.get("transaction_date") or "").strip()
+
+    if not acc_digits and not uid and not insider_name and not title:
+        return None
+
+    return {
+        "uid": uid,
+        "accession_digits": acc_digits,
+        "accession": (
+            f"{acc_digits[:10]}-{acc_digits[10:12]}-{acc_digits[12:]}" if acc_digits and len(acc_digits) == 18 else None
+        ),
+        "title": title,
+        "url": url,
+        "insider_name": insider_name,
+        "is_director": is_director,
+        "is_officer": is_officer,
+        "is_ten_percent_owner": is_ten_pct,
+        "officer_title": officer_title,
+        "role_tags": _build_insider_role_tags(
+            is_officer=is_officer,
+            is_director=is_director,
+            is_ten_percent_owner=is_ten_pct,
+            officer_title=officer_title,
+        ),
+        "transaction_code": tx_code,
+        "total_value_usd": total_value_usd,
+        "shares": shares,
+        "price_per_share": price_per_share,
+        "ownership_type": ownership_type,
+        "transaction_date": tx_date,
+        "filed_at": filed_at,
+        "date": _format_short_date(tx_date, filed_at),
+        "relevance_score": relevance_score,
+    }
+
+
+def _parse_insider_trade_row(row: Any, scores_by_uid: dict[str, dict[str, Any]] | None = None) -> dict[str, Any] | None:
+    """Parse an item from /api/symbols/<SYM>/insider-trades/ and join cached news_uid score."""
+    if not isinstance(row, dict):
+        return None
+    ins = row.get("insider") if isinstance(row.get("insider"), dict) else row
+    raw_url = row.get("url") or row.get("filing_url") or ins.get("url") or ""
+    url = _sanitize_http_url(raw_url)
+    acc_digits = (
+        extract_accession_digits(str(row.get("accession_number") or row.get("accession") or ""))
+        or extract_accession_digits(str(raw_url))
+    )
+
+    news_uid = str(row.get("news_uid") or "").strip() or None
+    insider_name = str(
+        ins.get("insider_name")
+        or ins.get("reporting_owner_name")
+        or ins.get("owner_name")
+        or ins.get("name")
+        or row.get("insider_name")
+        or ""
+    ).strip()
+    is_director = bool(ins.get("is_director", row.get("is_director", False)))
+    is_officer = bool(ins.get("is_officer", row.get("is_officer", False)))
+    is_ten_pct = bool(ins.get("is_ten_percent_owner", row.get("is_ten_percent_owner", False)))
+    officer_title = str(ins.get("officer_title") or row.get("officer_title") or "").strip()
+
+    tx_code = str(row.get("transaction_code") or ins.get("transaction_code") or "").strip().upper()[:4]
+    total_value_usd = _parse_float(row.get("total_value_usd"))
+    if total_value_usd is None:
+        total_value_usd = _parse_float(ins.get("total_value_usd") or row.get("value_usd"))
+    shares = _parse_float(row.get("shares") or row.get("total_shares") or row.get("transaction_shares") or ins.get("shares"))
+    price_per_share = _parse_float(row.get("price_per_share") or row.get("avg_price") or row.get("price") or ins.get("price_per_share"))
+    ownership_type = str(row.get("ownership_type") or row.get("direct_or_indirect") or ins.get("ownership_type") or "").strip().lower()
+    if ownership_type == "d":
+        ownership_type = "direct"
+    elif ownership_type == "i":
+        ownership_type = "indirect"
+
+    tx_date = str(row.get("transaction_date") or row.get("date") or "").strip()
+    filed_at = str(row.get("filed_at") or row.get("filing_date") or "").strip()
+
+    # Inline relevance_score if upstream provides it, otherwise join via news_uid -> original.uid
+    rel_raw = _parse_float(row.get("relevance_score"))
+    relevance_score = max(1, min(10, int(round(rel_raw)))) if rel_raw is not None else None
+    score_joined = False
+    news_title = str(row.get("title") or "").strip()
+    news_url = ""
+
+    if news_uid and isinstance(scores_by_uid, dict) and news_uid in scores_by_uid:
+        hit = scores_by_uid[news_uid]
+        if isinstance(hit, dict):
+            if hit.get("relevance_score") is not None:
+                relevance_score = int(hit["relevance_score"])
+                score_joined = True
+            if not news_title and hit.get("title"):
+                news_title = str(hit["title"]).strip()
+            if hit.get("url"):
+                news_url = _sanitize_http_url(hit["url"])
+            if not url and news_url:
+                url = news_url
+
+    if not insider_name and not tx_code and total_value_usd is None and not acc_digits:
+        return None
+
+    return {
+        "news_uid": news_uid,
+        "accession_digits": acc_digits,
+        "accession": (
+            f"{acc_digits[:10]}-{acc_digits[10:12]}-{acc_digits[12:]}" if acc_digits and len(acc_digits) == 18 else None
+        ),
+        "insider_name": insider_name,
+        "is_director": is_director,
+        "is_officer": is_officer,
+        "is_ten_percent_owner": is_ten_pct,
+        "officer_title": officer_title,
+        "role_tags": _build_insider_role_tags(
+            is_officer=is_officer,
+            is_director=is_director,
+            is_ten_percent_owner=is_ten_pct,
+            officer_title=officer_title,
+        ),
+        "transaction_code": tx_code,
+        "total_value_usd": total_value_usd,
+        "shares": shares,
+        "price_per_share": price_per_share,
+        "ownership_type": ownership_type,
+        "transaction_date": tx_date,
+        "filed_at": filed_at,
+        "date": _format_short_date(tx_date, filed_at),
+        "url": url,
+        "relevance_score": relevance_score,
+        "score_joined": score_joined,
+        "news_title": news_title,
+    }
+
+
+def apply_alphai_insider_overlay(bamsec_payload: dict[str, Any], insider_payload: dict[str, Any]) -> dict[str, Any]:
+    """Attach AlphAI Form 4 insider events (1-to-many by 18-digit dashless accession) onto BamSEC filings.
+
+    Strictly preserves ALL unmatched BamSEC Ownership rows (option exercises M, grants A,
+    Form 3/5, SC 13D/13G, Form 144) visible and untouched.
+    """
+    out = copy.deepcopy(bamsec_payload or {})
+    if not isinstance(insider_payload, dict) or not insider_payload.get("ok"):
+        return out
+    events_by_acc = insider_payload.get("events_by_accession")
+    if not isinstance(events_by_acc, dict) or not events_by_acc:
+        return out
+
+    def _enrich_item(item: dict[str, Any]) -> None:
+        acc_digits = (
+            extract_accession_digits(item.get("accession"))
+            or extract_accession_digits(item.get("url"))
+        )
+        if not acc_digits or acc_digits not in events_by_acc:
+            return
+        evs = events_by_acc[acc_digits]
+        if not isinstance(evs, list) or not evs:
+            return
+        clean_evs = [copy.deepcopy(e) for e in evs if isinstance(e, dict)]
+        if not clean_evs:
+            return
+        scores = [int(e["relevance_score"]) for e in clean_evs if e.get("relevance_score") is not None]
+        codes: list[str] = []
+        total_val = 0.0
+        has_val = False
+        for e in clean_evs:
+            tc = str(e.get("transaction_code") or "").strip().upper()
+            if tc and tc not in codes:
+                codes.append(tc)
+            val = _parse_float(e.get("total_value_usd"))
+            if val is not None:
+                total_val += val
+                has_val = True
+        item["alphai_insider_enriched"] = True
+        item["alphai_insider_events"] = clean_evs
+        item["alphai_insider_top_score"] = max(scores) if scores else None
+        item["alphai_insider_codes"] = codes
+        item["alphai_insider_total_value_usd"] = round(total_val, 2) if has_val else None
+
+    for f in out.get("all_filings") or []:
+        if isinstance(f, dict):
+            _enrich_item(f)
+    cats = out.get("categories")
+    if isinstance(cats, dict):
+        for items in cats.values():
+            if isinstance(items, list):
+                for f in items:
+                    if isinstance(f, dict):
+                        _enrich_item(f)
+    return out
+
+
 def _utc_date_str(epoch: float) -> str:
     return datetime.fromtimestamp(epoch, tz=timezone.utc).strftime("%Y-%m-%d")
 
@@ -601,6 +903,9 @@ class AlphAIService:
         self._max_news_cache = 128
         self._earnings_cache: OrderedDict[str, tuple[float, float, dict[str, Any]]] = OrderedDict()
         self._max_earnings_cache = 128
+        self._insider_news_cache: OrderedDict[str, tuple[float, float, dict[str, Any]]] = OrderedDict()
+        self._insider_trades_cache: OrderedDict[str, tuple[float, float, dict[str, Any]]] = OrderedDict()
+        self._max_insider_cache = 256
         self._burst_window: deque[float] = deque()
         self._quota_path = self._app_dir / "alphai_quota.json"
 
@@ -735,6 +1040,8 @@ class AlphAIService:
             self._radar_cache.clear()
             self._news_cache.clear()
             self._earnings_cache.clear()
+            self._insider_news_cache.clear()
+            self._insider_trades_cache.clear()
             self._state["burst_until"] = 0.0
             self._state["daily_exhausted_until"] = 0.0
             self._state["last_error"] = ""
@@ -2199,3 +2506,508 @@ class AlphAIService:
             while len(self._earnings_cache) > self._max_earnings_cache:
                 self._earnings_cache.popitem(last=False)
         return payload
+
+    def get_insider_news(
+        self,
+        ticker: str,
+        *,
+        force: bool = False,
+        cache_hours: int = 6,
+        daily_cap_override: int | None = None,
+    ) -> dict[str, Any]:
+        """Fetch scored AlphAI Form 4 insider events (`GET /api/news/insider/?symbol=<SYM>&min_relevance=1&page_size=20`).
+
+        Strictly follows @makeev's Issue #170 contract:
+        - Always passes `min_relevance=1` and `page_size=20` so multiple same-accession
+          events (e.g., direct sale score 4 + indirect sale score 3) are never hidden.
+        - Handles `filing: null` on Form 4 rows, extracts 18-digit dashless accession
+          strings from `original.url`, and groups rows 1-to-many by accession string.
+        - Builds `scores_by_uid` keyed by `original.uid` for zero-quota joining with
+          `/api/symbols/<SYM>/insider-trades/`.
+        """
+        sym_list = normalize_radar_tickers(ticker) if ticker else []
+        sym = sym_list[0] if sym_list else ""
+        if not sym:
+            return {
+                "ok": False,
+                "ticker": "",
+                "error_kind": "invalid_ticker",
+                "events_by_accession": {},
+                "scores_by_uid": {},
+                "events": [],
+                "event_count": 0,
+                "error": "Invalid ticker symbol",
+            }
+
+        ttl_sec = max(1, min(24, int(cache_hours or 6))) * 3600.0
+
+        def _err(
+            kind: str,
+            msg: str,
+            *,
+            rate_limited: bool = False,
+            retry_after: int | None = None,
+            status_code: int | None = None,
+            extra: dict[str, Any] | None = None,
+        ) -> dict[str, Any]:
+            st = self.get_status(daily_cap_override=daily_cap_override)
+            out: dict[str, Any] = {
+                "ok": False,
+                "ticker": sym,
+                "error_kind": kind,
+                "error": msg,
+                "message": msg,
+                "events_by_accession": {},
+                "scores_by_uid": {},
+                "events": [],
+                "event_count": 0,
+                "status": st,
+            }
+            if rate_limited:
+                out["rate_limited"] = True
+            if retry_after is not None:
+                out["retry_after"] = retry_after
+            if status_code is not None:
+                out["status_code"] = status_code
+            if extra:
+                out.update(extra)
+            return out
+
+        with self._lock:
+            self._rollover_if_new_day_locked()
+            now = self._now()
+            if not force:
+                hit = self._insider_news_cache.get(sym)
+                if hit and (now - hit[0] < hit[1]):
+                    self._insider_news_cache.move_to_end(sym)
+                    cached_res = copy.deepcopy(hit[2])
+                    cached_res["cached"] = True
+                    cached_res["status"] = self.get_status(daily_cap_override=daily_cap_override)
+                    return cached_res
+
+            key, blocked = self._check_quota_locked(now, daily_cap_override=daily_cap_override)
+            if blocked is not None:
+                extra_blk = {}
+                if "reset_epoch" in blocked:
+                    extra_blk = {"reset_epoch": blocked["reset_epoch"], "reset_utc": blocked["reset_utc"]}
+                return _err(
+                    blocked["error_kind"],
+                    blocked["error"],
+                    rate_limited=bool(blocked.get("rate_limited")),
+                    retry_after=blocked.get("retry_after"),
+                    extra=extra_blk or None,
+                )
+
+        url = f"{self._base_url}/api/news/insider/"
+        params = {
+            "symbol": sym,
+            "min_relevance": 1,
+            "page_size": 20,
+        }
+        try:
+            r = requests.get(
+                url,
+                params=params,
+                headers=self._headers(key),
+                timeout=self._timeout,
+                allow_redirects=False,
+            )
+        except requests.Timeout:
+            return _err("timeout", "AlphAI Form 4 insider request timed out.")
+        except requests.RequestException as e:
+            return _err("network", f"AlphAI Form 4 insider network error ({type(e).__name__}).")
+
+        if 300 <= r.status_code < 400:
+            return _err(
+                "redirect_blocked",
+                f"AlphAI redirect HTTP {r.status_code} blocked for security.",
+                status_code=r.status_code,
+            )
+
+        with self._lock:
+            now_after = self._now()
+            self._rollover_if_new_day_locked()
+            self._apply_rate_headers_locked(r.headers, now_after)
+
+            if r.status_code == 429:
+                rl = self._handle_429_locked(r, now_after, ticker=sym)
+                rl["events_by_accession"] = {}
+                rl["scores_by_uid"] = {}
+                rl["events"] = []
+                rl["event_count"] = 0
+                return rl
+
+            if r.status_code in (401, 403):
+                msg = f"Invalid or unauthorized AlphAI API key (HTTP {r.status_code})."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err("auth", msg, status_code=r.status_code)
+
+            if r.status_code == 400:
+                msg = "AlphAI Form 4 insider rejected query parameters (HTTP 400)."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err("bad_request", msg, status_code=400)
+
+            if r.status_code == 204:
+                self._state["local_calls_today"] = int(self._state.get("local_calls_today") or 0) + 1
+                self._burst_window.append(now_after)
+                self._state["last_error"] = ""
+                self._save_quota_state_locked()
+                empty_payload = {
+                    "ok": True,
+                    "ticker": sym,
+                    "cached": False,
+                    "events_by_accession": {},
+                    "scores_by_uid": {},
+                    "events": [],
+                    "event_count": 0,
+                    "accession_count": 0,
+                    "timestamp": now_after,
+                    "status": self.get_status(daily_cap_override=daily_cap_override),
+                }
+                self._insider_news_cache[sym] = (now_after, ttl_sec, copy.deepcopy(empty_payload))
+                self._insider_news_cache.move_to_end(sym)
+                while len(self._insider_news_cache) > self._max_insider_cache:
+                    self._insider_news_cache.popitem(last=False)
+                return empty_payload
+
+            if r.status_code != 200:
+                msg = f"AlphAI Form 4 insider returned HTTP {r.status_code}."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err("upstream_error", msg, status_code=r.status_code)
+
+            self._state["local_calls_today"] = int(self._state.get("local_calls_today") or 0) + 1
+            self._burst_window.append(now_after)
+            self._state["last_error"] = ""
+            self._save_quota_state_locked()
+
+            try:
+                data = r.json()
+            except Exception:
+                return _err("parse_error", "AlphAI Form 4 insider returned invalid JSON.")
+
+            raw_results = data.get("results") if isinstance(data, dict) else (data if isinstance(data, list) else [])
+            events_by_accession: dict[str, list[dict[str, Any]]] = {}
+            scores_by_uid: dict[str, dict[str, Any]] = {}
+            all_events: list[dict[str, Any]] = []
+            seen_uids_by_acc: dict[str, set[str]] = {}
+            seen_global_uids: set[str] = set()
+
+            if isinstance(raw_results, list):
+                for row in raw_results:
+                    ev = _parse_insider_news_event(row)
+                    if ev is None:
+                        continue
+                    uid = str(ev.get("uid") or "").strip()
+                    acc_digits = ev.get("accession_digits")
+                    if uid:
+                        scores_by_uid[uid] = {
+                            "relevance_score": ev.get("relevance_score"),
+                            "title": ev.get("title") or "",
+                            "url": ev.get("url") or "",
+                            "transaction_code": ev.get("transaction_code") or "",
+                            "total_value_usd": ev.get("total_value_usd"),
+                        }
+                    if acc_digits:
+                        seen_acc = seen_uids_by_acc.setdefault(acc_digits, set())
+                        if uid and uid in seen_acc:
+                            continue
+                        if uid:
+                            seen_acc.add(uid)
+                        events_by_accession.setdefault(acc_digits, []).append(ev)
+                    if uid:
+                        if uid in seen_global_uids:
+                            continue
+                        seen_global_uids.add(uid)
+                    all_events.append(ev)
+
+            payload = {
+                "ok": True,
+                "ticker": sym,
+                "cached": False,
+                "events_by_accession": events_by_accession,
+                "scores_by_uid": scores_by_uid,
+                "events": all_events,
+                "event_count": len(all_events),
+                "accession_count": len(events_by_accession),
+                "timestamp": now_after,
+                "status": self.get_status(daily_cap_override=daily_cap_override),
+            }
+            self._insider_news_cache[sym] = (now_after, ttl_sec, copy.deepcopy(payload))
+            self._insider_news_cache.move_to_end(sym)
+            while len(self._insider_news_cache) > self._max_insider_cache:
+                self._insider_news_cache.popitem(last=False)
+            return payload
+
+    def get_symbol_insider_trades(
+        self,
+        ticker: str,
+        *,
+        page_size: int = 200,
+        cursor: str = "",
+        force: bool = False,
+        cache_hours: int = 6,
+        daily_cap_override: int | None = None,
+    ) -> dict[str, Any]:
+        """Fetch full per-symbol Form 4 insider trade history (`GET /api/symbols/<SYM>/insider-trades/`).
+
+        Supports `page_size=200` across all AlphAI plans (Free/Basic/Pro), strictly validates
+        `<SYM>` before URL interpolation, and joins `news_uid` against any locally cached
+        `/api/news/insider/` scores at 0 extra quota spend.
+        """
+        sym_list = normalize_radar_tickers(ticker) if ticker else []
+        sym = sym_list[0] if sym_list else ""
+        if not sym:
+            return {
+                "ok": False,
+                "ticker": "",
+                "error_kind": "invalid_ticker",
+                "results": [],
+                "total": 0,
+                "next_cursor": None,
+                "summary": {},
+                "error": "Invalid ticker symbol",
+            }
+
+        clean_ps = max(1, min(200, _parse_int(page_size) or 200))
+        clean_cursor = str(cursor or "").strip()[:4096]
+        ttl_sec = max(1, min(24, int(cache_hours or 6))) * 3600.0
+
+        def _summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
+            buy_c = sell_c = disp_c = scored_c = 0
+            buy_v = sell_v = 0.0
+            for it in rows:
+                tc = str(it.get("transaction_code") or "").upper()
+                v = _parse_float(it.get("total_value_usd")) or 0.0
+                if tc == "P":
+                    buy_c += 1
+                    buy_v += v
+                elif tc == "S":
+                    sell_c += 1
+                    sell_v += v
+                elif tc == "D":
+                    disp_c += 1
+                if it.get("relevance_score") is not None:
+                    scored_c += 1
+            return {
+                "total": len(rows),
+                "buy_count": buy_c,
+                "sell_count": sell_c,
+                "disposition_count": disp_c,
+                "buy_value_usd": round(buy_v, 2),
+                "sell_value_usd": round(sell_v, 2),
+                "scored_count": scored_c,
+            }
+
+        def _err(
+            kind: str,
+            msg: str,
+            *,
+            rate_limited: bool = False,
+            retry_after: int | None = None,
+            status_code: int | None = None,
+            extra: dict[str, Any] | None = None,
+        ) -> dict[str, Any]:
+            st = self.get_status(daily_cap_override=daily_cap_override)
+            out: dict[str, Any] = {
+                "ok": False,
+                "ticker": sym,
+                "error_kind": kind,
+                "error": msg,
+                "message": msg,
+                "results": [],
+                "total": 0,
+                "next_cursor": None,
+                "summary": _summarize([]),
+                "status": st,
+            }
+            if rate_limited:
+                out["rate_limited"] = True
+            if retry_after is not None:
+                out["retry_after"] = retry_after
+            if status_code is not None:
+                out["status_code"] = status_code
+            if extra:
+                out.update(extra)
+            return out
+
+        def _rejoin_cached_scores_locked(rows: list[dict[str, Any]]) -> None:
+            news_hit = self._insider_news_cache.get(sym)
+            if not news_hit or not isinstance(news_hit[2], dict):
+                return
+            scores_map = news_hit[2].get("scores_by_uid")
+            if not isinstance(scores_map, dict) or not scores_map:
+                return
+            for it in rows:
+                nuid = it.get("news_uid")
+                if nuid and nuid in scores_map:
+                    sc = scores_map[nuid]
+                    if isinstance(sc, dict) and sc.get("relevance_score") is not None:
+                        it["relevance_score"] = int(sc["relevance_score"])
+                        it["score_joined"] = True
+                        if not it.get("news_title") and sc.get("title"):
+                            it["news_title"] = str(sc["title"]).strip()
+                        if not it.get("url") and sc.get("url"):
+                            it["url"] = _sanitize_http_url(sc["url"])
+
+        with self._lock:
+            self._rollover_if_new_day_locked()
+            now = self._now()
+            if not force and not clean_cursor:
+                hit = self._insider_trades_cache.get(sym)
+                if hit and (now - hit[0] < hit[1]):
+                    self._insider_trades_cache.move_to_end(sym)
+                    cached_res = copy.deepcopy(hit[2])
+                    # Re-join any newly cached /api/news/insider/ scores at 0 quota
+                    _rejoin_cached_scores_locked(cached_res.get("results") or [])
+                    cached_res["summary"] = _summarize(cached_res.get("results") or [])
+                    cached_res["cached"] = True
+                    cached_res["status"] = self.get_status(daily_cap_override=daily_cap_override)
+                    return cached_res
+
+            key, blocked = self._check_quota_locked(now, daily_cap_override=daily_cap_override)
+            if blocked is not None:
+                extra_blk = {}
+                if "reset_epoch" in blocked:
+                    extra_blk = {"reset_epoch": blocked["reset_epoch"], "reset_utc": blocked["reset_utc"]}
+                return _err(
+                    blocked["error_kind"],
+                    blocked["error"],
+                    rate_limited=bool(blocked.get("rate_limited")),
+                    retry_after=blocked.get("retry_after"),
+                    extra=extra_blk or None,
+                )
+
+        url = f"{self._base_url}/api/symbols/{sym}/insider-trades/"
+        params: dict[str, Any] = {"page_size": clean_ps}
+        if clean_cursor:
+            params["cursor"] = clean_cursor
+
+        try:
+            r = requests.get(
+                url,
+                params=params,
+                headers=self._headers(key),
+                timeout=self._timeout,
+                allow_redirects=False,
+            )
+        except requests.Timeout:
+            return _err("timeout", "AlphAI insider trades request timed out.")
+        except requests.RequestException as e:
+            return _err("network", f"AlphAI insider trades network error ({type(e).__name__}).")
+
+        if 300 <= r.status_code < 400:
+            return _err(
+                "redirect_blocked",
+                f"AlphAI redirect HTTP {r.status_code} blocked for security.",
+                status_code=r.status_code,
+            )
+
+        with self._lock:
+            now_after = self._now()
+            self._rollover_if_new_day_locked()
+            self._apply_rate_headers_locked(r.headers, now_after)
+
+            if r.status_code == 429:
+                rl = self._handle_429_locked(r, now_after, ticker=sym)
+                rl["results"] = []
+                rl["total"] = 0
+                rl["next_cursor"] = None
+                rl["summary"] = _summarize([])
+                return rl
+
+            if r.status_code in (401, 403):
+                msg = f"Invalid or unauthorized AlphAI API key (HTTP {r.status_code})."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err("auth", msg, status_code=r.status_code)
+
+            if r.status_code == 400:
+                msg = "AlphAI insider trades rejected query parameters (HTTP 400)."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err("bad_request", msg, status_code=400)
+
+            if r.status_code == 204:
+                self._state["local_calls_today"] = int(self._state.get("local_calls_today") or 0) + 1
+                self._burst_window.append(now_after)
+                self._state["last_error"] = ""
+                self._save_quota_state_locked()
+                empty_payload = {
+                    "ok": True,
+                    "ticker": sym,
+                    "empty": True,
+                    "cached": False,
+                    "page_size": clean_ps,
+                    "results": [],
+                    "total": 0,
+                    "next_cursor": None,
+                    "summary": _summarize([]),
+                    "timestamp": now_after,
+                    "status": self.get_status(daily_cap_override=daily_cap_override),
+                }
+                if not clean_cursor:
+                    self._insider_trades_cache[sym] = (now_after, ttl_sec, copy.deepcopy(empty_payload))
+                    self._insider_trades_cache.move_to_end(sym)
+                    while len(self._insider_trades_cache) > self._max_insider_cache:
+                        self._insider_trades_cache.popitem(last=False)
+                return empty_payload
+
+            if r.status_code != 200:
+                msg = f"AlphAI insider trades returned HTTP {r.status_code}."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err("upstream_error", msg, status_code=r.status_code)
+
+            self._state["local_calls_today"] = int(self._state.get("local_calls_today") or 0) + 1
+            self._burst_window.append(now_after)
+            self._state["last_error"] = ""
+            self._save_quota_state_locked()
+
+            try:
+                data = r.json()
+            except Exception:
+                return _err("parse_error", "AlphAI insider trades returned invalid JSON.")
+
+            news_hit = self._insider_news_cache.get(sym)
+            scores_map = (
+                news_hit[2].get("scores_by_uid")
+                if news_hit and isinstance(news_hit[2], dict)
+                else {}
+            )
+
+            raw_results = data.get("results") if isinstance(data, dict) else (data if isinstance(data, list) else [])
+            parsed_rows: list[dict[str, Any]] = []
+            if isinstance(raw_results, list):
+                for row in raw_results:
+                    parsed = _parse_insider_trade_row(row, scores_by_uid=scores_map)
+                    if parsed is not None:
+                        parsed_rows.append(parsed)
+
+            next_cursor = None
+            if isinstance(data, dict):
+                raw_nc = data.get("next_cursor") or data.get("cursor")
+                if raw_nc is not None:
+                    next_cursor = str(raw_nc).strip() or None
+
+            payload = {
+                "ok": True,
+                "ticker": sym,
+                "empty": len(parsed_rows) == 0,
+                "cached": False,
+                "page_size": clean_ps,
+                "results": parsed_rows,
+                "total": len(parsed_rows),
+                "next_cursor": next_cursor,
+                "summary": _summarize(parsed_rows),
+                "timestamp": now_after,
+                "status": self.get_status(daily_cap_override=daily_cap_override),
+            }
+            if not clean_cursor:
+                self._insider_trades_cache[sym] = (now_after, ttl_sec, copy.deepcopy(payload))
+                self._insider_trades_cache.move_to_end(sym)
+                while len(self._insider_trades_cache) > self._max_insider_cache:
+                    self._insider_trades_cache.popitem(last=False)
+            return payload

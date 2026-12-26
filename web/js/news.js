@@ -37,6 +37,17 @@
     alphaiLoading: false,
     alphaiReqId: 0,
     alphaiPanelOpen: false,
+    alphaiInsiderOverlay: null,
+    alphaiInsiderLoading: false,
+    alphaiInsiderReqId: 0,
+    alphaiInsiderPanelOpen: false,
+    insiderTradesData: null,
+    insiderTradesItems: [],
+    insiderTradesNextCursor: null,
+    insiderTradesLoading: false,
+    insiderTradesReqId: 0,
+    insiderTradesFilter: "all",
+    insiderTradesPageError: "",
     radarData: null,
     radarLoading: false,
     radarReqId: 0,
@@ -357,6 +368,15 @@
         News.alphaiOverlay = null;
         News.alphaiLoading = false;
         News.alphaiPanelOpen = false;
+        News.alphaiInsiderOverlay = null;
+        News.alphaiInsiderLoading = false;
+        News.alphaiInsiderPanelOpen = false;
+        News.insiderTradesData = null;
+        News.insiderTradesItems = [];
+        News.insiderTradesNextCursor = null;
+        News.insiderTradesLoading = false;
+        News.insiderTradesFilter = "all";
+        News.insiderTradesPageError = "";
         News.aiNewsData = null;
         News.aiNewsItems = [];
         News.aiNewsNextCursor = null;
@@ -713,9 +733,12 @@
           if (News.tabBadge) News.tabBadge.textContent = res.total || 0;
           News.renderBamsec();
           News.renderHead();
-          // Non-blocking AlphAI overlay only triggers automatically when explicitly set to "auto"
+          // Non-blocking AlphAI overlays only trigger automatically when explicitly set to "auto"
           if (cfg.alphai_enabled && cfg.alphai_mode === "auto") {
             News.loadAlphai(ticker, false);
+          }
+          if (cfg.alphai_insider_enabled && cfg.alphai_insider_mode === "auto") {
+            News.loadBamsecInsider(ticker, false);
           }
         }
       } catch (err) {
@@ -753,32 +776,198 @@
       }
     },
 
+    extractAccessionDigits(raw) {
+      if (typeof raw !== "string" || !raw.trim()) return null;
+      const s = raw.trim();
+      const dashed = s.match(/(\d{10})-(\d{2})-(\d{6})/);
+      if (dashed) return `${dashed[1]}${dashed[2]}${dashed[3]}`;
+      const edgar = s.match(/\/Archives\/edgar\/data\/\d+\/(\d{18})(?:\/|$)/i);
+      if (edgar) return edgar[1].padStart(18, "0");
+      const bam = s.match(/\/filing\/(\d{9,18})(?:\/|[?#]|$)/i);
+      if (bam) return bam[1].padStart(18, "0");
+      if (/^[0-9\-]{9,20}$/.test(s)) {
+        const digits = s.replace(/[^0-9]/g, "");
+        if (digits.length >= 9 && digits.length <= 18) return digits.padStart(18, "0");
+      }
+      return null;
+    },
+
+    formatUsdCompact(val) {
+      if (val == null || !Number.isFinite(Number(val))) return "—";
+      const n = Number(val);
+      const abs = Math.abs(n);
+      const sign = n < 0 ? "-" : "";
+      if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(2)}B`;
+      if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
+      if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(abs >= 1e4 ? 0 : 1)}K`;
+      return `${sign}$${Math.round(abs).toLocaleString("en-US")}`;
+    },
+
+    insiderCodeLabel(code) {
+      const c = String(code || "").toUpperCase();
+      if (c === "P") return { cls: "buy", short: "BUY P", full: "Purchase (P)" };
+      if (c === "S") return { cls: "sell", short: "SELL S", full: "Sale (S)" };
+      if (c === "D") return { cls: "disp", short: "DISP D", full: "Disposition to Issuer (D)" };
+      return { cls: "other", short: c || "FORM 4", full: c ? `Code ${c}` : "Form 4" };
+    },
+
+    insiderRoleCompact(ev) {
+      if (!ev) return "";
+      const bits = [];
+      if (ev.is_officer) bits.push(ev.officer_title ? String(ev.officer_title).slice(0, 18) : "Officer");
+      if (ev.is_director) bits.push("Dir");
+      if (ev.is_ten_percent_owner) bits.push("10%");
+      return bits.join(" · ");
+    },
+
+    rejoinInsiderTradesScores() {
+      const ov = News.alphaiInsiderOverlay;
+      const scoresMap = (ov && ov.ok && ov.scores_by_uid && typeof ov.scores_by_uid === "object")
+        ? ov.scores_by_uid
+        : null;
+      if (!scoresMap || !Array.isArray(News.insiderTradesItems) || !News.insiderTradesItems.length) return;
+      let changed = false;
+      for (const it of News.insiderTradesItems) {
+        if (!it || !it.news_uid) continue;
+        const hit = scoresMap[it.news_uid];
+        if (hit && hit.relevance_score != null && it.relevance_score !== hit.relevance_score) {
+          it.relevance_score = hit.relevance_score;
+          it.score_joined = true;
+          if (!it.news_title && hit.title) it.news_title = hit.title;
+          if (!it.url && hit.url) it.url = hit.url;
+          changed = true;
+        }
+      }
+      if (changed && (News.bamsecActiveTab === "info" || News.isSplitView())) {
+        News.renderStockInfo();
+      }
+    },
+
+    async loadBamsecInsider(ticker, force = false) {
+      const target = ticker || News.ticker;
+      if (!target) return;
+      const cfg = App.config.news || {};
+      if (cfg.bamsec_enabled === false || !cfg.alphai_insider_enabled) return;
+      const normSym = (s) => String(s || "").split(":").pop().trim().toUpperCase();
+      const targetSym = normSym(target);
+      const reqId = ++News.alphaiInsiderReqId;
+      News.alphaiInsiderLoading = true;
+      News.renderBamsec();
+      try {
+        const res = await App.api().get_bamsec_insider(targetSym, !!force);
+        if (reqId !== News.alphaiInsiderReqId || normSym(News.ticker) !== targetSym) return;
+        News.alphaiInsiderOverlay = res || { ok: false, error: "Empty response", events_by_accession: {}, scores_by_uid: {}, events: [] };
+        if (res && res.status) App.alphai_status = res.status;
+        const cnt = res && res.ok ? (res.event_count || (res.events || []).length) : 0;
+        News.alphaiInsiderPanelOpen = cnt > 0;
+        News.rejoinInsiderTradesScores();
+      } catch (err) {
+        if (reqId !== News.alphaiInsiderReqId || normSym(News.ticker) !== targetSym) return;
+        News.alphaiInsiderOverlay = { ok: false, error_kind: "network", error: String(err), events_by_accession: {}, scores_by_uid: {}, events: [] };
+      } finally {
+        if (reqId === News.alphaiInsiderReqId) {
+          News.alphaiInsiderLoading = false;
+          News.renderBamsec();
+        }
+      }
+    },
+
+    async loadInsiderTrades(ticker, opts = {}) {
+      const target = ticker || News.ticker;
+      if (!target) return;
+      const cfg = App.config.news || {};
+      if (!cfg.alphai_insider_enabled) return;
+      const append = !!opts.append;
+      const force = !!opts.force;
+      const normSym = (s) => String(s || "").split(":").pop().trim().toUpperCase();
+      const targetSym = normSym(target);
+      const reqId = ++News.insiderTradesReqId;
+      News.insiderTradesLoading = true;
+      News.insiderTradesPageError = "";
+      if (News.bamsecActiveTab === "info" || News.isSplitView()) News.renderStockInfo();
+      try {
+        const res = await App.api().get_alphai_insider_trades(targetSym, {
+          page_size: 200,
+          cursor: append ? (News.insiderTradesNextCursor || "") : "",
+          force,
+        });
+        if (reqId !== News.insiderTradesReqId || normSym(News.ticker) !== targetSym) return;
+        if (res && res.status) App.alphai_status = res.status;
+        if (res && res.ok) {
+          News.insiderTradesData = res;
+          const incoming = Array.isArray(res.results) ? res.results : [];
+          News.insiderTradesItems = append
+            ? News.insiderTradesItems.concat(incoming)
+            : incoming.slice();
+          News.insiderTradesNextCursor = res.next_cursor || null;
+          News.rejoinInsiderTradesScores();
+        } else if (append && News.insiderTradesItems.length) {
+          News.insiderTradesPageError = (res && (res.error || res.message)) || "Unable to load next page.";
+        } else {
+          News.insiderTradesData = res || { ok: false, error: "Empty response", results: [] };
+        }
+      } catch (err) {
+        if (reqId !== News.insiderTradesReqId || normSym(News.ticker) !== targetSym) return;
+        if (append && News.insiderTradesItems.length) {
+          News.insiderTradesPageError = String(err);
+        } else {
+          News.insiderTradesData = { ok: false, error_kind: "network", error: String(err), results: [] };
+        }
+      } finally {
+        if (reqId === News.insiderTradesReqId) {
+          News.insiderTradesLoading = false;
+          if (News.bamsecActiveTab === "info" || News.isSplitView()) News.renderStockInfo();
+        }
+      }
+    },
+
     getEffectiveBamsecData() {
       const base = News.bamsecData;
       if (!base) return null;
-      const ov = News.alphaiOverlay;
+      const cfg = (App.config && App.config.news) || {};
+      const ov = cfg.alphai_enabled ? News.alphaiOverlay : null;
       const matches = (ov && ov.ok && ov.matches_by_accession) ? ov.matches_by_accession : null;
-      if (!matches || !Object.keys(matches).length) return base;
+      const insOv = cfg.alphai_insider_enabled ? News.alphaiInsiderOverlay : null;
+      const insByAcc = (insOv && insOv.ok && insOv.events_by_accession) ? insOv.events_by_accession : null;
+      const has8k = !!(matches && Object.keys(matches).length);
+      const hasIns = !!(insByAcc && Object.keys(insByAcc).length);
+      if (!has8k && !hasIns) return base;
 
       const matchedAccs = new Set();
       const enrich = (item) => {
-        if (!item || !item.accession || !matches[item.accession]) return item;
-        matchedAccs.add(item.accession);
-        const hit = matches[item.accession];
-        const label = hit.label || (hit.stage ? `AlphAI · Offering (${hit.stage})` : "AlphAI · Offering");
-        const prevReason = String(item.offering_reason || "").trim();
-        const mergedReason = !prevReason
-          ? label
-          : (prevReason.toLowerCase().includes("alphai") ? prevReason : `${prevReason} · ${label}`);
-        return Object.assign({}, item, {
-          offering_related: true,
-          alphai_enriched: true,
-          alphai_stage: hit.stage || "",
-          alphai_verified: !!hit.verified,
-          alphai_items: hit.items || [],
-          alphai_summary: hit.summary || "",
-          offering_reason: mergedReason,
-        });
+        if (!item) return item;
+        let next = item;
+        if (has8k && item.accession && matches[item.accession]) {
+          matchedAccs.add(item.accession);
+          const hit = matches[item.accession];
+          const label = hit.label || (hit.stage ? `AlphAI · Offering (${hit.stage})` : "AlphAI · Offering");
+          const prevReason = String(item.offering_reason || "").trim();
+          const mergedReason = !prevReason
+            ? label
+            : (prevReason.toLowerCase().includes("alphai") ? prevReason : `${prevReason} · ${label}`);
+          next = Object.assign({}, next, {
+            offering_related: true,
+            alphai_enriched: true,
+            alphai_stage: hit.stage || "",
+            alphai_verified: !!hit.verified,
+            alphai_items: hit.items || [],
+            alphai_summary: hit.summary || "",
+            offering_reason: mergedReason,
+          });
+        }
+        if (hasIns) {
+          const accDigits = News.extractAccessionDigits(next.accession) || News.extractAccessionDigits(next.url);
+          if (accDigits && Array.isArray(insByAcc[accDigits]) && insByAcc[accDigits].length) {
+            const evs = insByAcc[accDigits];
+            const scores = evs.map((e) => e.relevance_score).filter((s) => s != null);
+            next = Object.assign({}, next, {
+              alphai_insider_enriched: true,
+              alphai_insider_events: evs,
+              alphai_insider_top_score: scores.length ? Math.max(...scores) : null,
+            });
+          }
+        }
+        return next;
       };
 
       const nextAll = (base.all_filings || []).map(enrich);
@@ -790,34 +979,36 @@
       }
 
       // Surface AlphAI offering 8-Ks beyond BamSEC's truncated top-N preview (deduplicated by accession)
-      const orderedHits = (Array.isArray(ov.matches) && ov.matches.length)
-        ? ov.matches
-        : Object.entries(matches).map(([acc, h]) => Object.assign({ accession: acc }, h));
+      if (has8k) {
+        const orderedHits = (Array.isArray(ov.matches) && ov.matches.length)
+          ? ov.matches
+          : Object.entries(matches).map(([acc, h]) => Object.assign({ accession: acc }, h));
 
-      for (const hit of orderedHits) {
-        if (!hit || !hit.accession || matchedAccs.has(hit.accession)) continue;
-        matchedAccs.add(hit.accession);
-        const itemsTxt = Array.isArray(hit.items) && hit.items.length ? `Items ${hit.items.join(", ")}` : "Form 8-K";
-        const synth = {
-          category: "News",
-          form: "8-K",
-          group: "news",
-          title: hit.title || `${itemsTxt} — Securities Offering`,
-          date: hit.date || (hit.event_date || hit.filed_at || "").slice(0, 10),
-          url: hit.url || hit.exhibit_url || `https://www.bamsec.com/search?q=${encodeURIComponent(base.ticker || "")}`,
-          accession: hit.accession,
-          offering_related: true,
-          offering_reason: hit.label || (hit.stage ? `AlphAI · Offering (${hit.stage})` : "AlphAI · Offering"),
-          alphai_enriched: true,
-          alphai_only: true,
-          alphai_stage: hit.stage || "",
-          alphai_verified: !!hit.verified,
-          alphai_items: hit.items || [],
-          alphai_summary: hit.summary || "",
-        };
-        nextAll.push(synth);
-        if (!Array.isArray(nextCats.News)) nextCats.News = [];
-        nextCats.News.push(Object.assign({}, synth));
+        for (const hit of orderedHits) {
+          if (!hit || !hit.accession || matchedAccs.has(hit.accession)) continue;
+          matchedAccs.add(hit.accession);
+          const itemsTxt = Array.isArray(hit.items) && hit.items.length ? `Items ${hit.items.join(", ")}` : "Form 8-K";
+          const synth = {
+            category: "News",
+            form: "8-K",
+            group: "news",
+            title: hit.title || `${itemsTxt} — Securities Offering`,
+            date: hit.date || (hit.event_date || hit.filed_at || "").slice(0, 10),
+            url: hit.url || hit.exhibit_url || `https://www.bamsec.com/search?q=${encodeURIComponent(base.ticker || "")}`,
+            accession: hit.accession,
+            offering_related: true,
+            offering_reason: hit.label || (hit.stage ? `AlphAI · Offering (${hit.stage})` : "AlphAI · Offering"),
+            alphai_enriched: true,
+            alphai_only: true,
+            alphai_stage: hit.stage || "",
+            alphai_verified: !!hit.verified,
+            alphai_items: hit.items || [],
+            alphai_summary: hit.summary || "",
+          };
+          nextAll.push(synth);
+          if (!Array.isArray(nextCats.News)) nextCats.News = [];
+          nextCats.News.push(Object.assign({}, synth));
+        }
       }
 
       return Object.assign({}, base, { all_filings: nextAll, categories: nextCats, total: nextAll.length });
@@ -952,8 +1143,147 @@
       return U.el("div", { class: "bamsec-alphai-panel", "data-alphai-panel": "1" }, hdr, ...rows);
     },
 
+    renderAlphaiInsiderControl(ticker) {
+      const cfg = (App.config && App.config.news) || {};
+      if (!cfg.alphai_insider_enabled) return null;
+      const ov = News.alphaiInsiderOverlay;
+      const st = (ov && ov.status) || App.alphai_status || {};
+      const remLabel = st.remaining_today != null ? `${Number(st.remaining_today).toLocaleString("en-US")}/${Number(st.daily_limit || 100).toLocaleString("en-US")} left` : "";
+      const cnt = (ov && ov.ok) ? (ov.event_count || (ov.events || []).length) : 0;
+
+      let label = "Enrich Form 4";
+      let extraCls = "";
+      let title = `Query AlphAI scored SEC Form 4 insider filings (P/S/D) for ${ticker}${remLabel ? ` (${remLabel})` : ""}`;
+
+      if (News.alphaiInsiderLoading) {
+        label = "Form 4…";
+        extraCls = " loading";
+      } else if (ov && ov.ok) {
+        label = cnt > 0 ? `Form 4 +${cnt} ${News.alphaiInsiderPanelOpen ? "▴" : "▾"}` : "Form 4 · 0";
+        extraCls = cnt > 0 ? " hit" : " ok";
+        title = cnt > 0
+          ? `${cnt} scored Form 4 event(s) via AlphAI (${ov.cached ? "cached · 0 quota" : "live"}${remLabel ? ` · ${remLabel}` : ""}) — Click to ${News.alphaiInsiderPanelOpen ? "hide" : "view"} findings`
+          : `No scored Form 4 events returned by AlphAI (${ov.cached ? "cached · 0 quota" : "live"}) — Unmatched BamSEC Ownership rows remain visible`;
+      } else if (ov && ov.rate_limited) {
+        const isDaily = ov.error_kind === "daily_exhausted" || ov.error_kind === "local_daily_cap";
+        label = isDaily ? `Cap (${ov.reset_utc || "00:00 UTC"})` : `429 (${ov.retry_after || 60}s)`;
+        extraCls = " warn";
+        title = ov.error || ov.message || "AlphAI rate limit active";
+      } else if (ov && ov.error) {
+        label = "Form 4 !";
+        extraCls = " err";
+        title = ov.error || "AlphAI Form 4 lookup error — click to retry";
+      }
+
+      const iconImg = U.el("img", {
+        src: "img/alphai/alphai-icon-white.svg",
+        alt: "AlphAI",
+        class: "alphai-btn-icon",
+        width: "12",
+        height: "12",
+      });
+
+      const mainBtn = U.el("button", {
+        type: "button",
+        class: "bamsec-alphai-btn bamsec-insider-btn" + extraCls,
+        disabled: News.alphaiInsiderLoading,
+        title,
+        onclick: (e) => {
+          e.stopPropagation();
+          if (ov && ov.ok && cnt > 0) {
+            News.alphaiInsiderPanelOpen = !News.alphaiInsiderPanelOpen;
+            News.renderBamsec();
+          } else {
+            News.loadBamsecInsider(ticker, !!(ov && ov.ok));
+          }
+        },
+      }, iconImg, U.el("span", {}, label));
+
+      if (ov && ov.ok && cnt > 0) {
+        const refBtn = U.el("button", {
+          type: "button",
+          class: "bamsec-alphai-refresh",
+          disabled: News.alphaiInsiderLoading,
+          title: `Force refresh AlphAI Form 4 lookup for ${ticker} (spends 1 call)`,
+          onclick: (e) => {
+            e.stopPropagation();
+            News.loadBamsecInsider(ticker, true);
+          },
+        }, "↻");
+        return U.el("span", { class: "bamsec-alphai-group" }, mainBtn, refBtn);
+      }
+      return mainBtn;
+    },
+
+    renderAlphaiInsiderFindingsPanel(data) {
+      const cfg = (App.config && App.config.news) || {};
+      const ov = News.alphaiInsiderOverlay;
+      if (!cfg.alphai_insider_enabled || !ov || !ov.ok || !News.alphaiInsiderPanelOpen) return null;
+      const events = Array.isArray(ov.events) ? ov.events : [];
+      if (!events.length) return null;
+
+      const rows = events.map((ev) => {
+        const codeInfo = News.insiderCodeLabel(ev.transaction_code);
+        const roleTxt = News.insiderRoleCompact(ev);
+        const valTxt = ev.total_value_usd != null ? News.formatUsdCompact(ev.total_value_usd) : "";
+        const ownTxt = ev.ownership_type ? ` (${ev.ownership_type})` : "";
+        const sc = ev.relevance_score;
+        const scTier = sc != null ? (sc >= 8 ? "high" : (sc >= 5 ? "mid" : "low")) : "low";
+        const url = (ev.url && /^https?:\/\//i.test(ev.url))
+          ? ev.url
+          : `https://www.bamsec.com/search?q=${encodeURIComponent(data.ticker || "")}`;
+        return U.el("div", {
+          class: "alphai-finding-row insider-finding-row",
+          title: `${ev.insider_name || "Insider"}${roleTxt ? ` · ${roleTxt}` : ""} — ${codeInfo.full}${valTxt ? ` ${valTxt}` : ""}${ownTxt} (${ev.accession || ""}) — Click to open filing`,
+          onclick: (e) => {
+            e.stopPropagation();
+            App.api().open_url(url);
+          },
+        },
+          U.el("span", { class: `tag-insider-code ${codeInfo.cls}` }, codeInfo.short),
+          sc != null ? U.el("span", { class: `tag-insider-score ${scTier}`, title: `AlphAI relevance score ${sc}/10` }, `${sc}/10`) : null,
+          U.el("div", { class: "alphai-finding-text" },
+            U.el("div", { class: "alphai-finding-title" },
+              ev.insider_name || ev.title || "Form 4 Insider Transaction",
+              roleTxt ? U.el("span", { class: "insider-role-inline" }, ` · ${roleTxt}`) : null,
+              ownTxt ? U.el("span", { class: "muted", style: "font-weight:400;" }, ownTxt) : null
+            ),
+            valTxt ? U.el("div", { class: "alphai-finding-summary num" }, `${valTxt}${ev.shares ? ` · ${U.big(ev.shares, 1)} sh` : ""}${ev.price_per_share ? ` @ $${Number(ev.price_per_share).toFixed(2)}` : ""}`) : null
+          ),
+          U.el("span", { class: "alphai-finding-meta" }, ev.date || ""),
+          U.el("span", { class: "bamsec-filing-link" }, "↗")
+        );
+      });
+
+      const hdr = U.el("div", { class: "alphai-panel-head" },
+        U.el("img", { src: "img/alphai/alphai-icon-white.svg", alt: "AlphAI", class: "alphai-btn-icon", width: "12", height: "12" }),
+        U.el("span", { class: "alphai-panel-title" }, `AlphAI Form 4 Insider Events (${events.length})`),
+        U.el("span", { class: "muted", style: "font-size:10.5px;" }, ov.cached ? "cached · 0 quota" : "live · P/S/D grouped by accession"),
+        U.el("div", { class: "spacer" }),
+        U.el("button", {
+          type: "button",
+          class: "alphai-panel-close",
+          title: "Hide Form 4 findings strip",
+          onclick: (e) => {
+            e.stopPropagation();
+            News.alphaiInsiderPanelOpen = false;
+            News.renderBamsec();
+          },
+        }, "✕")
+      );
+      return U.el("div", { class: "bamsec-alphai-panel bamsec-insider-panel", "data-alphai-insider-panel": "1" }, hdr, ...rows);
+    },
+
     onConfigChanged() {
       const cfg = App.config.news || {};
+      if (!cfg.alphai_insider_enabled) {
+        News.alphaiInsiderOverlay = null;
+        News.alphaiInsiderPanelOpen = false;
+        News.insiderTradesData = null;
+        News.insiderTradesItems = [];
+        News.insiderTradesNextCursor = null;
+        News.insiderTradesPageError = "";
+      }
       if (!cfg.alphai_news_enabled) {
         News.stopAiNewsPoll();
         News.aiNewsData = null;
@@ -3267,8 +3597,215 @@
           : U.el("div", { class: "muted", style: "font-size:11.5px;margin-top:8px" }, "No extended business summary returned for this symbol.")
       );
 
+      // 4. Optional AlphAI Form 4 Insider Trading History Card (Opt-In, disabled by default)
+      let insiderCard = null;
+      const cfgNews = (App.config && App.config.news) || {};
+      if (cfgNews.alphai_insider_enabled) {
+        insiderCard = News.renderStockInfoInsiderCard();
+      }
+
       News.infoView.replaceChildren(
-        U.el("div", { class: "stock-info-stack" }, originCard, statsCard, compCard)
+        U.el("div", { class: "stock-info-stack" }, ...[originCard, statsCard, compCard, insiderCard].filter(Boolean))
+      );
+    },
+
+    renderStockInfoInsiderCard() {
+      const st = App.alphai_status || {};
+      const sym = News.ticker ? News.ticker.split(":").pop().toUpperCase() : "";
+      const td = News.insiderTradesData;
+      const items = Array.isArray(News.insiderTradesItems) ? News.insiderTradesItems : [];
+      const curFilter = News.insiderTradesFilter || "all";
+
+      const refreshBtn = U.el("button", {
+        type: "button",
+        class: "btn sm",
+        id: "btn-si-insider-refresh",
+        disabled: !!News.insiderTradesLoading,
+        title: `Fetch full Form 4 insider trade history for ${sym} (up to 200 events/page on all AlphAI plans)`,
+        onclick: () => News.loadInsiderTrades(News.ticker, { force: !!td }),
+      }, News.insiderTradesLoading ? "Loading…" : (td ? "↻ Refresh" : "✦ Load Insider History"));
+
+      const head = U.el("div", { class: "si-card-head" },
+        U.el("img", { src: "img/alphai/alphai-icon-white.svg", alt: "", class: "alphai-btn-icon", width: "12", height: "12" }),
+        U.el("span", {}, "🏛️ Insider Trading (Form 4)"),
+        U.el("div", { class: "spacer" }),
+        td && td.ok && td.cached ? U.el("span", { class: "earn-src-pill" }, "cached") : null,
+        refreshBtn
+      );
+
+      if (!st.configured) {
+        return U.el("div", { class: "si-card si-insider-card", id: "si-insider-card" },
+          head,
+          U.el("div", { class: "earn-note" }, "Configure your personal AlphAI API key in Settings → News (keys.toml) to load Form 4 insider transaction history."),
+          U.el("div", { style: "margin-top:6px;" },
+            U.el("button", { type: "button", class: "btn sm primary", onclick: () => window.Settings && Settings.open("news") }, "Open Settings → News")
+          )
+        );
+      }
+
+      if (News.insiderTradesLoading && !items.length) {
+        return U.el("div", { class: "si-card si-insider-card", id: "si-insider-card" },
+          head,
+          U.el("div", { class: "earn-note" }, `Fetching AlphAI Form 4 insider history for ${sym} (up to 200 events/page)…`)
+        );
+      }
+
+      if (!td) {
+        const cfg = (App.config && App.config.news) || {};
+        if (cfg.alphai_insider_mode === "auto" && !News.insiderTradesLoading) {
+          setTimeout(() => {
+            if (!News.insiderTradesData && !News.insiderTradesLoading && News.ticker) {
+              News.loadInsiderTrades(News.ticker, { force: false });
+            }
+          }, 0);
+        }
+        return U.el("div", { class: "si-card si-insider-card", id: "si-insider-card" },
+          head,
+          U.el("div", { class: "earn-note" }, "On-demand quota guard: click ✦ Load Insider History above to fetch up to 200 Form 4 P/S/D events per page (joins relevance scores from BamSEC Form 4 when available).")
+        );
+      }
+
+      if (!td.ok) {
+        return U.el("div", { class: "si-card si-insider-card", id: "si-insider-card" },
+          head,
+          U.el("div", { class: "earn-note" }, `⚠️ ${td.error || td.message || "Unable to load insider trade history."}`)
+        );
+      }
+
+      // Compute summary KPIs across all loaded rows
+      let buyC = 0, sellC = 0, dispC = 0, scoredC = 0, buyVal = 0, sellVal = 0;
+      for (const r of items) {
+        const tc = String(r.transaction_code || "").toUpperCase();
+        const v = Number(r.total_value_usd || 0);
+        if (tc === "P") { buyC++; buyVal += Number.isFinite(v) ? v : 0; }
+        else if (tc === "S") { sellC++; sellVal += Number.isFinite(v) ? v : 0; }
+        else if (tc === "D") { dispC++; }
+        if (r.relevance_score != null) scoredC++;
+      }
+
+      const kpiBar = U.el("div", { class: "si-insider-kpis" },
+        U.el("div", { class: "si-insider-kpi" },
+          U.el("span", { class: "si-k" }, "Buys (P)"),
+          U.el("span", { class: "si-v num up" }, buyC ? `${buyC} · ${News.formatUsdCompact(buyVal)}` : "0")
+        ),
+        U.el("div", { class: "si-insider-kpi" },
+          U.el("span", { class: "si-k" }, "Sells (S)"),
+          U.el("span", { class: "si-v num down" }, sellC ? `${sellC} · ${News.formatUsdCompact(sellVal)}` : "0")
+        ),
+        U.el("div", { class: "si-insider-kpi" },
+          U.el("span", { class: "si-k" }, "Disp (D)"),
+          U.el("span", { class: "si-v num" }, String(dispC))
+        ),
+        U.el("div", { class: "si-insider-kpi" },
+          U.el("span", { class: "si-k" }, "Scored"),
+          U.el("span", { class: "si-v num" }, String(scoredC))
+        )
+      );
+
+      // Zero-quota local filter pills
+      const filterDefs = [
+        ["all", `All (${items.length})`],
+        ["P", `Buys P (${buyC})`],
+        ["S", `Sells S (${sellC})`],
+        ["D", `Disp D (${dispC})`],
+        ["scored", `Scored (${scoredC})`],
+      ];
+      const filterBar = U.el("div", { class: "si-insider-filters" },
+        ...filterDefs.map(([val, lbl]) => U.el("button", {
+          type: "button",
+          class: "bamsec-pill" + (curFilter === val ? " active" : ""),
+          onclick: () => {
+            News.insiderTradesFilter = val;
+            News.renderStockInfo();
+          },
+        }, lbl))
+      );
+
+      const filtered = items.filter((r) => {
+        if (curFilter === "all") return true;
+        if (curFilter === "scored") return r.relevance_score != null;
+        return String(r.transaction_code || "").toUpperCase() === curFilter;
+      });
+
+      let bodyNode;
+      if (!items.length) {
+        bodyNode = U.el("div", { class: "earn-note" }, `No Form 4 non-derivative P/S/D insider transactions found for ${sym}.`);
+      } else if (!filtered.length) {
+        bodyNode = U.el("div", { class: "earn-note" }, "No loaded insider events match this filter.");
+      } else {
+        const tbody = U.el("tbody", {},
+          ...filtered.map((r) => {
+            const ci = News.insiderCodeLabel(r.transaction_code);
+            const roleTxt = News.insiderRoleCompact(r);
+            const sc = r.relevance_score;
+            const scTier = sc != null ? (sc >= 8 ? "high" : (sc >= 5 ? "mid" : "low")) : "low";
+            const validUrl = (r.url && /^https?:\/\//i.test(r.url)) ? r.url : "";
+            const nameCell = validUrl
+              ? U.el("button", {
+                  type: "button",
+                  class: "si-insider-link",
+                  title: `Open Form 4 filing (${r.accession || sym})`,
+                  onclick: () => App.api().open_url(validUrl),
+                }, r.insider_name || "Insider", " ↗")
+              : U.el("span", { class: "si-insider-name" }, r.insider_name || "Insider");
+
+            return U.el("tr", {},
+              U.el("td", { class: "num muted" }, r.date || (r.transaction_date || "").slice(0, 10) || "—"),
+              U.el("td", {},
+                nameCell,
+                roleTxt ? U.el("div", { class: "si-insider-role" }, roleTxt, r.ownership_type ? ` · ${r.ownership_type}` : "") : null
+              ),
+              U.el("td", {}, U.el("span", { class: `tag-insider-code ${ci.cls}` }, ci.short)),
+              U.el("td", { class: "num" },
+                News.formatUsdCompact(r.total_value_usd),
+                r.shares ? U.el("div", { class: "si-insider-sub num" }, `${U.big(r.shares, 1)} sh${r.price_per_share ? ` @ $${Number(r.price_per_share).toFixed(2)}` : ""}`) : null
+              ),
+              U.el("td", { class: "num" },
+                sc != null
+                  ? U.el("span", { class: `tag-insider-score ${scTier}`, title: r.score_joined ? `Joined via news_uid (${sc}/10)` : `Relevance ${sc}/10` }, `${sc}/10`)
+                  : U.el("span", { class: "muted" }, "—")
+              )
+            );
+          })
+        );
+        bodyNode = U.el("div", { class: "si-insider-table-wrap" },
+          U.el("table", { class: "si-insider-table" },
+            U.el("thead", {},
+              U.el("tr", {},
+                U.el("th", {}, "Date"),
+                U.el("th", {}, "Insider / Role"),
+                U.el("th", {}, "Type"),
+                U.el("th", {}, "Value"),
+                U.el("th", {}, "Score")
+              )
+            ),
+            tbody
+          )
+        );
+      }
+
+      const pageErrBanner = News.insiderTradesPageError
+        ? U.el("div", { class: "earn-note", style: "margin-top:6px;" }, `⚠️ ${News.insiderTradesPageError}`)
+        : null;
+
+      const moreBtn = News.insiderTradesNextCursor
+        ? U.el("div", { style: "margin-top:8px;text-align:center;" },
+            U.el("button", {
+              type: "button",
+              class: "btn sm",
+              disabled: !!News.insiderTradesLoading,
+              onclick: () => News.loadInsiderTrades(News.ticker, { append: true }),
+            }, News.insiderTradesLoading ? "Loading page…" : "Load Next Page")
+          )
+        : null;
+
+      return U.el("div", { class: "si-card si-insider-card", id: "si-insider-card" },
+        head,
+        kpiBar,
+        filterBar,
+        bodyNode,
+        pageErrBanner,
+        moreBtn
       );
     },
 
@@ -3283,8 +3820,21 @@
     renderBamsecRow(f, hintVerb = "open") {
       const showOfferingSub = f.group !== "offering" && !!f.offering_related;
       const reasonSuffix = showOfferingSub && f.offering_reason ? ` · ${f.offering_reason}` : "";
+      const insEvents = Array.isArray(f.alphai_insider_events) ? f.alphai_insider_events : [];
+      const insBadges = insEvents.map((ev) => {
+        const ci = News.insiderCodeLabel(ev.transaction_code);
+        const valTxt = ev.total_value_usd != null ? ` ${News.formatUsdCompact(ev.total_value_usd)}` : "";
+        const scTxt = ev.relevance_score != null ? ` · ${ev.relevance_score}/10` : "";
+        const ownTxt = ev.ownership_type ? ` (${ev.ownership_type})` : "";
+        const roleTxt = News.insiderRoleCompact(ev);
+        return U.el("span", {
+          class: `tag-insider-code ${ci.cls}`,
+          title: `${ev.insider_name || "Insider"}${roleTxt ? ` · ${roleTxt}` : ""}${ownTxt}: ${ci.full}${valTxt}${scTxt}`,
+        }, `${ci.short}${valTxt}${scTxt}`);
+      });
+
       return U.el("div", {
-        class: "bamsec-filing-row" + (showOfferingSub ? " is-offering-news" : ""),
+        class: "bamsec-filing-row" + (showOfferingSub ? " is-offering-news" : "") + (insBadges.length ? " is-insider-enriched" : ""),
         title: `[${f.form}] ${f.title} (${f.date})${reasonSuffix} — Click to ${hintVerb} on BamSEC`,
         onclick: () => App.api().open_url(f.url)
       },
@@ -3304,6 +3854,7 @@
             f.alphai_stage ? `ALPHAI·${String(f.alphai_stage).toUpperCase()}` : "ALPHAI"
           )
           : null,
+        ...insBadges,
         U.el("span", { class: "bamsec-filing-title" }, f.title),
         U.el("span", { class: "bamsec-filing-date" }, f.date),
         U.el("span", { class: "bamsec-filing-link" }, "↗")
@@ -3365,11 +3916,12 @@
       }, "⊞ Tabs");
 
       const alphaiBtn = News.renderAlphaiControl(data.ticker);
+      const insiderBtn = News.renderAlphaiInsiderControl(data.ticker);
 
       const head = U.el("div", { class: "bamsec-drawer-head" },
         arrow, title, badge, summaryEl,
         U.el("div", { class: "spacer" }),
-        alphaiBtn, extBtn, modeBtn
+        alphaiBtn, insiderBtn, extBtn, modeBtn
       );
       head.onclick = () => News.toggleDrawer();
 
@@ -3407,7 +3959,8 @@
       );
 
       const alphaiPanel = News.renderAlphaiFindingsPanel(data);
-      const body = U.el("div", { class: "bamsec-drawer-body" }, alphaiPanel, pillsWrap, listWrap);
+      const insiderPanel = News.renderAlphaiInsiderFindingsPanel(data);
+      const body = U.el("div", { class: "bamsec-drawer-body" }, alphaiPanel, insiderPanel, pillsWrap, listWrap);
       News.drawer.replaceChildren(head, body);
     },
 
@@ -3438,13 +3991,14 @@
       }, "Open Company Page ↗");
 
       const alphaiBtn = News.renderAlphaiControl(data.ticker);
+      const insiderBtn = News.renderAlphaiInsiderControl(data.ticker);
 
       const fullHead = U.el("div", { class: "bamsec-full-head" },
         U.el("div", {},
           U.el("div", { class: "bamsec-full-company" }, data.company || data.ticker),
           U.el("div", { class: "muted", style: "font-size:11px;margin-top:2px;" }, `${total} official SEC filings indexed on BamSEC`)
         ),
-        U.el("div", { style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap" }, alphaiBtn, searchInput, extBtn)
+        U.el("div", { style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap" }, alphaiBtn, insiderBtn, searchInput, extBtn)
       );
 
       const newsCount = all.filter((f) => News.matchesBamsecFilter(f, "news")).length;
@@ -3524,8 +4078,9 @@
       };
 
       const alphaiPanel = News.renderAlphaiFindingsPanel(data);
+      const insiderPanel = News.renderAlphaiInsiderFindingsPanel(data);
       renderResults();
-      News.fullView.replaceChildren(...[fullHead, alphaiPanel, pillsWrap, resultsWrap].filter(Boolean));
+      News.fullView.replaceChildren(...[fullHead, alphaiPanel, insiderPanel, pillsWrap, resultsWrap].filter(Boolean));
     },
 
     toggleDrawer(forceOpen) {

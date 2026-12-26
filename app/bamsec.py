@@ -24,7 +24,7 @@ OFFERING_FORMS = {"S-1", "S-1/A", "S-3", "S-3/A", "F-1", "F-1/A", "F-3", "F-3/A"
                   "424B1", "424B2", "424B3", "424B4", "424B5", "424B7", "424B8",
                   "DRS", "DRS/A", "RW", "POS AM", "POS EX", "20FR12B"}
 NEWS_FORMS = {"8-K", "8-K/A", "6-K", "6-K/A"}
-OWNERSHIP_FORMS = {"3", "4", "5", "SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A", "144"}
+OWNERSHIP_FORMS = {"3", "3/A", "4", "4/A", "5", "5/A", "SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A", "144"}
 FINANCIAL_FORMS = {"10-K", "10-K/A", "10-Q", "10-Q/A", "20-F", "20-F/A", "40-F"}
 
 
