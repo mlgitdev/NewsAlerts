@@ -1,19 +1,19 @@
 class Newsalerts < Formula
   desc "Institutional US small-cap momentum screener, tape, and news terminal"
   homepage "https://mlgitdev.github.io/NewsAlerts/"
-  version "3.12.0"
+  version "3.13.0"
   license "Apache-2.0"
 
   on_macos do
-    url "https://github.com/mlgitdev/NewsAlerts/releases/download/v3.12.0/NewsAlerts-macOS-arm64.tar.gz"
-    sha256 "717f8a7aeacd005e3ffcab3b130f537c89c3643f2c514705baae480d223ca2af"
+    url "https://github.com/mlgitdev/NewsAlerts/releases/download/v3.13.0/NewsAlerts-macOS-arm64.tar.gz"
+    sha256 "1dcc0f72192280b6cec19c52ef6819353e747973ce687d20ff3d58064a335b8a"
     depends_on "python@3.11"
   end
 
   # Architecture-independent Python + Web assets: supports both Linux x86_64 (x64) and Linux arm64 (aarch64)
   on_linux do
-    url "https://github.com/mlgitdev/NewsAlerts/releases/download/v3.12.0/NewsAlerts-Linux-x64.tar.gz"
-    sha256 "43fa82b785e09ed4a1573d26f4b68d5aef0ee6ea6bdba770cb7518e21804ec03"
+    url "https://github.com/mlgitdev/NewsAlerts/releases/download/v3.13.0/NewsAlerts-Linux-x64.tar.gz"
+    sha256 "ecb5316dad5ba175af8e70af4a48c0dbda8994bd38f3b3f09d57d09b7f50c6ef"
   end
 
   livecheck do
