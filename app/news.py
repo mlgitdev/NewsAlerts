@@ -179,6 +179,72 @@ class AlpacaNews(NewsProvider):
             return self._stories.get(story_id, {"html": "", "source_url": ""})
 
 
+class FinnhubNews(NewsProvider):
+    """Opt-in Finnhub Company News provider merged into Wire News only when BOTH
+    `news.finnhub_enabled` and `news.finnhub_news_enabled` are checked in Settings.
+    """
+
+    def __init__(self, finnhub_service, is_enabled=None, max_stories: int = 500) -> None:
+        self._svc = finnhub_service
+        self._is_enabled = is_enabled or (lambda: False)
+        self._max_stories = max_stories
+        self._stories: OrderedDict[str, dict] = OrderedDict()
+        self._lock = threading.Lock()
+        self._status = {"ok": None, "error": "", "last_ok": 0.0, "last_check": 0.0}
+
+    def status(self) -> dict:
+        if not self._is_enabled():
+            return {"ok": None, "state": "idle", "sources": [], "last_ok": 0.0, "error": ""}
+        st_svc = self._svc.get_status() if self._svc is not None else {}
+        if not st_svc.get("configured"):
+            return {"ok": None, "state": "idle", "sources": [], "last_ok": 0.0, "error": ""}
+        with self._lock:
+            st = dict(self._status)
+        ok = st.get("ok")
+        state = "online" if ok is True else ("error" if ok is False else "idle")
+        return {
+            "ok": ok,
+            "state": state,
+            "sources": ["Finnhub"] if ok is True else [],
+            "last_ok": float(st.get("last_ok") or 0.0),
+            "error": str(st.get("error") or ""),
+        }
+
+    def headlines(self, ticker: str) -> list[dict]:
+        if self._svc is None or not self._is_enabled():
+            return []
+        now = time.time()
+        res = self._svc.get_company_news(ticker)
+        if not res or not res.get("ok"):
+            if res and res.get("error_kind") != "no_key":
+                with self._lock:
+                    self._status.update(ok=False, error=str(res.get("error") or "Finnhub news error")[:80], last_check=now)
+            return []
+        items = res.get("items") or []
+        for it in items:
+            sid = it.get("id")
+            if not sid:
+                continue
+            title = str(it.get("title") or "")
+            summary = str(it.get("summary") or "")
+            link = str(it.get("link") or "")
+            body_html = f"<h4>{html.escape(title)}</h4>"
+            if summary:
+                body_html += f"<p>{html.escape(summary)}</p>"
+            with self._lock:
+                self._stories[sid] = {"html": body_html, "source_url": link}
+                self._stories.move_to_end(sid)
+                while len(self._stories) > self._max_stories:
+                    self._stories.popitem(last=False)
+        with self._lock:
+            self._status.update(ok=True, error="", last_ok=now, last_check=now)
+        return items
+
+    def story(self, story_id: str) -> dict:
+        with self._lock:
+            return self._stories.get(story_id, {"html": "", "source_url": ""})
+
+
 class CombinedNews(NewsProvider):
     """Combines multiple news feeds (Alpaca Benzinga + TradingView), deduplicating by title."""
 

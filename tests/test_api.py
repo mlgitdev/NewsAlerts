@@ -1,4 +1,7 @@
 """Unit tests for Api methods: get_quote, reset_config, get_default_config."""
+import os
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -229,12 +232,17 @@ class TestApiMethods(unittest.TestCase):
         self.assertTrue(len(state["app_dir"]) > 0)
         self.assertIsInstance(state["has_keys_toml"], bool)
 
-    @patch("os.startfile", create=True)
-    def test_open_app_dir_windows(self, mock_startfile):
-        with patch("sys.platform", "win32"):
-            res = self.api.open_app_dir()
-            self.assertTrue(res["ok"])
-            mock_startfile.assert_called_once()
+    @patch("subprocess.Popen")
+    def test_open_app_dir_windows(self, mock_popen):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_sysroot = Path(tmp) / "FakeWindows"
+            fake_sysroot.mkdir(parents=True, exist_ok=True)
+            fake_explorer = fake_sysroot / "explorer.exe"
+            fake_explorer.write_bytes(b"")
+            with patch("sys.platform", "win32"), patch.dict(os.environ, {"SystemRoot": str(fake_sysroot)}):
+                res = self.api.open_app_dir()
+                self.assertTrue(res["ok"])
+                mock_popen.assert_called_once_with([str(fake_explorer), res["path"]])
 
     @patch("subprocess.Popen")
     def test_open_app_dir_unix(self, mock_popen):

@@ -301,6 +301,11 @@ DEFAULT_CONFIG = {
         "alphai_news_min_relevance": 5,
         "alphai_news_local_cutoff": 7,
         "alphai_news_refresh": "tier",
+        "alphai_earnings_enabled": False,
+        "alphai_earnings_mode": "manual",
+        "finnhub_enabled": False,
+        "finnhub_earnings_enabled": True,
+        "finnhub_news_enabled": False,
     },
     "screens": [
         {
@@ -457,8 +462,15 @@ def _merge(base: dict, override: dict) -> dict:
         out["news"]["alphai_news_local_cutoff"] = _clamp_int(out["news"].get("alphai_news_local_cutoff", 7), 7, 1, 10)
         nref = str(out["news"].get("alphai_news_refresh", "tier") or "tier").strip().lower()
         out["news"]["alphai_news_refresh"] = nref if nref in ("tier", "manual") else "tier"
-        # Ensure raw API key is never accidentally persisted inside config.json
+        out["news"]["alphai_earnings_enabled"] = bool(out["news"].get("alphai_earnings_enabled", False))
+        aemode = str(out["news"].get("alphai_earnings_mode", "manual") or "manual").strip().lower()
+        out["news"]["alphai_earnings_mode"] = aemode if aemode in ("manual", "auto") else "manual"
+        out["news"]["finnhub_enabled"] = bool(out["news"].get("finnhub_enabled", False))
+        out["news"]["finnhub_earnings_enabled"] = bool(out["news"].get("finnhub_earnings_enabled", True))
+        out["news"]["finnhub_news_enabled"] = bool(out["news"].get("finnhub_news_enabled", False))
+        # Ensure raw API keys are never accidentally persisted inside config.json
         out["news"].pop("alphai_api_key", None)
+        out["news"].pop("finnhub_api_key", None)
     if "updates" not in out or not isinstance(out["updates"], dict):
         out["updates"] = {"check_on_startup": True, "skipped_version": ""}
     else:

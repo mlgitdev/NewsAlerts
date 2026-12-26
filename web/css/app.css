@@ -3814,3 +3814,147 @@ body.theme-glass .ainews-card {
   justify-content: center;
   padding: 6px 0 10px;
 }
+
+/* ===== Issue #186: Finnhub + AlphAI Opt-In Earnings & Finnhub Wire News ===== */
+.finnhub-settings-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.finnhub-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  color: #6ee7b7;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+.finnhub-brand-pill:hover {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(16, 185, 129, 0.65);
+}
+.earn-fh-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  margin-top: 4px;
+}
+.earn-fh-table th {
+  text-align: right;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.earn-fh-table th:first-child,
+.earn-fh-table td:first-child {
+  text-align: left;
+}
+.earn-fh-table td {
+  text-align: right;
+  padding: 5px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  color: var(--text);
+}
+.earn-fh-table tr:last-child td {
+  border-bottom: none;
+}
+.earn-ai-card {
+  border-color: rgba(139, 92, 246, 0.34);
+  background: rgba(139, 92, 246, 0.05);
+}
+.earn-ai-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.earn-verdict {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.earn-verdict.strong {
+  background: rgba(34, 201, 147, 0.2);
+  color: #6ee7b7;
+  border: 1px solid rgba(34, 201, 147, 0.48);
+}
+.earn-verdict.solid {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+}
+.earn-verdict.mixed {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+}
+.earn-verdict.weak {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.45);
+}
+.earn-guidance-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-2);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+.earn-verified-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+.earn-stale-banner {
+  margin: 6px 0;
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fcd34d;
+}
+.earn-ai-summary {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+  margin: 6px 0 4px;
+}
+.earn-ai-bullets {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.earn-ai-bullets li {
+  margin-bottom: 3px;
+}
+.news-item .src.fh,
+.news-item .prov.finnhub {
+  color: #34d399;
+}

@@ -66,7 +66,8 @@ gh attestation verify .\NewsAlerts-Setup-v3.5.1.exe --owner mlgitdev
   1. Market data & news feeds configured by the user (TradingView, Benzinga/wire endpoints, BamSEC & public SEC EDGAR `data.sec.gov` / `sec.gov` filings, Alpaca Markets short-borrow API).
   2. Optional user-configured Telegram Bot API for outbound push alerts.
   3. **User-Configured BYOK Endpoints (100% Disabled by Default / Opt-In Only):** All Bring-Your-Own-Key (BYOK) integrations are strictly disabled out of the box—NewsAlerts makes **zero** outbound requests to these endpoints unless the user explicitly enables the feature in Settings **and** supplies their own API key in local `keys.toml` (or connects OAuth in the planned Agentic AI Sidebar):
-     - `api.alphai.io` — optional AlphAI SEC Form 8-K Offering Overlay (`#153`), AlphAI AI-Scored News (`#168`), and AlphAI News-Activity Radar (`#169`).
+     - `api.alphai.io` — optional AlphAI SEC Form 8-K Offering Overlay (`#153`), AlphAI AI-Scored News (`#168`), AlphAI News-Activity Radar (`#169`), and AlphAI Filing-Read Earnings (`#186`).
+     - `finnhub.io` — optional Finnhub Free-Tier Earnings Consensus / 4-Quarter Surprises and Company News (`#186`, authenticated via `X-Finnhub-Token` header using `[finnhub].api_key` in local `keys.toml`).
      - `mcp.alphai.io` — planned optional AlphAI MCP server connector for the opt-in Agentic AI Sidebar (`#149`).
   4. Optional startup/manual update check against the public GitHub Releases API (`https://api.github.com/repos/mlgitdev/NewsAlerts/releases/latest`), which sends no personal data and can be disabled in **Settings → About**.
 

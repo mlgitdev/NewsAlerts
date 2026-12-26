@@ -16,6 +16,7 @@
     App.secrets_file = state.secrets_file || "";
     App.has_keys_toml = !!state.has_keys_toml;
     App.alphai_status = state.alphai_status || null;
+    App.finnhub_status = state.finnhub_status || null;
 
     updateMuteBtn();
     updateTelegramBtn();
@@ -111,6 +112,11 @@
       if (st && typeof st === "object") {
         App.alphai_status = st;
         if (window.News && News.onAlphaiStatus) News.onAlphaiStatus(st);
+      }
+    });
+    App.sub("finnhub_status", (st) => {
+      if (st && typeof st === "object") {
+        App.finnhub_status = st;
       }
     });
     App.sub("update_available", handleUpdateNotification);

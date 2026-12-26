@@ -88,6 +88,7 @@ class Api:
             "secrets_file": str(sec_file) if sec_file else "",
             "has_keys_toml": bool(sec_file and sec_file.is_file()),
             "alphai_status": self.get_alphai_status(),
+            "finnhub_status": self.get_finnhub_status(),
         }
 
     def get_version(self) -> dict:
@@ -265,6 +266,60 @@ class Api:
             self._app.earnings = svc
         return svc
 
+    def _finnhub_service(self):
+        svc = getattr(self._app, "finnhub", None)
+        if svc is None:
+            from .config import APP_DIR
+            from .finnhub import FinnhubService
+            svc = FinnhubService(app_dir=APP_DIR)
+            self._app.finnhub = svc
+        return svc
+
+    def get_finnhub_status(self) -> dict:
+        ncfg = self._news_cfg()
+        st = self._finnhub_service().get_status()
+        st["enabled"] = bool(ncfg.get("finnhub_enabled", False))
+        st["earnings_enabled"] = bool(ncfg.get("finnhub_earnings_enabled", True))
+        st["news_enabled"] = bool(ncfg.get("finnhub_news_enabled", False))
+        return st
+
+    def save_finnhub_key(self, api_key: str = "") -> dict:
+        st = self._finnhub_service().set_api_key(api_key)
+        full = self.get_finnhub_status()
+        full.update({k: v for k, v in st.items() if k not in ("enabled", "earnings_enabled", "news_enabled")})
+        if hasattr(self._app, "bus") and self._app.bus is not None:
+            self._app.bus.emit("finnhub_status", full)
+        return full
+
+    def test_finnhub(self, api_key: str = "") -> dict:
+        res = self._finnhub_service().validate_key(api_key=api_key)
+        st = self.get_finnhub_status()
+        if hasattr(self._app, "bus") and self._app.bus is not None:
+            self._app.bus.emit("finnhub_status", st)
+        if isinstance(res, dict):
+            res["status"] = st
+        return res
+
+    def get_earnings_alphai(self, ticker: str, force: bool = False) -> dict:
+        ncfg = self._news_cfg()
+        if ncfg.get("earnings_enabled", True) is False or not ncfg.get("alphai_earnings_enabled", False):
+            return {
+                "ok": True,
+                "disabled": True,
+                "ticker": ticker,
+                "status": self.get_alphai_status(),
+            }
+        cap = max(0, self._safe_int(ncfg.get("alphai_daily_cap"), 0))
+        res = self._alphai_service().get_earnings_analysis(
+            ticker,
+            force=bool(force),
+            cache_sec=120,
+            daily_cap_override=cap if cap > 0 else None,
+        )
+        if hasattr(self._app, "bus") and self._app.bus is not None and isinstance(res, dict) and res.get("status"):
+            self._app.bus.emit("alphai_status", self.get_alphai_status())
+        return res
+
     def get_earnings(self, ticker: str, force: bool = False) -> dict:
         ncfg = self._news_cfg()
         if ncfg.get("earnings_enabled", True) is False:
@@ -286,12 +341,24 @@ class Api:
                         news_items = list(cached[1])
             except Exception:
                 news_items = None
-        return self._earnings_service().get_earnings(
+        earn_svc = self._earnings_service()
+        payload = earn_svc.get_earnings(
             ticker,
             recency_hours=hours,
             news_items=news_items,
             force=bool(force),
         )
+        # Optional BYOK Finnhub earnings enrichment (0 calls unless both enabled & key configured)
+        if ncfg.get("finnhub_enabled", False) and ncfg.get("finnhub_earnings_enabled", True):
+            fh_svc = self._finnhub_service()
+            if fh_svc.get_status().get("configured"):
+                fh_data = fh_svc.get_earnings_enrichment(ticker, force=bool(force))
+                payload = earn_svc.apply_finnhub_enrichment(payload, fh_data, recency_hours=hours)
+        payload["finnhub_earnings_enabled"] = bool(ncfg.get("finnhub_enabled", False) and ncfg.get("finnhub_earnings_enabled", True))
+        payload["alphai_earnings_enabled"] = bool(ncfg.get("alphai_earnings_enabled", False))
+        aemode = str(ncfg.get("alphai_earnings_mode", "manual") or "manual").strip().lower()
+        payload["alphai_earnings_mode"] = aemode if aemode in ("manual", "auto") else "manual"
+        return payload
 
     def _news_cfg(self) -> dict:
         raw_cfg = None
@@ -346,6 +413,9 @@ class Api:
         st["news_local_cutoff"] = max(1, min(10, self._safe_int(ncfg.get("alphai_news_local_cutoff"), 7)))
         nref = str(ncfg.get("alphai_news_refresh", "tier") or "tier").strip().lower()
         st["news_refresh"] = nref if nref in ("tier", "manual") else "tier"
+        st["earnings_enabled"] = bool(ncfg.get("alphai_earnings_enabled", False))
+        aemode = str(ncfg.get("alphai_earnings_mode", "manual") or "manual").strip().lower()
+        st["earnings_mode"] = aemode if aemode in ("manual", "auto") else "manual"
         return st
 
     def save_alphai_key(self, api_key: str = "") -> dict:
@@ -361,7 +431,7 @@ class Api:
         st = self.get_alphai_status()
         if hasattr(self._app, "bus") and self._app.bus is not None:
             self._app.bus.emit("alphai_status", st)
-        if isinstance(res, dict) and "status" not in res:
+        if isinstance(res, dict):
             res["status"] = st
         return res
 
@@ -539,18 +609,34 @@ class Api:
     def open_app_dir(self):
         """Open the central application directory in the native OS file explorer."""
         from .config import APP_DIR
+        from pathlib import Path
         import os
         import sys
         import subprocess
         try:
-            APP_DIR.mkdir(parents=True, exist_ok=True)
-            if sys.platform == "win32":
-                os.startfile(str(APP_DIR))
-            elif sys.platform == "darwin":
-                subprocess.Popen(["open", str(APP_DIR)])
+            cfg_obj = getattr(self._app, "cfg", None)
+            cfg_path = getattr(cfg_obj, "path", None)
+            if isinstance(cfg_path, (str, Path)) and str(cfg_path).strip():
+                target = Path(cfg_path).expanduser().resolve().parent
             else:
-                subprocess.Popen(["xdg-open", str(APP_DIR)])
-            return {"ok": True, "path": str(APP_DIR)}
+                target = Path(APP_DIR).expanduser().resolve()
+            target.mkdir(parents=True, exist_ok=True)
+            norm_path = os.path.normpath(str(target))
+            if sys.platform == "win32":
+                sys_root = Path(os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows")
+                explorer = sys_root / "explorer.exe"
+                try:
+                    if explorer.is_file():
+                        subprocess.Popen([str(explorer), norm_path])
+                    else:
+                        os.startfile(norm_path)
+                except OSError:
+                    os.startfile(norm_path)
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", norm_path])
+            else:
+                subprocess.Popen(["xdg-open", norm_path])
+            return {"ok": True, "path": norm_path}
         except Exception as e:
             log.warning("open_app_dir failed: %s", e)
             return {"ok": False, "error": str(e)}

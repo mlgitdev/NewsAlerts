@@ -77,6 +77,18 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ api_key: api_key || "" }),
     }).then((r) => r.json()),
+    get_earnings_alphai: (ticker, force) => fetch(`/api/earnings/alphai?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
+    get_finnhub_status: () => fetch("/api/finnhub/status").then((r) => r.json()),
+    save_finnhub_key: (api_key) => fetch("/api/finnhub/key", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ api_key: api_key || "" }),
+    }).then((r) => r.json()),
+    test_finnhub: (api_key) => fetch("/api/test_finnhub", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ api_key: api_key || "" }),
+    }).then((r) => r.json()),
     get_stock_info: (ticker, force) => fetch(`/api/stock_info?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
     get_story: (id) => fetch(`/api/story?id=${encodeURIComponent(id)}`).then((r) => r.json()),
     get_quote: (ticker) => fetch(`/api/quote?ticker=${encodeURIComponent(ticker)}`).then((r) => r.json()),

@@ -30,6 +30,9 @@
     earningsData: null,
     earningsLoading: false,
     earningsReqId: 0,
+    earningsAlphaiData: null,
+    earningsAlphaiLoading: false,
+    earningsAlphaiReqId: 0,
     alphaiOverlay: null,
     alphaiLoading: false,
     alphaiReqId: 0,
@@ -395,9 +398,12 @@
 
       // Trigger zero-key Earnings lookup (fuses cached Wire flashes + TV schedule + SEC 8-K 2.02)
       if (News.isEarningsEnabled()) {
+        News.earningsAlphaiData = null;
+        News.earningsAlphaiLoading = false;
         News.loadEarnings(ticker, false);
       } else {
         News.earningsData = null;
+        News.earningsAlphaiData = null;
         News.updateEarningsTabHighlight();
       }
 
@@ -2672,6 +2678,10 @@
         const res = await App.api().get_earnings(ticker, !!force);
         if (reqId !== News.earningsReqId || News.ticker !== ticker) return;
         News.earningsData = res || { ok: false, error: "Empty earnings response" };
+        const cfg = (App.config && App.config.news) || {};
+        if (cfg.alphai_earnings_enabled && cfg.alphai_earnings_mode === "auto") {
+          News.loadEarningsAlphai(ticker, !!force);
+        }
       } catch (err) {
         if (reqId !== News.earningsReqId || News.ticker !== ticker) return;
         News.earningsData = { ok: false, error: String(err) };
@@ -2680,6 +2690,28 @@
           News.earningsLoading = false;
           News.updateEarningsTabHighlight();
           if (News.ticker === ticker) News.renderHead();
+          if (News.bamsecActiveTab === "earnings") News.renderEarnings();
+        }
+      }
+    },
+
+    async loadEarningsAlphai(ticker, force = false) {
+      if (!ticker) return;
+      const cfg = (App.config && App.config.news) || {};
+      if (!cfg.alphai_earnings_enabled) return;
+      const reqId = ++News.earningsAlphaiReqId;
+      News.earningsAlphaiLoading = true;
+      if (News.bamsecActiveTab === "earnings") News.renderEarnings();
+      try {
+        const res = await App.api().get_earnings_alphai(ticker, !!force);
+        if (reqId !== News.earningsAlphaiReqId || News.ticker !== ticker) return;
+        News.earningsAlphaiData = res || { ok: false, error: "Empty AlphAI earnings response" };
+      } catch (err) {
+        if (reqId !== News.earningsAlphaiReqId || News.ticker !== ticker) return;
+        News.earningsAlphaiData = { ok: false, error: String(err) };
+      } finally {
+        if (reqId === News.earningsAlphaiReqId) {
+          News.earningsAlphaiLoading = false;
           if (News.bamsecActiveTab === "earnings") News.renderEarnings();
         }
       }
@@ -2756,12 +2788,26 @@
       const secFilings = Array.isArray(d.sec_filings) ? d.sec_filings : [];
       const sources = Array.isArray(d.sources) ? d.sources : [];
 
+      const cfgNews = (App.config && App.config.news) || {};
+      const aiEarnEnabled = !!cfgNews.alphai_earnings_enabled;
+      const aiEarnBtn = aiEarnEnabled
+        ? U.el("button", {
+            type: "button",
+            class: "btn sm",
+            id: "btn-earnings-alphai-enrich",
+            disabled: !!News.earningsAlphaiLoading,
+            title: "Fetch AlphAI structured filing-read earnings analysis (verdict, guidance & verified numbers)",
+            onclick: () => News.loadEarningsAlphai(News.ticker, true),
+          }, News.earningsAlphaiLoading ? "Analyzing…" : (News.earningsAlphaiData ? "↻ AlphAI" : "✦ Enrich Earnings"))
+        : null;
+
       // Top telemetry bar
       const topBar = U.el("div", { class: "earn-top-bar" },
         ...sources.map((s) => U.el("span", { class: "earn-src-pill" }, s)),
         U.el("span", { class: "earn-src-pill", title: "Window synced to Wire News recency_hours" }, `Window: ${win.recency_hours || App.config.news.recency_hours || 12}h`),
         d.cached ? U.el("span", { class: "earn-src-pill" }, "cached") : null,
         U.el("div", { class: "spacer" }),
+        aiEarnBtn,
         U.el("button", {
           type: "button",
           class: "btn sm",
@@ -2919,11 +2965,148 @@
           : U.el("div", { class: "earn-note" }, "No SEC Form 8-K Item 2.02 or Form 6-K earnings releases found for this symbol (normal for ETFs or newly listed issuers).")
       );
 
+      // Optional Finnhub 4-Quarter Surprises Card (only when Finnhub enrichment is active)
+      let finnhubCard = null;
+      const fh = d.finnhub || null;
+      if (fh && fh.active) {
+        if (!fh.ok) {
+          finnhubCard = U.el("div", { class: "earn-card", id: "earnings-finnhub-card" },
+            U.el("div", { class: "earn-card-head" },
+              U.el("span", { class: "earn-card-title" }, "📈 Finnhub 4-Quarter Surprises"),
+              U.el("span", { class: "earn-card-sub", style: "margin-left:auto" }, "Opt-In BYOK")
+            ),
+            U.el("div", { class: "earn-note" }, `⚠️ ${fh.error || "Finnhub earnings temporarily unavailable."}`)
+          );
+        } else if (Array.isArray(fh.surprises) && fh.surprises.length) {
+          finnhubCard = U.el("div", { class: "earn-card", id: "earnings-finnhub-card" },
+            U.el("div", { class: "earn-card-head" },
+              U.el("span", { class: "earn-card-title" }, `📈 Finnhub 4-Quarter Surprises (${fh.surprises.length}Q)`),
+              U.el("span", { class: "earn-card-sub", style: "margin-left:auto" }, fh.cached ? "Finnhub · cached" : "Finnhub · live")
+            ),
+            U.el("table", { class: "earn-fh-table" },
+              U.el("thead", {},
+                U.el("tr", {},
+                  U.el("th", {}, "Quarter"),
+                  U.el("th", {}, "Actual"),
+                  U.el("th", {}, "Est."),
+                  U.el("th", {}, "Diff"),
+                  U.el("th", {}, "Surprise")
+                )
+              ),
+              U.el("tbody", {},
+                ...fh.surprises.map((q) => {
+                  const cls = outcomeCls(q.outcome);
+                  const diffStr = q.surprise != null && Number.isFinite(Number(q.surprise))
+                    ? `${Number(q.surprise) > 0 ? "+" : ""}${Number(q.surprise).toFixed(2)}`
+                    : "—";
+                  return U.el("tr", {},
+                    U.el("td", {}, q.label || q.period || "—"),
+                    U.el("td", { class: cls }, fmtEps(q.actual)),
+                    U.el("td", {}, fmtEps(q.estimate)),
+                    U.el("td", { class: cls }, diffStr),
+                    U.el("td", { class: cls }, fmtSurp(q.surprise_pct))
+                  );
+                })
+              )
+            )
+          );
+        }
+      }
+
+      // Optional AlphAI Filing-Read Analysis Card (visually separate from consensus Beat/Miss)
+      let alphaiCard = null;
+      if (aiEarnEnabled) {
+        const ae = News.earningsAlphaiData;
+        const parseIsoAge = (iso) => {
+          if (!iso) return "";
+          const ms = Date.parse(iso);
+          if (!Number.isFinite(ms)) return "";
+          return `Filed ${U.ago(ms / 1000)}`;
+        };
+        if (News.earningsAlphaiLoading && !ae) {
+          alphaiCard = U.el("div", { class: "earn-card earn-ai-card", id: "earnings-alphai-card" },
+            U.el("div", { class: "earn-card-head" },
+              U.el("span", { class: "earn-card-title" }, "✦ AlphAI Filing-Read Analysis"),
+              U.el("span", { class: "earn-card-sub", style: "margin-left:auto" }, "Reading 8-K / 6-K…")
+            )
+          );
+        } else if (!ae) {
+          alphaiCard = U.el("div", { class: "earn-card earn-ai-card", id: "earnings-alphai-card" },
+            U.el("div", { class: "earn-card-head" },
+              U.el("span", { class: "earn-card-title" }, "✦ AlphAI Filing-Read Analysis"),
+              U.el("span", { class: "earn-card-sub", style: "margin-left:auto" }, "On-Demand (0 quota spent)")
+            ),
+            U.el("div", { class: "earn-note" }, "Click ✦ Enrich Earnings above to load AlphAI's structured filing verdict, guidance comparison, and document verification (separate from consensus Beat/Miss).")
+          );
+        } else if (ae.disabled) {
+          alphaiCard = null;
+        } else if (!ae.ok) {
+          alphaiCard = U.el("div", { class: "earn-card earn-ai-card", id: "earnings-alphai-card" },
+            U.el("div", { class: "earn-card-head" },
+              U.el("span", { class: "earn-card-title" }, "✦ AlphAI Filing-Read Analysis"),
+              U.el("span", { class: "earn-card-sub", style: "margin-left:auto" }, "Opt-In BYOK")
+            ),
+            U.el("div", { class: "earn-note" }, `⚠️ ${ae.error || ae.message || "AlphAI earnings unavailable."}`)
+          );
+        } else if (ae.empty) {
+          alphaiCard = U.el("div", { class: "earn-card earn-ai-card", id: "earnings-alphai-card" },
+            U.el("div", { class: "earn-card-head" },
+              U.el("span", { class: "earn-card-title" }, "✦ AlphAI Filing-Read Analysis"),
+              U.el("span", { class: "earn-card-sub", style: "margin-left:auto" }, "No filing read")
+            ),
+            U.el("div", { class: "earn-note" }, "No AlphAI earnings filing analysis available for this symbol (HTTP 204 / no reports).")
+          );
+        } else {
+          const metaBits = [];
+          if (ae.matched_report_period) metaBits.push(ae.matched_report_period);
+          if (ae.matched_report_form) metaBits.push(ae.matched_report_form);
+          if (ae.matched_report_session) {
+            metaBits.push(ae.matched_report_session);
+          } else if (ae.matched_report_at) {
+            const filedAge = parseIsoAge(ae.matched_report_at);
+            if (filedAge) metaBits.push(filedAge);
+          }
+          if (ae.cached) metaBits.push("cached");
+
+          const badges = [];
+          if (ae.verdict) {
+            badges.push(U.el("span", { class: `earn-verdict ${ae.verdict}`, title: "AlphAI filing-read verdict (separate from consensus Beat/Miss)" }, `Filing Verdict: ${ae.verdict.toUpperCase()}`));
+          }
+          if (ae.vs_prior_guidance) {
+            badges.push(U.el("span", { class: "earn-guidance-pill", title: "Performance vs. company's prior guidance" }, `vs Guidance: ${ae.vs_prior_guidance}`));
+          }
+          if (ae.numbers_verified === true) {
+            badges.push(U.el("span", { class: "earn-verified-pill", title: "Numbers cross-checked directly against the SEC filing document" }, "✓ Verified from Filing"));
+          }
+
+          const staleWarn = ae.stale_read_mismatch
+            ? U.el("div", { class: "earn-stale-banner" },
+                `⚠️ Latest filing read matches prior report${ae.matched_report_period ? ` (${ae.matched_report_period})` : ""} — analysis for the newest filing is still pending.`
+              )
+            : null;
+
+          const bullets = Array.isArray(ae.highlights) && ae.highlights.length
+            ? U.el("ul", { class: "earn-ai-bullets" }, ...ae.highlights.map((h) => U.el("li", {}, h)))
+            : null;
+
+          alphaiCard = U.el("div", { class: "earn-card earn-ai-card", id: "earnings-alphai-card" },
+            U.el("div", { class: "earn-card-head" },
+              U.el("span", { class: "earn-card-title" }, "✦ AlphAI Filing-Read Analysis"),
+              U.el("span", { class: "earn-card-sub", style: "margin-left:auto" }, metaBits.join(" · ") || "Filing Analysis")
+            ),
+            staleWarn,
+            badges.length ? U.el("div", { class: "earn-ai-badges" }, ...badges) : null,
+            ae.summary ? U.el("div", { class: "earn-ai-summary" }, ae.summary) : null,
+            bullets
+          );
+        }
+      }
+
       const errNote = (Array.isArray(d.errors) && d.errors.length)
         ? U.el("div", { class: "earn-note" }, `⚠️ Partial source warning: ${d.errors.join(" · ")}`)
         : null;
 
-      host.replaceChildren(...[topBar, heroCard, flashCard, schedCard, secCard, errNote].filter(Boolean));
+      host.replaceChildren(...[topBar, heroCard, finnhubCard, alphaiCard, flashCard, schedCard, secCard, errNote].filter(Boolean));
     },
 
     async loadStockInfo(ticker, force = false) {
@@ -3415,10 +3598,13 @@
       const frag = document.createDocumentFragment();
       for (const it of items) {
         const hot = Date.now() / 1000 - it.published < 3600;
-        const prov = it.provider === "benzinga" ? "benzinga" : (it.source || it.provider);
+        const prov = it.provider === "benzinga" ? "benzinga" : (it.provider === "finnhub" ? "finnhub" : (it.source || it.provider));
+        const provLabel = it.provider === "finnhub"
+          ? ((it.source && it.source.toLowerCase() !== "finnhub") ? `${it.source} · Finnhub` : "Finnhub")
+          : (it.source || it.provider);
         const el = U.el("div", { class: "news-item" + (freshIds.has(it.id) ? " fresh" : "") + (News.open.has(it.id) ? " open" : ""), "data-id": it.id, "data-link": it.link },
           U.el("div", { class: "news-meta" },
-            U.el("span", { class: "prov " + prov }, it.source || it.provider),
+            U.el("span", { class: "prov " + prov }, provLabel),
             U.el("span", { class: "num" }, U.timeET(it.published, false) + " ET"),
             U.el("span", { class: "age" + (hot ? " hot" : "") }, U.ago(it.published))),
           U.el("div", { class: "news-title" }, it.title),
