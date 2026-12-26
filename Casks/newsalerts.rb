@@ -3,8 +3,8 @@
 # self-submission notability is met (>=225 stars, >=90 forks, or >=90 watchers) + notarization.
 # Once unparked, always follow: https://github.com/Homebrew/homebrew-cask/blob/HEAD/CONTRIBUTING.md#adding-a-cask
 cask "newsalerts" do
-  version "3.11.0"
-  sha256 "221293f4e3ca74fe1479ed67624055d2fa4402e366f5a9f8f26cf9e93f0d2bd9"
+  version "3.12.0"
+  sha256 "b5569117f33ba9c0bcf2404b227b3c1def5e0f7f11a73f53977824b4dc0db740"
 
   url "https://github.com/mlgitdev/NewsAlerts/releases/download/v#{version}/NewsAlerts-macOS-arm64.dmg",
       verified: "github.com/mlgitdev/NewsAlerts/"
