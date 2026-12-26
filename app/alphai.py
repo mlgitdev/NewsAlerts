@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import OrderedDict, deque
 import copy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 import json
 import logging
@@ -18,6 +18,7 @@ import re
 import threading
 import time
 from typing import Any, Callable
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -25,6 +26,8 @@ from .config import APP_DIR, find_secrets_file, read_secret_value, save_secret_v
 from .version import get_version
 
 log = logging.getLogger(__name__)
+
+NY_TZ = ZoneInfo("America/New_York")
 
 ALPHAI_BASE_URL = "https://api.alphai.io"
 ALPHAI_SIGNUP_URL = "https://alphai.io/auth/register?returnUrl=%2Faccount%2Fapi-keys"
@@ -596,6 +599,8 @@ class AlphAIService:
         self._max_radar_cache = 64
         self._news_cache: OrderedDict[str, tuple[float, float, dict[str, Any]]] = OrderedDict()
         self._max_news_cache = 128
+        self._earnings_cache: OrderedDict[str, tuple[float, float, dict[str, Any]]] = OrderedDict()
+        self._max_earnings_cache = 128
         self._burst_window: deque[float] = deque()
         self._quota_path = self._app_dir / "alphai_quota.json"
 
@@ -729,6 +734,7 @@ class AlphAIService:
             self._cache.clear()
             self._radar_cache.clear()
             self._news_cache.clear()
+            self._earnings_cache.clear()
             self._state["burst_until"] = 0.0
             self._state["daily_exhausted_until"] = 0.0
             self._state["last_error"] = ""
@@ -1857,3 +1863,339 @@ class AlphAIService:
                 while len(self._news_cache) > self._max_news_cache:
                     self._news_cache.popitem(last=False)
             return payload
+
+    def get_earnings_calendar(
+        self,
+        tickers: list[str] | tuple[str, ...] | str,
+        *,
+        from_date: str,
+        to_date: str = "",
+        detail: str = "full",
+        force: bool = False,
+        daily_cap_override: int | None = None,
+    ) -> dict[str, Any]:
+        """Batch-query AlphAI earnings calendar (`GET /api/calendar/earnings/`, up to 50 tickers).
+
+        Enforces AlphAI's exclusive `to_date` contract (auto-bumps `to_date = from_date + 1d`
+        if `to_date <= from_date` to avoid HTTP 400) and handles `session: null` gracefully.
+        """
+        clean_tickers = normalize_radar_tickers(tickers)[:50]
+        if not clean_tickers:
+            return {"ok": False, "error_kind": "invalid_ticker", "error": "No valid tickers provided.", "results": []}
+
+        try:
+            start_d = datetime.strptime(str(from_date or "").strip()[:10], "%Y-%m-%d").date()
+        except ValueError:
+            start_d = datetime.fromtimestamp(self._now(), tz=NY_TZ).date()
+        try:
+            end_d = datetime.strptime(str(to_date or "").strip()[:10], "%Y-%m-%d").date() if to_date else (start_d + timedelta(days=1))
+        except ValueError:
+            end_d = start_d + timedelta(days=1)
+        # Exclusive to_date contract: to_date MUST be strictly > from_date
+        if end_d <= start_d:
+            end_d = start_d + timedelta(days=1)
+
+        from_s = start_d.isoformat()
+        to_s = end_d.isoformat()
+        clean_detail = "full" if str(detail or "full").strip().lower() == "full" else "summary"
+
+        with self._lock:
+            self._rollover_if_new_day_locked()
+            now = self._now()
+            key, blocked = self._check_quota_locked(now, daily_cap_override=daily_cap_override)
+            if blocked is not None:
+                return {
+                    "ok": False,
+                    "error_kind": blocked["error_kind"],
+                    "error": blocked["error"],
+                    "rate_limited": bool(blocked.get("rate_limited")),
+                    "retry_after": blocked.get("retry_after"),
+                    "results": [],
+                    "status": self.get_status(daily_cap_override=daily_cap_override),
+                }
+
+        url = f"{self._base_url}/api/calendar/earnings/"
+        params = {
+            "ticker": ",".join(clean_tickers),
+            "from_date": from_s,
+            "to_date": to_s,
+            "detail": clean_detail,
+        }
+        try:
+            r = requests.get(url, params=params, headers=self._headers(key), timeout=self._timeout, allow_redirects=False)
+        except requests.Timeout:
+            return {"ok": False, "error_kind": "timeout", "error": "AlphAI Earnings Calendar timed out.", "results": [], "status": self.get_status(daily_cap_override=daily_cap_override)}
+        except requests.RequestException as e:
+            return {"ok": False, "error_kind": "network", "error": f"AlphAI Earnings Calendar network error ({type(e).__name__}).", "results": [], "status": self.get_status(daily_cap_override=daily_cap_override)}
+
+        if 300 <= r.status_code < 400:
+            return {"ok": False, "error_kind": "redirect_blocked", "error": f"AlphAI redirect HTTP {r.status_code} blocked.", "results": [], "status": self.get_status(daily_cap_override=daily_cap_override)}
+
+        with self._lock:
+            now_after = self._now()
+            self._rollover_if_new_day_locked()
+            self._apply_rate_headers_locked(r.headers, now_after)
+            if r.status_code == 429:
+                rl = self._handle_429_locked(r, now_after, ticker="")
+                return {"ok": False, "error_kind": "rate_limited", "rate_limited": True, "retry_after": rl.get("retry_after"), "error": rl["error"], "results": [], "status": self.get_status(daily_cap_override=daily_cap_override)}
+            if r.status_code in (401, 403):
+                msg = f"Invalid or unauthorized AlphAI API key (HTTP {r.status_code})."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return {"ok": False, "error_kind": "auth", "error": msg, "results": [], "status": self.get_status(daily_cap_override=daily_cap_override)}
+            if r.status_code != 200:
+                msg = f"AlphAI Earnings Calendar returned HTTP {r.status_code}."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return {"ok": False, "error_kind": "upstream_error", "error": msg, "results": [], "status": self.get_status(daily_cap_override=daily_cap_override)}
+
+            self._state["local_calls_today"] = int(self._state.get("local_calls_today") or 0) + 1
+            self._burst_window.append(now_after)
+            self._state["last_error"] = ""
+            self._save_quota_state_locked()
+
+        try:
+            data = r.json()
+        except Exception:
+            return {"ok": False, "error_kind": "parse_error", "error": "AlphAI Earnings Calendar returned invalid JSON.", "results": [], "status": self.get_status(daily_cap_override=daily_cap_override)}
+
+        raw_list = data.get("results") if isinstance(data, dict) else (data if isinstance(data, list) else [])
+        results: list[dict[str, Any]] = []
+        if isinstance(raw_list, list):
+            for row in raw_list:
+                if not isinstance(row, dict):
+                    continue
+                sess_raw = row.get("session")
+                sess_clean = str(sess_raw).strip().upper() if isinstance(sess_raw, str) and sess_raw.strip() else ""
+                results.append({
+                    "ticker": str(row.get("ticker") or row.get("symbol") or "").strip().upper(),
+                    "uid": str(row.get("uid") or "").strip(),
+                    "form": str(row.get("form") or "").strip(),
+                    "period": str(row.get("period") or "").strip(),
+                    "session": sess_clean,
+                    "reported_at": str(row.get("reported_at") or "").strip(),
+                    "report_date": str(row.get("report_date") or row.get("date") or "").strip(),
+                })
+        return {
+            "ok": True,
+            "from_date": from_s,
+            "to_date": to_s,
+            "results": results,
+            "total": len(results),
+            "status": self.get_status(daily_cap_override=daily_cap_override),
+        }
+
+    def get_earnings_analysis(
+        self,
+        ticker: str,
+        *,
+        force: bool = False,
+        cache_sec: int = 120,
+        daily_cap_override: int | None = None,
+    ) -> dict[str, Any]:
+        """Fetch AlphAI structured filing-read earnings analysis (`GET /api/symbols/{ticker}/earnings/`).
+
+        Honors all verified AlphAI contract invariants (#173 / #186):
+          - Handles HTTP 204 No Content & empty `reports: []` cleanly as valid empty state.
+          - Matches `report_read.uid` strictly against `reports[].uid` so prior quarter's read is never mislabeled.
+          - Keeps `analysis.verdict` & `analysis.vs_prior_guidance` separate from consensus beat/miss.
+          - Surfaces `numbers_verified: True` ONLY when `analysis.numbers_verified_from_document is True`.
+          - Handles `session: null` gracefully via `reported_at`.
+        """
+        sym_list = normalize_radar_tickers(ticker) if ticker else []
+        sym = sym_list[0] if sym_list else ""
+        if not sym:
+            return {"ok": False, "ticker": "", "error_kind": "invalid_ticker", "error": "Invalid ticker symbol."}
+
+        ttl_sec = max(15.0, min(3600.0, float(cache_sec or 120)))
+
+        def _err(kind: str, msg: str, *, rate_limited: bool = False, retry_after: int | None = None, status_code: int | None = None):
+            st = self.get_status(daily_cap_override=daily_cap_override)
+            out: dict[str, Any] = {
+                "ok": False,
+                "ticker": sym,
+                "error_kind": kind,
+                "error": msg,
+                "message": msg,
+                "status": st,
+            }
+            if rate_limited:
+                out["rate_limited"] = True
+            if retry_after is not None:
+                out["retry_after"] = retry_after
+            if status_code is not None:
+                out["status_code"] = status_code
+            return out
+
+        with self._lock:
+            self._rollover_if_new_day_locked()
+            now = self._now()
+            if not force:
+                hit = self._earnings_cache.get(sym)
+                if hit and (now - hit[0] < hit[1]):
+                    self._earnings_cache.move_to_end(sym)
+                    cached = copy.deepcopy(hit[2])
+                    cached["cached"] = True
+                    cached["status"] = self.get_status(daily_cap_override=daily_cap_override)
+                    return cached
+
+            key, blocked = self._check_quota_locked(now, daily_cap_override=daily_cap_override)
+            if blocked is not None:
+                return _err(
+                    blocked["error_kind"],
+                    blocked["error"],
+                    rate_limited=bool(blocked.get("rate_limited")),
+                    retry_after=blocked.get("retry_after"),
+                )
+
+        url = f"{self._base_url}/api/symbols/{sym}/earnings/"
+        try:
+            r = requests.get(url, headers=self._headers(key), timeout=self._timeout, allow_redirects=False)
+        except requests.Timeout:
+            return _err("timeout", "AlphAI Earnings request timed out.")
+        except requests.RequestException as e:
+            return _err("network", f"AlphAI Earnings network error ({type(e).__name__}).")
+
+        if 300 <= r.status_code < 400:
+            return _err("redirect_blocked", f"AlphAI redirect HTTP {r.status_code} blocked.", status_code=r.status_code)
+
+        with self._lock:
+            now_after = self._now()
+            self._rollover_if_new_day_locked()
+            self._apply_rate_headers_locked(r.headers, now_after)
+
+            if r.status_code == 429:
+                rl = self._handle_429_locked(r, now_after, ticker=sym)
+                return _err("rate_limited", rl["error"], rate_limited=True, retry_after=rl.get("retry_after"), status_code=429)
+
+            if r.status_code in (401, 403):
+                msg = f"Invalid or unauthorized AlphAI API key (HTTP {r.status_code})."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err("auth", msg, status_code=r.status_code)
+
+            if r.status_code == 204:
+                self._state["local_calls_today"] = int(self._state.get("local_calls_today") or 0) + 1
+                self._burst_window.append(now_after)
+                self._state["last_error"] = ""
+                self._save_quota_state_locked()
+                empty_payload = {
+                    "ok": True,
+                    "ticker": sym,
+                    "empty": True,
+                    "cached": False,
+                    "reports": [],
+                    "uid_matched": False,
+                    "stale_read_mismatch": False,
+                    "numbers_verified": False,
+                    "status": self.get_status(daily_cap_override=daily_cap_override),
+                }
+                self._earnings_cache[sym] = (now_after, ttl_sec, copy.deepcopy(empty_payload))
+                self._earnings_cache.move_to_end(sym)
+                while len(self._earnings_cache) > self._max_earnings_cache:
+                    self._earnings_cache.popitem(last=False)
+                return empty_payload
+
+            if r.status_code != 200:
+                msg = f"AlphAI Earnings returned HTTP {r.status_code}."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err("upstream_error", msg, status_code=r.status_code)
+
+            self._state["local_calls_today"] = int(self._state.get("local_calls_today") or 0) + 1
+            self._burst_window.append(now_after)
+            self._state["last_error"] = ""
+            self._save_quota_state_locked()
+
+        try:
+            data = r.json()
+        except Exception:
+            return _err("parse_error", "AlphAI Earnings returned invalid JSON.")
+
+        if not isinstance(data, dict):
+            return _err("parse_error", "AlphAI Earnings returned unexpected payload shape.")
+
+        raw_reports = data.get("reports")
+        reports: list[dict[str, Any]] = []
+        if isinstance(raw_reports, list):
+            for rep in raw_reports:
+                if not isinstance(rep, dict):
+                    continue
+                sess_raw = rep.get("session")
+                sess_clean = str(sess_raw).strip().upper() if isinstance(sess_raw, str) and sess_raw.strip() else ""
+                reports.append({
+                    "uid": str(rep.get("uid") or "").strip(),
+                    "period": str(rep.get("period") or rep.get("fiscal_period") or "").strip(),
+                    "form": str(rep.get("form") or rep.get("filing_type") or "").strip(),
+                    "reported_at": str(rep.get("reported_at") or rep.get("filed_at") or "").strip(),
+                    "session": sess_clean,
+                    "url": _sanitize_http_url(rep.get("url") or rep.get("filing_url")),
+                })
+
+        report_read = data.get("report_read") if isinstance(data.get("report_read"), dict) else None
+        if not reports and not report_read:
+            payload = {
+                "ok": True,
+                "ticker": sym,
+                "empty": True,
+                "cached": False,
+                "reports": [],
+                "uid_matched": False,
+                "stale_read_mismatch": False,
+                "numbers_verified": False,
+                "status": self.get_status(daily_cap_override=daily_cap_override),
+            }
+        else:
+            latest_rep = reports[0] if reports else {}
+            read_uid = str((report_read or {}).get("uid") or "").strip()
+            matched_rep = next((rep for rep in reports if rep["uid"] and rep["uid"] == read_uid), None) if read_uid else None
+            latest_uid = str(latest_rep.get("uid") or "").strip()
+
+            uid_matched = bool(read_uid and matched_rep is not None)
+            stale_read_mismatch = bool(
+                report_read is not None
+                and latest_uid
+                and read_uid != latest_uid
+            )
+
+            analysis = (report_read or {}).get("analysis")
+            if not isinstance(analysis, dict):
+                analysis = {}
+            verdict_raw = str(analysis.get("verdict") or "").strip().lower()
+            verdict = verdict_raw if verdict_raw in ("strong", "solid", "mixed", "weak") else ""
+            vs_guidance = str(analysis.get("vs_prior_guidance") or "").strip()
+            summary = str(analysis.get("summary") or analysis.get("headline") or "").strip()[:600]
+            highlights_raw = analysis.get("highlights") or analysis.get("key_points") or []
+            highlights = [str(x).strip()[:240] for x in highlights_raw[:5] if str(x or "").strip()] if isinstance(highlights_raw, list) else []
+            numbers_verified = analysis.get("numbers_verified_from_document") is True
+
+            payload = {
+                "ok": True,
+                "ticker": sym,
+                "empty": False,
+                "cached": False,
+                "reports": reports[:6],
+                "latest_report": latest_rep,
+                "report_read_uid": read_uid,
+                "uid_matched": uid_matched,
+                "stale_read_mismatch": stale_read_mismatch,
+                "matched_report_period": (matched_rep or {}).get("period") or "",
+                "matched_report_form": (matched_rep or {}).get("form") or (latest_rep.get("form") or ""),
+                "matched_report_at": (matched_rep or {}).get("reported_at") or (latest_rep.get("reported_at") or ""),
+                "matched_report_session": (matched_rep or {}).get("session") or (latest_rep.get("session") or ""),
+                "verdict": verdict,
+                "vs_prior_guidance": vs_guidance,
+                "summary": summary,
+                "highlights": highlights,
+                "numbers_verified": numbers_verified,
+                "has_analysis": bool(verdict or vs_guidance or summary or highlights),
+                "timestamp": now_after,
+                "status": self.get_status(daily_cap_override=daily_cap_override),
+            }
+
+        with self._lock:
+            self._earnings_cache[sym] = (now_after, ttl_sec, copy.deepcopy(payload))
+            self._earnings_cache.move_to_end(sym)
+            while len(self._earnings_cache) > self._max_earnings_cache:
+                self._earnings_cache.popitem(last=False)
+        return payload

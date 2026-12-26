@@ -960,3 +960,117 @@ class EarningsService:
             has_recent_wire_flash=recent_wire,
         )
         return out
+
+    def apply_finnhub_enrichment(
+        self,
+        base_payload: dict[str, Any],
+        finnhub_data: dict[str, Any] | None,
+        *,
+        recency_hours: int = 12,
+    ) -> dict[str, Any]:
+        """Overlay optional Finnhub consensus actuals & 4Q surprises onto a zero-key earnings payload."""
+        if not base_payload or not isinstance(base_payload, dict):
+            return base_payload
+        if not finnhub_data or not isinstance(finnhub_data, dict):
+            return base_payload
+        out = dict(base_payload)
+        if not finnhub_data.get("ok"):
+            out["finnhub"] = {
+                "active": True,
+                "ok": False,
+                "error": str(finnhub_data.get("error") or "Finnhub earnings unavailable"),
+                "rate_limited": bool(finnhub_data.get("rate_limited")),
+                "surprises": [],
+            }
+            return out
+
+        sources = list(out.get("sources") or [])
+        if "Finnhub" not in sources:
+            sources.append("Finnhub")
+        out["sources"] = sources
+
+        latest = dict(out.get("latest") or {})
+        sched = dict(out.get("schedule") or {})
+        fh_latest = finnhub_data.get("latest_calendar") if isinstance(finnhub_data.get("latest_calendar"), dict) else None
+        fh_upcoming = finnhub_data.get("upcoming_calendar") if isinstance(finnhub_data.get("upcoming_calendar"), dict) else None
+        surprises = finnhub_data.get("surprises") if isinstance(finnhub_data.get("surprises"), list) else []
+
+        # Promote Finnhub consensus actuals when fresher or when TradingView actuals are missing/stale
+        if fh_latest and fh_latest.get("actual_reported"):
+            cur_date = str(latest.get("release_date") or "")
+            fh_date = str(fh_latest.get("date") or "")
+            use_fh = (
+                not latest.get("actual_reported")
+                or bool(latest.get("tv_actuals_stale"))
+                or (fh_date and (not cur_date or fh_date >= cur_date))
+            )
+            if use_fh:
+                if fh_latest.get("eps_actual") is not None:
+                    latest["eps_actual"] = fh_latest["eps_actual"]
+                    if fh_latest.get("eps_estimate") is not None:
+                        latest["eps_estimate"] = fh_latest["eps_estimate"]
+                    latest["eps_outcome"] = _classify_verb("", latest.get("eps_actual"), latest.get("eps_estimate"))
+                    latest["eps_surprise_pct"] = _compute_surprise_pct(latest.get("eps_actual"), latest.get("eps_estimate"))
+                    latest["actual_reported"] = True
+                    latest["actuals_source"] = "Finnhub"
+                    latest["tv_actuals_stale"] = False
+                if fh_latest.get("revenue_actual") is not None:
+                    latest["revenue_actual"] = fh_latest["revenue_actual"]
+                    if fh_latest.get("revenue_estimate") is not None:
+                        latest["revenue_estimate"] = fh_latest["revenue_estimate"]
+                    latest["revenue_outcome"] = _classify_verb("", latest.get("revenue_actual"), latest.get("revenue_estimate"))
+                    latest["revenue_surprise_pct"] = _compute_surprise_pct(latest.get("revenue_actual"), latest.get("revenue_estimate"))
+                    latest["actual_reported"] = True
+                    if not latest.get("actuals_source"):
+                        latest["actuals_source"] = "Finnhub"
+                if fh_date and not cur_date:
+                    latest["release_date"] = fh_date
+                if fh_latest.get("session") and not latest.get("session"):
+                    latest["session"] = fh_latest["session"]
+
+        # Backfill upcoming schedule if TradingView has no upcoming date
+        if fh_upcoming and fh_upcoming.get("date") and not sched.get("next_report_date"):
+            sched["next_report_date"] = fh_upcoming["date"]
+            if fh_upcoming.get("session"):
+                sched["next_session"] = fh_upcoming["session"]
+            if sched.get("next_report_ts") is None:
+                try:
+                    d_obj = datetime.strptime(fh_upcoming["date"][:10], "%Y-%m-%d")
+                    hr = 8 if fh_upcoming.get("session") == "BMO" else (16 if fh_upcoming.get("session") == "AMC" else 12)
+                    sched["next_report_ts"] = d_obj.replace(hour=hr, minute=0, tzinfo=NY_TZ).timestamp()
+                except Exception:
+                    pass
+            if fh_upcoming.get("eps_estimate") is not None and sched.get("eps_estimate_next") is None:
+                sched["eps_estimate_next"] = fh_upcoming["eps_estimate"]
+            if fh_upcoming.get("revenue_estimate") is not None and sched.get("revenue_estimate_next") is None:
+                sched["revenue_estimate_next"] = fh_upcoming["revenue_estimate"]
+
+        out["latest"] = latest
+        out["schedule"] = sched
+        out["finnhub"] = {
+            "active": True,
+            "ok": True,
+            "cached": bool(finnhub_data.get("cached")),
+            "latest_calendar": fh_latest,
+            "upcoming_calendar": fh_upcoming,
+            "surprises": surprises,
+        }
+
+        now = self._now()
+        hours = max(1, min(168, int(recency_hours or 12)))
+        sec_f = latest.get("sec_filing") or {}
+        sec_ts = _safe_float(sec_f.get("acceptance_ts"))
+        has_recent_8k = bool(sec_ts is not None and -300.0 <= (now - sec_ts) <= (hours * 3600.0))
+        recent_wire = any(bool(f.get("in_window")) for f in (out.get("wire_flashes") or []))
+        out["window"] = compute_window_state(
+            now_ts=now,
+            recency_hours=hours,
+            latest_release_ts=_safe_float(latest.get("release_ts")),
+            next_report_ts=_safe_float(sched.get("next_report_ts")),
+            next_session=str(sched.get("next_session") or ""),
+            actual_reported=bool(latest.get("actual_reported")),
+            eps_outcome=str(latest.get("eps_outcome") or ""),
+            has_recent_8k_202=has_recent_8k,
+            has_recent_wire_flash=recent_wire,
+        )
+        return out

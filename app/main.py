@@ -14,7 +14,8 @@ try:
     from .borrow import BorrowService
     from .config import APP_DIR, Config
     from .earnings import EarningsService
-    from .news import AlpacaNews, CombinedNews, NewsService, TradingViewNews
+    from .finnhub import FinnhubService
+    from .news import AlpacaNews, CombinedNews, FinnhubNews, NewsService, TradingViewNews
     from .power import PowerManager
     from .profile import StockProfileService
     from .screener import ScreenerWorker
@@ -32,7 +33,8 @@ except ImportError:
     from app.borrow import BorrowService
     from app.config import APP_DIR, Config
     from app.earnings import EarningsService
-    from app.news import AlpacaNews, CombinedNews, NewsService, TradingViewNews
+    from app.finnhub import FinnhubService
+    from app.news import AlpacaNews, CombinedNews, FinnhubNews, NewsService, TradingViewNews
     from app.power import PowerManager
     from app.profile import StockProfileService
     from app.screener import ScreenerWorker
@@ -122,7 +124,13 @@ class App:
         self.borrow = BorrowService(bc.get("alpaca_key_id", ""), bc.get("alpaca_secret_key", ""), bc.get("mode", "auto"))
         tv_news = TradingViewNews(self.client)
         self.alp_news = AlpacaNews(self.borrow.key_id, self.borrow.secret_key)
-        self.news = NewsService(CombinedNews([self.alp_news, tv_news]))
+        self.finnhub = FinnhubService(app_dir=APP_DIR)
+        self.finnhub_news = FinnhubNews(
+            self.finnhub,
+            is_enabled=lambda: bool(self.cfg.get().get("news", {}).get("finnhub_enabled", False))
+            and bool(self.cfg.get().get("news", {}).get("finnhub_news_enabled", False)),
+        )
+        self.news = NewsService(CombinedNews([self.alp_news, tv_news, self.finnhub_news]))
         self.bamsec = BamSECService()
         self.earnings = EarningsService(app_dir=APP_DIR)
         self.alphai = AlphAIService(app_dir=APP_DIR)

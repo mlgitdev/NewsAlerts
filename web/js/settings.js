@@ -292,6 +292,11 @@
       if (c.news.alphai_news_min_relevance === undefined) c.news.alphai_news_min_relevance = 5;
       if (c.news.alphai_news_local_cutoff === undefined) c.news.alphai_news_local_cutoff = 7;
       if (!c.news.alphai_news_refresh) c.news.alphai_news_refresh = "tier";
+      if (c.news.alphai_earnings_enabled === undefined) c.news.alphai_earnings_enabled = false;
+      if (!c.news.alphai_earnings_mode) c.news.alphai_earnings_mode = "manual";
+      if (c.news.finnhub_enabled === undefined) c.news.finnhub_enabled = false;
+      if (c.news.finnhub_earnings_enabled === undefined) c.news.finnhub_earnings_enabled = true;
+      if (c.news.finnhub_news_enabled === undefined) c.news.finnhub_news_enabled = false;
 
       const g = U.el("div", { class: "form-grid" });
       g.append(U.el("h3", {}, "News filter"),
@@ -311,7 +316,7 @@
         },
           U.el("img", { src: "img/alphai/alphai-logo-white.svg", alt: "AlphAI", class: "alphai-settings-logo", height: "20" })
         ),
-        U.el("span", { class: "alphai-settings-sub" }, "SEC Form 8-K Offerings, AI News & Radar (Optional · Opt-In)")
+        U.el("span", { class: "alphai-settings-sub" }, "SEC 8-K Offerings, AI News, Radar & Earnings (Optional · Opt-In)")
       );
       g.append(alphaiHeader);
 
@@ -322,7 +327,7 @@
         U.el("code", {}, "keys.toml"),
         ", never in ",
         U.el("code", {}, "config.json"),
-        " or backups). SEC 8-K Offerings, AI-Scored News, and News Radar all share the exact same key and quota guard. Local BamSEC and free Wire/Earnings continue to run out of the box."
+        " or backups). SEC 8-K Offerings, AI-Scored News, News Radar, and Filing-Read Earnings all share the exact same key and quota guard. Local BamSEC and free Wire/Earnings continue to run out of the box."
       );
       g.append(disclosure);
 
@@ -473,11 +478,19 @@
       newsRefreshSel.value = c.news.alphai_news_refresh === "manual" ? "manual" : "tier";
       newsRefreshSel.onchange = () => { c.news.alphai_news_refresh = newsRefreshSel.value; };
 
+      const earnModeSel = U.el("select", { id: "settings-alphai-earnings-mode" },
+        U.el("option", { value: "manual" }, "On-Demand (✦ Enrich Earnings button — recommended for Free tier)"),
+        U.el("option", { value: "auto" }, "Auto on ticker select (cached 2m per ticker)")
+      );
+      earnModeSel.value = c.news.alphai_earnings_mode === "auto" ? "auto" : "manual";
+      earnModeSel.onchange = () => { c.news.alphai_earnings_mode = earnModeSel.value; };
+
       const syncAlphaiDisabled = () => {
         const ovOn = !!(enInput && enInput.checked);
         const radOn = !!(radarEnInput && radarEnInput.checked);
         const newsOn = !!(newsEnInput && newsEnInput.checked);
-        const anyOn = ovOn || radOn || newsOn;
+        const earnOn = !!(earnEnInput && earnEnInput.checked);
+        const anyOn = ovOn || radOn || newsOn || earnOn;
         [modeSel, ttlInput].forEach((el) => {
           el.disabled = !ovOn;
           el.style.opacity = ovOn ? "1" : "0.45";
@@ -490,6 +503,8 @@
           el.disabled = !newsOn;
           el.style.opacity = newsOn ? "1" : "0.45";
         });
+        earnModeSel.disabled = !earnOn;
+        earnModeSel.style.opacity = earnOn ? "1" : "0.45";
         capInput.disabled = !anyOn;
         capInput.style.opacity = anyOn ? "1" : "0.45";
       };
@@ -508,6 +523,11 @@
       const radarEnInput = radarEnChk.querySelector("input");
       radarEnInput.id = "settings-alphai-radar-enabled";
       radarEnInput.addEventListener("change", syncAlphaiDisabled);
+
+      const earnEnChk = Settings.check(c.news, "alphai_earnings_enabled", "Enable optional AlphAI filing-read Earnings analysis (verdict, guidance & verified numbers)");
+      const earnEnInput = earnEnChk.querySelector("input");
+      earnEnInput.id = "settings-alphai-earnings-enabled";
+      earnEnInput.addEventListener("change", syncAlphaiDisabled);
 
       syncAlphaiDisabled();
 
@@ -634,10 +654,205 @@
         ...Settings.field("Radar Window", radarWinSel, "Lookback window ending at AlphAI's snapshot cutoff (as_of)."),
         ...Settings.field("Radar Min Z Filter", radarMinZSel, "Default minimum news_z activity score passed to /api/signals/snapshot/ (adjustable live in the Radar top bar)."),
         ...Settings.field("Radar Auto-Refresh", radarRefreshSel, "Polls strictly while the Radar tab is open & visible. Free tier is always manual."),
-        ...Settings.field("Shared Daily Cap", capInput, "0 = auto from calibrated tier (80 soft cap on Free; upstream cap on Basic/Pro). Shared across 8-K, AI News & Radar."),
+        ...Settings.field("Enable AlphAI Earnings", earnEnChk),
+        ...Settings.field("AlphAI Earnings Mode", earnModeSel, "On-Demand keeps your 100/day Free quota untouched until you click ✦ Enrich Earnings in the Earnings pane."),
+        ...Settings.field("Shared Daily Cap", capInput, "0 = auto from calibrated tier (80 soft cap on Free; upstream cap on Basic/Pro). Shared across 8-K, AI News, Radar & Earnings."),
         ...Settings.field("AlphAI API Key", U.el("div", {}, keyInput, keyActions),
-          "Stored exclusively in %APPDATA%\\NewsAlerts\\keys.toml ([alphai] api_key). Test Key uses 1 probe call to auto-detect Free/Basic/Pro limits."),
+          "Stored exclusively in APP_DIR/keys.toml ([alphai] api_key). Test Key uses 1 probe call to auto-detect Free/Basic/Pro limits."),
         statusCard
+      );
+
+      // Optional Finnhub Earnings & Company News (BYOK, disabled by default)
+      const fhHeader = U.el("div", { class: "finnhub-settings-head", style: "grid-column:1/-1;" },
+        U.el("button", {
+          type: "button",
+          class: "finnhub-brand-pill",
+          title: "Open Finnhub API Documentation (https://finnhub.io/docs/api)",
+          onclick: () => App.api().open_url("https://finnhub.io/docs/api"),
+        }, "📈 Finnhub"),
+        U.el("span", { class: "alphai-settings-sub" }, "Earnings Consensus, 4Q Surprises & Company News (Optional · Opt-In)")
+      );
+      g.append(fhHeader);
+
+      const fhDisclosure = U.el("div", { class: "alphai-disclosure", style: "grid-column:1/-1;" },
+        "When enabled, NewsAlerts sends only the selected US ticker to ",
+        U.el("code", {}, "finnhub.io"),
+        " via the ",
+        U.el("code", {}, "X-Finnhub-Token"),
+        " header using your personal API key (stored locally in ",
+        U.el("code", {}, "keys.toml"),
+        " under ",
+        U.el("code", {}, "[finnhub]"),
+        ", never in ",
+        U.el("code", {}, "config.json"),
+        " or backups). Free tier: $0/mo email signup, 60 req/min paced client-side."
+      );
+      g.append(fhDisclosure);
+
+      const fhStatusCard = U.el("div", { class: "alphai-status-box", id: "settings-finnhub-status", style: "grid-column:1/-1;" });
+      const renderFinnhubStatus = (st) => {
+        const s = st || App.finnhub_status || {};
+        const keyBadge = s.configured
+          ? U.el("span", { class: "alphai-badge ok" }, `Key in keys.toml (${s.key_masked || "configured"})`)
+          : U.el("span", { class: "alphai-badge muted" }, "No [finnhub] api_key in keys.toml");
+        const paceBadge = U.el("span", { class: "alphai-badge tier" }, `Pacing: ${s.burst_per_min || 60}/min`);
+        const quotaText = `Window: ${s.calls_in_window ?? 0} / ${s.soft_burst_per_min || 55} calls in last 60s · Free-tier guard active`;
+        const warnLine = s.cooldown_sec > 0
+          ? U.el("div", { class: "alphai-warn" }, `⏳ Rate-limit cooldown (${s.cooldown_sec}s remaining)`)
+          : (s.last_error ? U.el("div", { class: "alphai-warn" }, `⚠️ ${s.last_error}`) : null);
+        fhStatusCard.replaceChildren(...[
+          U.el("div", { class: "alphai-status-row" }, keyBadge, paceBadge),
+          U.el("div", { class: "alphai-quota-line" }, quotaText),
+          warnLine,
+        ].filter(Boolean));
+      };
+      renderFinnhubStatus(App.finnhub_status);
+      App.api().get_finnhub_status().then((st) => {
+        if (st && typeof st === "object") {
+          App.finnhub_status = st;
+          renderFinnhubStatus(st);
+        }
+      }).catch(() => {});
+
+      const fhEarnChk = Settings.check(c.news, "finnhub_earnings_enabled", "Enrich 📊 Earnings pane with Finnhub consensus EPS/Rev actuals & 4Q surprises");
+      const fhEarnInput = fhEarnChk.querySelector("input");
+      fhEarnInput.id = "settings-finnhub-earnings-enabled";
+
+      const fhNewsChk = Settings.check(c.news, "finnhub_news_enabled", "Include Finnhub Company News headlines in Wire News feed");
+      const fhNewsInput = fhNewsChk.querySelector("input");
+      fhNewsInput.id = "settings-finnhub-news-enabled";
+
+      const syncFinnhubDisabled = () => {
+        const on = !!(fhEnInput && fhEnInput.checked);
+        [fhEarnInput, fhNewsInput].forEach((el) => {
+          el.disabled = !on;
+        });
+        [fhEarnChk, fhNewsChk].forEach((el) => {
+          el.style.opacity = on ? "1" : "0.45";
+        });
+      };
+
+      const fhEnChk = Settings.check(c.news, "finnhub_enabled", "Enable optional Finnhub integration (BYOK)");
+      const fhEnInput = fhEnChk.querySelector("input");
+      fhEnInput.id = "settings-finnhub-enabled";
+      fhEnInput.addEventListener("change", syncFinnhubDisabled);
+      syncFinnhubDisabled();
+
+      const fhKeyInput = U.el("input", {
+        type: "password",
+        id: "settings-finnhub-key",
+        placeholder: (App.finnhub_status && App.finnhub_status.configured)
+          ? `Stored in keys.toml (${App.finnhub_status.key_masked}) — enter new key to replace`
+          : "Paste Finnhub API key (saved to APP_DIR/keys.toml [finnhub])",
+        autocomplete: "off",
+        style: "width:100%",
+      });
+
+      const fhSaveBtn = U.el("button", {
+        type: "button",
+        class: "btn sm primary",
+        id: "settings-finnhub-save-key",
+        onclick: async () => {
+          const val = fhKeyInput.value.trim();
+          if (!val) {
+            U.toast("info", "Finnhub Key", "Enter a Finnhub API key first, or click Clear Key to remove it.");
+            return;
+          }
+          fhSaveBtn.disabled = true;
+          try {
+            const st = await App.api().save_finnhub_key(val);
+            if (st && st.ok) {
+              App.finnhub_status = st;
+              fhKeyInput.value = "";
+              fhKeyInput.placeholder = `Stored in keys.toml (${st.key_masked}) — enter new key to replace`;
+              renderFinnhubStatus(st);
+              U.toast("info", "✓ Finnhub Key Saved", "Saved atomically to keys.toml under [finnhub] (never stored in config.json).");
+            } else {
+              U.toast("err", "⚠️ Save Failed", (st && st.error) || "Unable to save Finnhub key.");
+            }
+          } catch (err) {
+            U.toast("err", "⚠️ Save Failed", String(err));
+          } finally {
+            fhSaveBtn.disabled = false;
+          }
+        },
+      }, "💾 Save to keys.toml");
+
+      const fhClearBtn = U.el("button", {
+        type: "button",
+        class: "btn sm",
+        id: "settings-finnhub-clear-key",
+        onclick: async () => {
+          fhClearBtn.disabled = true;
+          try {
+            const st = await App.api().save_finnhub_key("");
+            if (st && st.ok) {
+              App.finnhub_status = st;
+              fhKeyInput.value = "";
+              fhKeyInput.placeholder = "Paste Finnhub API key (saved to APP_DIR/keys.toml [finnhub])";
+              renderFinnhubStatus(st);
+              U.toast("info", "Finnhub Key Cleared", "Removed [finnhub].api_key from keys.toml.");
+            }
+          } finally {
+            fhClearBtn.disabled = false;
+          }
+        },
+      }, "Clear Key");
+
+      const fhTestBtn = U.el("button", {
+        type: "button",
+        class: "btn sm",
+        id: "settings-finnhub-test-key",
+        onclick: async () => {
+          fhTestBtn.disabled = true;
+          fhTestBtn.textContent = "Testing…";
+          try {
+            const res = await App.api().test_finnhub(fhKeyInput.value.trim());
+            if (res && res.status) {
+              App.finnhub_status = res.status;
+              renderFinnhubStatus(res.status);
+            }
+            if (res && res.ok) {
+              U.toast("info", "✓ Finnhub Connected", res.message || "Finnhub API key verified.");
+              fhTestBtn.textContent = "✓ Verified";
+            } else {
+              U.toast("err", "⚠️ Finnhub Validation Failed", (res && (res.message || res.error)) || "Unable to validate key.");
+              fhTestBtn.textContent = "Failed";
+            }
+          } catch (err) {
+            U.toast("err", "⚠️ Finnhub Error", String(err));
+            fhTestBtn.textContent = "Error";
+          }
+          setTimeout(() => { fhTestBtn.disabled = false; fhTestBtn.textContent = "🔍 Test / Validate Key"; }, 2200);
+        },
+      }, "🔍 Test / Validate Key");
+
+      const fhSignupBtn = U.el("button", {
+        type: "button",
+        class: "btn sm",
+        id: "settings-finnhub-register",
+        title: "Create a free Finnhub account & API key (https://finnhub.io/register)",
+        onclick: () => App.api().open_url("https://finnhub.io/register"),
+      }, "Get API Key ↗");
+
+      const fhDocsBtn = U.el("button", {
+        type: "button",
+        class: "btn sm",
+        id: "settings-finnhub-docs",
+        title: "View Finnhub REST API documentation (https://finnhub.io/docs/api)",
+        onclick: () => App.api().open_url("https://finnhub.io/docs/api"),
+      }, "API Docs ↗");
+
+      const fhKeyActions = U.el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;" },
+        fhSaveBtn, fhTestBtn, fhClearBtn, fhSignupBtn, fhDocsBtn);
+
+      g.append(
+        ...Settings.field("Enable Finnhub", fhEnChk),
+        ...Settings.field("Finnhub Earnings", fhEarnChk, "Overlays real-time US earnings calendar actuals & last 4 quarters surprise history onto the Earnings pane."),
+        ...Settings.field("Finnhub News", fhNewsChk, "Merges Finnhub company headlines into Wire News (deduplicated against TradingView/Benzinga)."),
+        ...Settings.field("Finnhub API Key", U.el("div", {}, fhKeyInput, fhKeyActions),
+          "Stored exclusively in APP_DIR/keys.toml ([finnhub] api_key). Sent strictly via X-Finnhub-Token header."),
+        fhStatusCard
       );
       return g;
     },
@@ -1126,7 +1341,10 @@
           U.el("button", {
             class: "btn sm",
             style: "display:inline-flex;align-items:center;gap:6px;",
-            onclick: () => App.api().open_app_dir()
+            onclick: async () => {
+              const res = await App.api().open_app_dir().catch((e) => ({ ok: false, error: String(e) }));
+              if (res && !res.ok) U.toast("err", "⚠️ Unable to Open Folder", res.error || "Failed to open settings folder.");
+            }
           }, "📂 Open App Data Folder in Explorer / Finder")
         )
       );
@@ -1154,6 +1372,9 @@
         }
         if (clean.news && "alphai_api_key" in clean.news) {
           delete clean.news.alphai_api_key;
+        }
+        if (clean.news && "finnhub_api_key" in clean.news) {
+          delete clean.news.finnhub_api_key;
         }
         return clean;
       };
@@ -1554,7 +1775,10 @@
             U.el("button", {
               class: "btn sm",
               style: "display:inline-flex;align-items:center;gap:4px;white-space:nowrap;",
-              onclick: () => App.api().open_app_dir()
+              onclick: async () => {
+                const res = await App.api().open_app_dir().catch((e) => ({ ok: false, error: String(e) }));
+                if (res && !res.ok) U.toast("err", "⚠️ Unable to Open Folder", res.error || "Failed to open settings folder.");
+              }
             }, "📂 Open Folder")
           ),
           "Active resolved OS directory storing config.json, tape_history.json, app.log, and optional keys.toml"

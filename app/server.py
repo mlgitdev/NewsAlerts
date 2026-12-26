@@ -271,6 +271,44 @@ def make_app(api, web_dir: Path) -> Bottle:
             log.exception("Error in /api/alphai/status: %s", e)
             return json_resp({"ok": False, "error": str(e)})
 
+    @app.route("/api/earnings/alphai", method=["GET"])
+    def get_earnings_alphai():
+        ticker = request.query.get("ticker", "")
+        force = request.query.get("force", "0") in ("1", "true", "True")
+        try:
+            return json_resp(api.get_earnings_alphai(ticker, force=force))
+        except Exception as e:
+            log.exception("Error in /api/earnings/alphai: %s", e)
+            return json_resp({"ok": False, "ticker": ticker, "error": str(e)})
+
+    @app.route("/api/finnhub/status", method=["GET"])
+    def get_finnhub_status():
+        try:
+            return json_resp(api.get_finnhub_status())
+        except Exception as e:
+            log.exception("Error in /api/finnhub/status: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
+    @app.route("/api/finnhub/key", method=["POST"])
+    def save_finnhub_key():
+        try:
+            data = request.json if request.json and isinstance(request.json, dict) else {}
+            api_key = str(data.get("api_key", ""))
+            return json_resp(api.save_finnhub_key(api_key))
+        except Exception as e:
+            log.exception("Error in /api/finnhub/key: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
+    @app.route("/api/test_finnhub", method=["POST"])
+    def test_finnhub():
+        try:
+            data = request.json if request.json and isinstance(request.json, dict) else {}
+            api_key = str(data.get("api_key", ""))
+            return json_resp(api.test_finnhub(api_key))
+        except Exception as e:
+            log.exception("Error in /api/test_finnhub: %s", e)
+            return json_resp({"ok": False, "message": str(e)})
+
     @app.route("/api/alphai/news", method=["GET"])
     def get_alphai_news():
         ticker = request.query.get("ticker", "")
