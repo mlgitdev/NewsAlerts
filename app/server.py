@@ -631,6 +631,61 @@ def make_app(api, web_dir: Path) -> Bottle:
             log.exception("Error in /api/skip_update_version: %s", e)
             return json_resp({"ok": False, "error": str(e)})
 
+    @app.route("/api/tv_link/windows", method=["GET"])
+    def tv_link_windows():
+        try:
+            return json_resp(api.list_tv_windows())
+        except Exception as e:
+            log.exception("Error in /api/tv_link/windows: %s", e)
+            return json_resp({"ok": False, "windows": [], "error": str(e)})
+
+    @app.route("/api/tv_link/status", method=["GET"])
+    def tv_link_status():
+        try:
+            return json_resp(api.get_tv_link_status())
+        except Exception as e:
+            log.exception("Error in /api/tv_link/status: %s", e)
+            return json_resp({"ok": False, "colors": [], "error": str(e)})
+
+    @app.route("/api/tv_link/push", method=["POST"])
+    def tv_link_push():
+        try:
+            data = request.json if isinstance(request.json, dict) else {}
+            symbol = str(data.get("symbol") or "")
+            color = str(data.get("color") or "")
+            return json_resp(api.push_tv_link(symbol=symbol, color=color))
+        except Exception as e:
+            log.exception("Error in /api/tv_link/push: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
+    @app.route("/api/tv_link/bind", method=["POST"])
+    def tv_link_bind():
+        try:
+            data = request.json if isinstance(request.json, dict) else {}
+            return json_resp(
+                api.bind_tv_link(
+                    color=str(data.get("color") or ""),
+                    hwnd=data.get("hwnd", 0),
+                    layout=str(data.get("layout") or ""),
+                    title_hint=str(data.get("title_hint") or ""),
+                    monitor=data.get("monitor", 1),
+                    tab=data.get("tab", 0),
+                    clear=bool(data.get("clear", False)),
+                )
+            )
+        except Exception as e:
+            log.exception("Error in /api/tv_link/bind: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
+    @app.route("/api/tv_link/active", method=["POST"])
+    def tv_link_active():
+        try:
+            data = request.json if isinstance(request.json, dict) else {}
+            return json_resp(api.set_tv_link_active(color=str(data.get("color") or "")))
+        except Exception as e:
+            log.exception("Error in /api/tv_link/active: %s", e)
+            return json_resp({"ok": False, "error": str(e)})
+
     return app
 
 

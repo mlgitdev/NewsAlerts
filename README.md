@@ -93,7 +93,7 @@ Active momentum day trading requires spotting low-float runners the split second
 - ⚡ **Zero-Latency Inbound Alerts & Dual Topbar Toggles**: Instant audio chimes (with interactive volume control & dedicated in-app audio bell) alongside independent Telegram push notifications with a dedicated 1-click topbar toggle (Telegram paper plane + bell) to silence mobile phone alerts when operating directly at your desk.
 - 🌊 **Full-Height Intelligence Rail & Screener-Width Running Momentum Tape (`v3.14.0`)**: 2-column institutional workspace where the right News/Intelligence rail (Wire News, Stock Info + Split View, Earnings, BamSEC, AI News, Radar, Form 4 Insiders) runs full top-to-bottom height while Warrior-Trading style High of Day (HOD) and Squeeze Breakout prints dock cleanly beneath the Screener at matching width with 4-day local disk persistence, pop-out expansion (`web/tape.html`), and an automatic bottom-centered **`↑ Back to Top`** pill alongside `New Events ↑`.
 - 🎯 **Interactive Strategy Builder & Tape Quick-Filter**: Construct customized momentum rules (`+ Add Strategy`) with trigger selectors, float ranges, and surge velocities in Settings, with instant one-click toggles right from the tape header (`Strategies 11/13`).
-- 📋 **TradingView Cloud Watchlist Sync & 1-Click Quick-Add**: Real-time cloud watchlist selector bar docked directly above news headlines, paired with 1-click quick-add (`+`) buttons next to tickers in the Screener, Tape, and News header. Features 3-second green/red flickering feedback and instant cloud sync directly into your TradingView Desktop app.
+- 📋 **TradingView Cloud Watchlist Sync (`+`) & 9-Color Workspace Linking (`v3.15.0`)**: Real-time cloud watchlist selector bar paired with 1-click `+` quick-add buttons AND a **TradingView 9-Color Workspace Link dot** right next to `+` across Screener, Tape (docked & pop-out), News header, and Radar. Supports all 9 TradingView Desktop Tab Linking colors (`Red`, `Green`, `Blue`, `Yellow`, `Orange`, `Cyan`, `Purple`, `Pink`, `Violet`) with zero debug flags — bind each color to any open TradingView window (+ optional `Tab 1–9`), left-click to switch your active color workspace & cascade across all linked charts and broker panels (with automatic focus return), or right-click to pick any of the 9 colors on the fly *(live-verified on Windows x64; macOS & Linux X11 built-in)*.
 - 📰 **Zero-Lag Catalyst Confirmation (Beat the 15-Min Delay)**: Unlike retail charting platforms where news lags by 5 to 15 minutes, NewsAlerts pulls fresh headlines the second they cross the wire (Benzinga, GlobeNewswire, PR Newswire), enabling immediate verification of whether a runner is moving on real PR or sym-play noise.
 - 📊 **Zero-Key Earnings Pane + Optional Finnhub & AlphAI BYOK Enrichments (`v3.12.0`)**: Dedicated `📊 Earnings` sub-tab out of the box (TradingView schedule/forecasts + sub-minute Wire earnings flashes + SEC EDGAR `8-K Item 2.02` / `6-K` & `EX-99.1` press releases, zero API keys required), plus optional disabled-by-default **[Finnhub](https://finnhub.io/docs/api)** (consensus actuals, 4-quarter surprises & optional Finnhub Company News merged into Wire via `[finnhub]` in `keys.toml`) and **AlphAI Filing-Read Earnings** (UID-matched `8-K`/`6-K` verdicts, guidance comparisons & verified-from-filing badges).
 - 📑 **BamSEC Real-Time SEC Filings & Dilution Radar**: Directly integrated EDGAR intelligence surfacing critical SEC filings the moment they drop. Spot shelf registrations (`F-3`, `S-3`), toxic dilution offerings (`424B`), `8-K`/`6-K` placements, and insider stakes (`Form 4`) before entering a runner. Features dual drawer and sub-tab modes with 1-click external BamSEC hub launching.
@@ -117,7 +117,7 @@ Active momentum day trading requires spotting low-float runners the split second
     <img src="docs/img/terminal.png" alt="NewsAlerts Real-Time Momentum Terminal" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>Live institutional terminal capture (v3.14.0 — 2-Column Full-Height Intelligence Rail &amp; iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 80%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames &amp; session-aware volume highlighting above a matching Screener-width Running Momentum Tape, paired with a full-height right intelligence rail hosting resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) with Company Origin &amp; Form 4 Insider History, zero-key <b>📊 Earnings</b> sub-tab, BamSEC SEC filings &amp; Form 4 overlay, opt-in <b>AI News</b> &amp; <b>AlphAI Radar</b> sub-tabs, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
+  <small><em>Live institutional terminal capture (v3.15.0 — 2-Column Full-Height Intelligence Rail, TradingView 9-Color Workspace Linking &amp; iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 80%</code> glass hover slider &amp; 9-color TradingView workspace link pill, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames, <code>+</code> watchlist add &amp; colored workspace-link dots above a matching Screener-width Running Momentum Tape, paired with a full-height right intelligence rail hosting resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) with Company Origin &amp; Form 4 Insider History, zero-key <b>📊 Earnings</b> sub-tab, BamSEC SEC filings &amp; Form 4 overlay, opt-in <b>AI News</b> &amp; <b>AlphAI Radar</b> sub-tabs, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
 </p>
 
 <table width="100%">
@@ -128,6 +128,31 @@ Active momentum day trading requires spotting low-float runners the split second
     </tr>
   </thead>
   <tbody>
+    <tr>
+      <td width="32%" valign="top">
+        <h3>🎨 TradingView Desktop 9-Color Workspace Linking (v3.15)</h3>
+        <p><b>1-click symbol sync into any TradingView Tab Linking color group — zero debug flags</b></p>
+        <ul>
+          <li><b>All 9 Exact TradingView Colors</b>: <code>Red</code>, <code>Green</code>, <code>Blue</code>, <code>Yellow</code>, <code>Orange</code>, <code>Cyan</code>, <code>Purple</code>, <code>Pink</code>, and <code>Violet</code> right next to <code>+</code> across Screener, Running Tape (docked &amp; pop-out), News header, and AlphAI Radar.</li>
+          <li><b>Left-Click &amp; Right-Click Flow</b>: Left-click switches your active color workspace (and returns focus to NewsAlerts); right-click opens all 9 colors to dispatch on the fly.</li>
+          <li><b>Multi-Window &amp; Multi-Tab Aware</b>: Live topbar <code>↻ Scan</code> detects open TradingView windows by monitor + layout name (e.g., <code>/ Daytrading</code>) plus optional <code>Tab 1–9</code> (<code>Ctrl+1..9</code> / <code>Cmd+1..9</code>) — live-verified on Windows x64 with macOS &amp; Linux X11 backends built in.</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="docs/img/tv_link_popover.png" target="_blank">
+          <img src="docs/img/tv_link_popover.png" alt="TradingView Desktop 9-Color Workspace Link Topbar Popover" height="310" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.45); margin-right:8px; margin-bottom:10px;" />
+        </a>
+        <a href="docs/img/tv_link_quick_picker.png" target="_blank">
+          <img src="docs/img/tv_link_quick_picker.png" alt="Right-Click 9-Color Quick-Send Workspace Picker" height="310" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.45); margin-bottom:10px;" />
+        </a>
+        <br>
+        <a href="docs/img/tv_link_settings.png" target="_blank">
+          <img src="docs/img/tv_link_settings.png" alt="Settings — TradingView Desktop Workspace Linking" width="65%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        </a>
+        <br>
+        <small><em>Top-left: Topbar <code>● Orange · Daytrading</code> 9-color binder popover. Top-right: Right-clicking the colored dot next to <code>+</code> opens the 9-color Quick-Send picker. Bottom: Settings &rarr; General &amp; TV Login workspace controls.</em></small>
+      </td>
+    </tr>
     <tr>
       <td width="32%" valign="top">
         <h3>✨ iOS Frosted Glass Theme &amp; Hover Slider (v3.0)</h3>

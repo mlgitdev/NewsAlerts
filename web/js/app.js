@@ -49,6 +49,14 @@
     if (tvBadge) {
       tvBadge.onclick = () => Settings.open("general");
     }
+    const tvLinkBtn = U.$("#btn-tv-link");
+    if (tvLinkBtn) {
+      tvLinkBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (App.openTvLinkPopover) App.openTvLinkPopover(tvLinkBtn);
+      };
+    }
+    if (App.syncTvLinkButtons) App.syncTvLinkButtons();
     const statusPill = U.$("#status-pill");
     if (statusPill) {
       statusPill.onclick = () => {
@@ -649,6 +657,7 @@
     updatePreventLockBtn();
     updateGlassThemeBtn();
     updateFilterBannedButton();
+    if (App.syncTvLinkButtons) App.syncTvLinkButtons();
     if (c.alerts?.volume !== undefined) {
       renderVolume(c.alerts.volume);
     }

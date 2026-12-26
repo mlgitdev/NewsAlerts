@@ -364,6 +364,13 @@ DEFAULT_CONFIG = {
         "check_on_startup": True,
         "skipped_version": "",
     },
+    "tv_link": {
+        "enabled": True,
+        "active_color": "orange",
+        "return_focus": True,
+        "include_exchange": False,
+        "slots": {},
+    },
 }
 
 
@@ -486,6 +493,27 @@ def _merge(base: dict, override: dict) -> dict:
         out["updates"]["check_on_startup"] = bool(out["updates"].get("check_on_startup", True))
         skipped = out["updates"].get("skipped_version", "")
         out["updates"]["skipped_version"] = str(skipped).strip() if skipped is not None else ""
+    if "tv_link" in out and isinstance(out["tv_link"], dict):
+        from .tv_link import TV_LINK_COLOR_MAP, normalize_color, sanitize_slot
+
+        tl = out["tv_link"]
+        raw_slots = tl.get("slots")
+        clean_slots = {}
+        if isinstance(raw_slots, dict):
+            for k, v in raw_slots.items():
+                ck = str(k or "").strip().lower()
+                if ck not in TV_LINK_COLOR_MAP:
+                    continue
+                san = sanitize_slot(v)
+                if san is not None:
+                    clean_slots[ck] = san
+        out["tv_link"] = {
+            "enabled": bool(tl.get("enabled", True)),
+            "active_color": normalize_color(tl.get("active_color"), "orange"),
+            "return_focus": bool(tl.get("return_focus", True)),
+            "include_exchange": bool(tl.get("include_exchange", False)),
+            "slots": clean_slots,
+        }
     return out
 
 

@@ -508,6 +508,7 @@
                 }
               }
             }, "+");
+            const linkBtn = (window.App && App.makeTvLinkBtn) ? App.makeTvLinkBtn(r.ticker || r.symbol) : null;
             const bannedList = (window.App && App.config && App.config.banned_symbols) ? App.config.banned_symbols.map((x) => x.toUpperCase()) : [];
             const isBanned = bannedList.includes((r.symbol || "").toUpperCase()) || bannedList.includes((r.ticker || "").split(":").pop().toUpperCase());
             const banBtn = U.el("button", {
@@ -541,7 +542,7 @@
                 },
               }, "🔥");
             }
-            td.append(U.el("div", { class: "sym" }, U.logo(r.logoid, r.symbol), U.el("span", { class: "tkr" }, r.symbol), flameEl, addBtn, banBtn, bTag, r.is_new ? U.el("span", { class: "tag-new" }, "NEW") : null));
+            td.append(U.el("div", { class: "sym" }, U.logo(r.logoid, r.symbol), U.el("span", { class: "tkr" }, r.symbol), flameEl, addBtn, linkBtn, banBtn, bTag, r.is_new ? U.el("span", { class: "tag-new" }, "NEW") : null));
           } else if (c.k === "desc") {
             td.append(U.el("div", { class: "desc", title: r.desc }, r.desc));
           } else if (c.k === "news_ts") {

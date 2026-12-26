@@ -926,3 +926,101 @@ class Api:
         self._app.bus.emit("config", cfg)
         return {"ok": True, "power": applied}
 
+    # ---------------------------------------- TradingView Desktop workspace link
+    def _tv_link_service(self):
+        svc = getattr(self._app, "tv_link", None)
+        if svc is None:
+            from .tv_link import TVLinkService
+            svc = TVLinkService()
+            self._app.tv_link = svc
+        return svc
+
+    def list_tv_windows(self) -> dict:
+        return self._tv_link_service().list_windows()
+
+    def get_tv_link_status(self) -> dict:
+        return self._tv_link_service().status(self._app.cfg.get())
+
+    def push_tv_link(self, symbol: str, color: str = "") -> dict:
+        cfg = self._app.cfg.get()
+        svc = self._tv_link_service()
+        res = svc.push_symbol(symbol=symbol, color=color, cfg=cfg)
+        # Keep stored HWND fresh when matched by layout/monitor across TV restarts (skip volatile macOS z-order indices)
+        if res.get("ok") and svc._platform != "darwin" and isinstance(res.get("window"), dict):
+            w = res["window"]
+            c_id = res.get("color", "")
+            slots = cfg.setdefault("tv_link", {}).setdefault("slots", {})
+            if c_id in slots and isinstance(slots[c_id], dict):
+                new_hwnd = int(w.get("hwnd") or 0)
+                if new_hwnd and slots[c_id].get("hwnd") != new_hwnd:
+                    slots[c_id]["hwnd"] = new_hwnd
+                    if w.get("title"):
+                        slots[c_id]["title_hint"] = w["title"]
+                    self._app.cfg.update(cfg)
+        return res
+
+    def bind_tv_link(
+        self,
+        color: str,
+        hwnd: int = 0,
+        layout: str = "",
+        title_hint: str = "",
+        monitor: int = 1,
+        tab: int = 0,
+        clear: bool = False,
+    ) -> dict:
+        from .tv_link import TV_LINK_COLOR_MAP, normalize_color, sanitize_slot
+
+        c_id = str(color or "").strip().lower()
+        if c_id not in TV_LINK_COLOR_MAP:
+            return {"ok": False, "error": f"Unknown TradingView link color: {color}"}
+
+        cfg = self._app.cfg.get()
+        tl = cfg.setdefault("tv_link", {
+            "enabled": True,
+            "active_color": "orange",
+            "return_focus": True,
+            "include_exchange": False,
+            "slots": {},
+        })
+        slots = tl.setdefault("slots", {})
+        if clear:
+            slots.pop(c_id, None)
+        else:
+            san = sanitize_slot({
+                "hwnd": hwnd,
+                "layout": layout,
+                "title_hint": title_hint,
+                "monitor": monitor,
+                "tab": tab,
+            })
+            if san is None:
+                return {"ok": False, "error": "Select a TradingView Desktop window before binding."}
+            slots[c_id] = san
+            tl["active_color"] = normalize_color(c_id, "orange")
+        self._app.cfg.update(cfg)
+        saved = self._app.cfg.get()
+        self._app.bus.emit("config", saved)
+        return {"ok": True, "color": c_id, "status": self._tv_link_service().status(saved)}
+
+    def set_tv_link_active(self, color: str) -> dict:
+        from .tv_link import TV_LINK_COLOR_MAP
+
+        c_id = str(color or "").strip().lower()
+        if c_id not in TV_LINK_COLOR_MAP:
+            return {"ok": False, "error": f"Unknown TradingView link color: {color}"}
+        cfg = self._app.cfg.get()
+        tl = cfg.setdefault("tv_link", {
+            "enabled": True,
+            "active_color": "orange",
+            "return_focus": True,
+            "include_exchange": False,
+            "slots": {},
+        })
+        tl["active_color"] = c_id
+        self._app.cfg.update(cfg)
+        saved = self._app.cfg.get()
+        self._app.bus.emit("config", saved)
+        return {"ok": True, "active_color": c_id, "status": self._tv_link_service().status(saved)}
+
+

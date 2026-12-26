@@ -71,6 +71,26 @@ Inside `config.json`, credentials are structured as follows:
   - `theme` (`"glass"` | `"standard"`, default `"glass"`): Sets the default **iOS Frosted Glass** theme with rounded geometry or switches back to the classic flat **Standard** dark look.
   - `glass_intensity` (`0`–`100`, default `65`): Controls frosted blur and surface translucency within a strict readability floor (never fully transparent). Adjustable via the compact topbar percentage hover popover or **Settings → General → Window & Appearance**.
 
+- **`tv_link` TradingView Desktop 9-Color Workspace Linking (`v3.15.0+`)**:
+  - Stored cleanly inside `config.json` (zero credentials — strictly local window/tab preferences, whitelisted & clamped on load by `app/config.py:_merge()`):
+    ```json
+    "tv_link": {
+      "enabled": true,
+      "active_color": "orange",
+      "return_focus": true,
+      "include_exchange": false,
+      "slots": {
+        "orange": { "hwnd": 0, "layout": "Daytrading", "title_hint": "COOT 1.04 0% / Daytrading", "monitor": 1, "tab": 0 },
+        "yellow": { "hwnd": 0, "layout": "1Min-4-Stocha", "title_hint": "SMCI / 1Min-4-Stocha", "monitor": 2, "tab": 5 }
+      }
+    }
+    ```
+  - `enabled` (`true`): Show/hide the color-link dot button next to `+` across Screener, Tape (docked & pop-out), News header, and Radar.
+  - `active_color` (`"orange"`): Active target color from all 9 TradingView Tab Linking colors (`red`, `green`, `blue`, `yellow`, `orange`, `cyan`, `purple`, `pink`, `violet`).
+  - `return_focus` (`true`): Restore foreground focus back to NewsAlerts immediately after TradingView commits the symbol.
+  - `include_exchange` (`false`): Send `EXCHANGE:SYMBOL` (e.g., `NASDAQ:NVDA`) instead of bare symbol (`NVDA`).
+  - `slots`: Bound window targets keyed by color ID (`tab: 0` = Active tab, `1..9` = `Ctrl+1..9` / `Cmd+1..9`). See [[TradingView Integration & Charts|TradingView-Integration-&-Charts]] for multi-window setup tips.
+
 <p align="center">
   <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/glass_popover.png">
     <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/glass_popover.png" alt="Topbar Glass Intensity Hover Popover" width="380" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />

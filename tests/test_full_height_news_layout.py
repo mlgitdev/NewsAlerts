@@ -93,9 +93,9 @@ class TestFullHeightNewsRailDOM(unittest.TestCase):
         self.assertGreaterEqual(len(idx_assets), 7)
         self.assertGreaterEqual(len(tape_assets), 3)
         for asset in idx_assets:
-            self.assertTrue(asset.endswith("?v=28"), f"index.html asset missing ?v=28: {asset}")
+            self.assertTrue(asset.endswith("?v=29"), f"index.html asset missing ?v=29: {asset}")
         for asset in tape_assets:
-            self.assertTrue(asset.endswith("?v=28"), f"tape.html asset missing ?v=28: {asset}")
+            self.assertTrue(asset.endswith("?v=29"), f"tape.html asset missing ?v=29: {asset}")
         self.assertNotIn("?v=27", self.index_html)
         self.assertNotIn("?v=27", self.tape_html)
 

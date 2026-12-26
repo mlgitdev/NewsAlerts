@@ -136,6 +136,7 @@ if sys.platform == 'darwin':
             'CFBundleShortVersionString': app_version,
             'NSHighResolutionCapable': True,
             'LSMinimumSystemVersion': '12.0',
+            'NSAppleEventsUsageDescription': 'NewsAlerts uses System Events to link ticker symbols to your chosen TradingView Desktop workspace color.',
         },
     )
 
