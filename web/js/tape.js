@@ -137,6 +137,7 @@
               }
             }
           }, "+");
+          const linkBtn = (window.App && App.makeTvLinkBtn) ? App.makeTvLinkBtn(e.ticker || e.symbol) : null;
           const bannedList = (window.App && App.config && App.config.banned_symbols) ? App.config.banned_symbols.map((x) => x.toUpperCase()) : [];
           const isBanned = bannedList.includes((e.symbol || "").toUpperCase()) || bannedList.includes((e.ticker || "").split(":").pop().toUpperCase());
           const banBtn = U.el("button", {
@@ -150,7 +151,7 @@
               }
             }
           }, "🚫");
-          td.append(U.el("span", { class: "sym-link" }, e.symbol), addBtn, banBtn, bTag);
+          td.append(U.el("span", { class: "sym-link" }, e.symbol), addBtn, linkBtn, banBtn, bTag);
         } else td.textContent = fn(e);
         if (i === 3) {
           td.classList.add("vol-cell");

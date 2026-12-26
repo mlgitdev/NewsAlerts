@@ -173,6 +173,23 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ version: version || "" }),
     }).then((r) => r.json()),
+    tv_link_windows: () => fetch("/api/tv_link/windows").then((r) => r.json()),
+    tv_link_status: () => fetch("/api/tv_link/status").then((r) => r.json()),
+    tv_link_push: (symbol, color) => fetch("/api/tv_link/push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ symbol: symbol || "", color: color || "" }),
+    }).then((r) => r.json()),
+    tv_link_bind: (payload) => fetch("/api/tv_link/bind", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
+    }).then((r) => r.json()),
+    tv_link_active: (color) => fetch("/api/tv_link/active", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ color: color || "" }),
+    }).then((r) => r.json()),
   };
 
 
@@ -284,6 +301,438 @@
         );
       }
     },
+
+    // ---- TradingView Desktop 9-Color Workspace Linking (shared across main + pop-out tape) ----
+    TV_LINK_COLORS: [
+      { id: "red", name: "Red", hex: "#F23645" },
+      { id: "green", name: "Green", hex: "#4CAF50" },
+      { id: "blue", name: "Blue", hex: "#2962FF" },
+      { id: "yellow", name: "Yellow", hex: "#F2C94C" },
+      { id: "orange", name: "Orange", hex: "#FF9800" },
+      { id: "cyan", name: "Cyan", hex: "#00BCD4" },
+      { id: "purple", name: "Purple", hex: "#9C27B0" },
+      { id: "pink", name: "Pink", hex: "#F48FB1" },
+      { id: "violet", name: "Violet", hex: "#651FFF" },
+    ],
+    getTvLinkCfg() {
+      const tl = (App.config && App.config.tv_link && typeof App.config.tv_link === "object")
+        ? App.config.tv_link
+        : {};
+      return {
+        enabled: tl.enabled !== false,
+        active_color: tl.active_color || "orange",
+        return_focus: tl.return_focus !== false,
+        include_exchange: !!tl.include_exchange,
+        slots: (tl.slots && typeof tl.slots === "object") ? tl.slots : {},
+      };
+    },
+    getTvLinkColorMeta(id) {
+      const k = String(id || "").toLowerCase();
+      return App.TV_LINK_COLORS.find((c) => c.id === k) || App.TV_LINK_COLORS[4]; // default orange
+    },
+    _formatTvSlotSummary(slot) {
+      if (!slot) return "Unbound";
+      const base = slot.layout || slot.title_hint || `Monitor ${slot.monitor || 1}`;
+      const tabPart = slot.tab > 0 ? ` · Tab ${slot.tab}` : "";
+      const monPart = slot.monitor ? ` (M${slot.monitor})` : "";
+      return `${base}${monPart}${tabPart}`;
+    },
+    syncTvLinkButtons() {
+      const tl = App.getTvLinkCfg();
+      const meta = App.getTvLinkColorMeta(tl.active_color);
+      const slot = tl.slots[meta.id] || null;
+      const bound = !!slot;
+      const tipExtra = bound
+        ? `${meta.name} → ${App._formatTvSlotSummary(slot)}`
+        : `${meta.name} (unbound — click to bind window)`;
+
+      U.$$(".btn-tv-link").forEach((btn) => {
+        btn.style.display = tl.enabled ? "" : "none";
+        btn.style.setProperty("--tv-link-hex", meta.hex);
+        btn.classList.toggle("is-bound", bound);
+        btn.classList.toggle("is-unbound", !bound);
+        const sym = btn.dataset.sym || "";
+        btn.title = `Send ${sym} to TradingView ${tipExtra} · Right-click for all 9 colors`;
+      });
+
+      const pill = U.$("#btn-tv-link");
+      if (pill) {
+        const dot = U.$("#tv-link-dot");
+        const txt = U.$("#tv-link-text");
+        if (dot) dot.style.background = meta.hex;
+        pill.style.setProperty("--tv-link-hex", meta.hex);
+        pill.classList.toggle("is-bound", bound);
+        pill.classList.toggle("is-disabled", !tl.enabled);
+        const boundCount = Object.keys(tl.slots || {}).length;
+        if (txt) {
+          if (!tl.enabled) {
+            txt.textContent = "TV Link: OFF";
+          } else if (slot && slot.layout) {
+            const shortLay = slot.layout.length > 12 ? slot.layout.slice(0, 12) + "…" : slot.layout;
+            txt.textContent = `${meta.name} · ${shortLay}`;
+          } else {
+            txt.textContent = `Link: ${meta.name}`;
+          }
+        }
+        pill.title = `TradingView Workspace Link (${meta.name}: ${bound ? App._formatTvSlotSummary(slot) : "Not bound"} · ${boundCount}/9 colors bound) — Click to switch color or bind TradingView windows`;
+      }
+    },
+    makeTvLinkBtn(symbol) {
+      const tl = App.getTvLinkCfg();
+      const meta = App.getTvLinkColorMeta(tl.active_color);
+      const slot = tl.slots[meta.id] || null;
+      const bound = !!slot;
+      const bareSym = String(symbol || "").split(":").pop().trim().toUpperCase();
+      const btn = U.el("button", {
+        type: "button",
+        class: "btn-tv-link " + (bound ? "is-bound" : "is-unbound"),
+        "data-sym": bareSym,
+        "aria-label": `Link ${bareSym} to TradingView ${meta.name} workspace`,
+        title: `Send ${bareSym} to TradingView ${bound ? `${meta.name} → ${App._formatTvSlotSummary(slot)}` : `${meta.name} (unbound — click to bind window)`} · Right-click for all 9 colors`,
+        onclick: (e) => {
+          e.stopPropagation();
+          App.handleTvLinkPush(btn, symbol);
+        },
+        oncontextmenu: (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          App.openTvLinkQuickPicker(btn, symbol);
+        },
+      }, U.el("span", { class: "tv-link-dot-inner" }));
+      btn.style.setProperty("--tv-link-hex", meta.hex);
+      if (!tl.enabled) btn.style.display = "none";
+      return btn;
+    },
+    async handleTvLinkPush(btn, symbol, explicitColor) {
+      if (!symbol) return;
+      const tl = App.getTvLinkCfg();
+      const targetColor = explicitColor || tl.active_color || "orange";
+      const meta = App.getTvLinkColorMeta(targetColor);
+      const slot = tl.slots[meta.id];
+      if (!slot) {
+        App.openTvLinkPopover(btn || U.$("#btn-tv-link") || document.body, {
+          color: meta.id,
+          symbol,
+        });
+        return;
+      }
+      if (btn && btn.classList.contains("linking")) return;
+      if (btn) btn.classList.add("linking");
+      try {
+        const res = await App.api().tv_link_push(symbol, meta.id);
+        if (btn) btn.classList.remove("linking");
+        if (res && res.ok) {
+          if (btn) {
+            btn.classList.add("flicker-green");
+            btn.textContent = "✓";
+            setTimeout(() => {
+              btn.classList.remove("flicker-green");
+              btn.replaceChildren(U.el("span", { class: "tv-link-dot-inner" }));
+            }, 1500);
+          }
+          const winLbl = res.window?.layout || res.window?.title || `Monitor ${res.window?.monitor || 1}`;
+          const tabLbl = res.tab > 0 ? ` · Tab ${res.tab}` : "";
+          U.toast("ok", `Linked ${res.symbol} → ${meta.name}`, `${winLbl}${tabLbl}`, null, 2200);
+        } else {
+          if (btn) {
+            btn.classList.add("flicker-red");
+            btn.textContent = "✕";
+            setTimeout(() => {
+              btn.classList.remove("flicker-red");
+              btn.replaceChildren(U.el("span", { class: "tv-link-dot-inner" }));
+            }, 2200);
+          }
+          U.toast(
+            "err",
+            `TradingView ${meta.name} Link Failed`,
+            res?.error || "Could not send symbol to TradingView Desktop. Click to re-bind.",
+            () => App.openTvLinkPopover(U.$("#btn-tv-link") || btn || document.body, { color: meta.id, symbol }),
+            5500
+          );
+        }
+      } catch (err) {
+        if (btn) btn.classList.remove("linking");
+        U.toast("err", `TradingView ${meta.name} Link Error`, String(err.message || err), null, 4500);
+      }
+    },
+    openTvLinkQuickPicker(anchor, symbol) {
+      const tl = App.getTvLinkCfg();
+      const bareSym = String(symbol || "").split(":").pop().trim().toUpperCase();
+      const wrap = U.el("div", { class: "tv-link-quick-pop" });
+      wrap.append(U.el("div", { class: "tv-link-pop-title" }, `Send ${bareSym} to Workspace`));
+      const row = U.el("div", { class: "tv-link-color-row" });
+      for (const c of App.TV_LINK_COLORS) {
+        const slot = tl.slots[c.id];
+        const isActive = tl.active_color === c.id;
+        const dotBtn = U.el("button", {
+          type: "button",
+          class: "tv-color-dot" + (isActive ? " active" : "") + (slot ? " bound" : ""),
+          title: `${c.name}: ${slot ? App._formatTvSlotSummary(slot) : "Not bound (click to bind)"}`,
+          style: `--dot-hex:${c.hex}`,
+          onclick: (e) => {
+            e.stopPropagation();
+            U.closePops();
+            if (slot) {
+              App.handleTvLinkPush(anchor, symbol, c.id);
+            } else {
+              App.openTvLinkPopover(anchor, { color: c.id, symbol });
+            }
+          },
+        }, isActive ? "✓" : "");
+        row.append(dotBtn);
+      }
+      wrap.append(row);
+
+      const boundSlots = App.TV_LINK_COLORS.filter((c) => !!tl.slots[c.id]);
+      if (boundSlots.length) {
+        const list = U.el("div", { class: "tv-link-quick-list" });
+        for (const c of boundSlots) {
+          list.append(
+            U.el("button", {
+              type: "button",
+              class: "tv-link-quick-item",
+              onclick: (e) => {
+                e.stopPropagation();
+                U.closePops();
+                App.handleTvLinkPush(anchor, symbol, c.id);
+              },
+            },
+              U.el("span", { class: "tv-mini-dot", style: `background:${c.hex}` }),
+              U.el("span", { class: "tv-quick-name" }, c.name),
+              U.el("span", { class: "tv-quick-hint" }, App._formatTvSlotSummary(tl.slots[c.id]))
+            )
+          );
+        }
+        wrap.append(list);
+      } else {
+        wrap.append(U.el("div", { class: "tv-link-empty-hint" }, "No color workspaces bound yet."));
+      }
+
+      wrap.append(
+        U.el("div", { class: "tv-link-quick-foot" },
+          U.el("button", {
+            type: "button",
+            class: "btn sm",
+            style: "width:100%",
+            onclick: (e) => {
+              e.stopPropagation();
+              App.openTvLinkPopover(anchor, { symbol });
+            },
+          }, "Configure / Bind TradingView Windows…")
+        )
+      );
+      U.pop(anchor, wrap);
+    },
+    openTvLinkPopover(anchor, opts = {}) {
+      const tl = App.getTvLinkCfg();
+      let selColor = opts.color || tl.active_color || "orange";
+      let liveWindows = [];
+
+      const wrap = U.el("div", { class: "tv-link-pop" });
+      const head = U.el("div", { class: "tv-link-pop-head" });
+      const titleEl = U.el("span", { class: "tv-link-pop-title" }, "TradingView Workspace Link");
+      const countEl = U.el("span", { class: "tv-link-pop-count" }, "");
+      head.append(titleEl, countEl);
+      wrap.append(head);
+
+      const dotRow = U.el("div", { class: "tv-link-color-row" });
+      wrap.append(dotRow);
+
+      const statusLine = U.el("div", { class: "tv-link-slot-status" });
+      wrap.append(statusLine);
+
+      const winSel = U.el("select", { class: "tv-link-select", "aria-label": "Target TradingView Desktop window" });
+      const scanBtn = U.el("button", { type: "button", class: "btn sm", title: "Scan open TradingView Desktop windows" }, "↻ Scan");
+      const winRow = U.el("div", { class: "tv-link-row" }, winSel, scanBtn);
+      wrap.append(U.el("div", { class: "tv-link-field-lbl" }, "Target TradingView Window"), winRow);
+
+      const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");
+      const modKey = isMac ? "Cmd" : "Ctrl";
+      const tabSel = U.el("select", { class: "tv-link-select", "aria-label": "Target Tab inside TradingView window" },
+        U.el("option", { value: "0" }, "Active tab (recommended for single-tab windows)"),
+        ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => U.el("option", { value: String(n) }, `Tab ${n} (${modKey}+${n})`)),
+        U.el("option", { value: "9" }, `Tab 9 — Last / Rightmost tab (${modKey}+9)`)
+      );
+      wrap.append(U.el("div", { class: "tv-link-field-lbl" }, "Target Tab (for multi-tab windows)"), tabSel);
+
+      const btnBind = U.el("button", { type: "button", class: "btn primary sm" }, "Bind");
+      const btnClear = U.el("button", { type: "button", class: "btn sm" }, "Unbind");
+      const testSym = String(opts.symbol || (window.News && News.ticker) || "").split(":").pop().trim().toUpperCase();
+      const btnTest = testSym
+        ? U.el("button", { type: "button", class: "btn sm", title: `Send ${testSym} now to test this binding` }, `Test ${testSym}`)
+        : null;
+      const actRow = U.el("div", { class: "tv-link-actions" }, btnBind, btnClear, btnTest);
+      wrap.append(actRow);
+
+      const chkReturn = U.el("input", { type: "checkbox" });
+      chkReturn.checked = tl.return_focus;
+      chkReturn.onchange = () => {
+        if (!App.config) return;
+        App.config.tv_link = App.config.tv_link || {};
+        App.config.tv_link.return_focus = chkReturn.checked;
+        App.saveConfig(true);
+      };
+      const chkExch = U.el("input", { type: "checkbox" });
+      chkExch.checked = tl.include_exchange;
+      chkExch.onchange = () => {
+        if (!App.config) return;
+        App.config.tv_link = App.config.tv_link || {};
+        App.config.tv_link.include_exchange = chkExch.checked;
+        App.saveConfig(true);
+      };
+      wrap.append(
+        U.el("div", { class: "tv-link-opts" },
+          U.el("label", { class: "tv-link-chk" }, chkReturn, "Return focus to NewsAlerts"),
+          U.el("label", { class: "tv-link-chk" }, chkExch, "Include exchange prefix (e.g. NASDAQ:NVDA)")
+        )
+      );
+
+      const renderSelected = () => {
+        const curCfg = App.getTvLinkCfg();
+        const meta = App.getTvLinkColorMeta(selColor);
+        const slot = curCfg.slots[selColor] || null;
+        const boundCount = Object.keys(curCfg.slots).length;
+        countEl.textContent = `${boundCount}/9 bound`;
+
+        dotRow.replaceChildren(...App.TV_LINK_COLORS.map((c) => {
+          const isSel = c.id === selColor;
+          const isBound = !!curCfg.slots[c.id];
+          return U.el("button", {
+            type: "button",
+            class: "tv-color-dot" + (isSel ? " active" : "") + (isBound ? " bound" : ""),
+            style: `--dot-hex:${c.hex}`,
+            title: `${c.name}${isBound ? " · " + App._formatTvSlotSummary(curCfg.slots[c.id]) : " (unbound)"}`,
+            onclick: async (e) => {
+              e.stopPropagation();
+              selColor = c.id;
+              if (App.config) {
+                App.config.tv_link = App.config.tv_link || {};
+                App.config.tv_link.active_color = c.id;
+              }
+              App.syncTvLinkButtons();
+              renderSelected();
+              try {
+                await App.api().tv_link_active(c.id);
+              } catch (err) {}
+            },
+          }, isSel ? "✓" : "");
+        }));
+
+        statusLine.replaceChildren(
+          U.el("span", { class: "tv-mini-dot", style: `background:${meta.hex}` }),
+          U.el("strong", {}, meta.name),
+          U.el("span", { class: "tv-slot-desc" }, slot ? `→ ${App._formatTvSlotSummary(slot)}` : "— Not bound yet")
+        );
+        btnBind.textContent = `Bind ${meta.name}`;
+        btnClear.disabled = !slot;
+        if (btnTest) btnTest.disabled = !slot;
+        tabSel.value = String(slot ? (slot.tab || 0) : 0);
+
+        if (slot && liveWindows.length) {
+          const matchIdx = liveWindows.findIndex((w) =>
+            (slot.hwnd && w.hwnd === slot.hwnd)
+            || (slot.layout && w.layout && w.layout.toLowerCase() === slot.layout.toLowerCase())
+          );
+          if (matchIdx >= 0) winSel.value = String(matchIdx);
+        }
+      };
+
+      const scanWindows = async () => {
+        scanBtn.disabled = true;
+        winSel.replaceChildren(U.el("option", { value: "" }, "Scanning TradingView Desktop windows…"));
+        try {
+          const res = await App.api().tv_link_windows();
+          liveWindows = (res && Array.isArray(res.windows)) ? res.windows : [];
+          if (!liveWindows.length) {
+            winSel.replaceChildren(
+              U.el("option", { value: "" }, res?.error || "No open TradingView Desktop windows detected")
+            );
+          } else {
+            winSel.replaceChildren(
+              ...liveWindows.map((w, i) => {
+                const lay = w.layout ? w.layout : (w.title.length > 32 ? w.title.slice(0, 32) + "…" : w.title);
+                const sym = w.symbol ? ` [${w.symbol}]` : "";
+                return U.el("option", { value: String(i) }, `Monitor ${w.monitor || 1} — ${lay}${sym}`);
+              })
+            );
+          }
+        } catch (err) {
+          liveWindows = [];
+          winSel.replaceChildren(U.el("option", { value: "" }, `Scan error: ${err.message || err}`));
+        } finally {
+          scanBtn.disabled = false;
+          renderSelected();
+        }
+      };
+
+      scanBtn.onclick = (e) => { e.stopPropagation(); scanWindows(); };
+
+      btnBind.onclick = async (e) => {
+        e.stopPropagation();
+        const idx = parseInt(winSel.value, 10);
+        const w = Number.isFinite(idx) ? liveWindows[idx] : null;
+        if (!w) {
+          U.toast("err", "No TradingView Window Selected", "Open TradingView Desktop and click ↻ Scan first.", null, 4000);
+          return;
+        }
+        const tab = parseInt(tabSel.value, 10) || 0;
+        const res = await App.api().tv_link_bind({
+          color: selColor,
+          hwnd: w.hwnd || 0,
+          layout: w.layout || "",
+          title_hint: w.title || "",
+          monitor: w.monitor || 1,
+          tab,
+        });
+        if (res && res.ok) {
+          if (App.config) {
+            App.config.tv_link = App.config.tv_link || {};
+            App.config.tv_link.active_color = selColor;
+            App.config.tv_link.slots = App.config.tv_link.slots || {};
+            App.config.tv_link.slots[selColor] = {
+              hwnd: w.hwnd || 0,
+              layout: w.layout || "",
+              title_hint: w.title || "",
+              monitor: w.monitor || 1,
+              tab,
+            };
+          }
+          App.syncTvLinkButtons();
+          renderSelected();
+          if (typeof opts.onChanged === "function") opts.onChanged(App.getTvLinkCfg());
+          const meta = App.getTvLinkColorMeta(selColor);
+          U.toast("ok", `Bound ${meta.name} Workspace`, `${w.layout || w.title} (Monitor ${w.monitor || 1})${tab > 0 ? ` · Tab ${tab}` : ""}`, null, 3000);
+          if (opts.symbol) {
+            App.handleTvLinkPush(null, opts.symbol, selColor);
+          }
+        } else {
+          U.toast("err", "Bind Failed", res?.error || "Could not save workspace binding.", null, 4000);
+        }
+      };
+
+      btnClear.onclick = async (e) => {
+        e.stopPropagation();
+        const res = await App.api().tv_link_bind({ color: selColor, clear: true });
+        if (res && res.ok) {
+          if (App.config?.tv_link?.slots) delete App.config.tv_link.slots[selColor];
+          App.syncTvLinkButtons();
+          renderSelected();
+          if (typeof opts.onChanged === "function") opts.onChanged(App.getTvLinkCfg());
+        }
+      };
+
+      if (btnTest) {
+        btnTest.onclick = (e) => {
+          e.stopPropagation();
+          App.handleTvLinkPush(null, testSym, selColor);
+        };
+      }
+
+      renderSelected();
+      const overModal = !!(opts.overModal || (anchor && anchor.closest && anchor.closest(".modal-bg")));
+      U.pop(anchor, wrap, { right: true, overModal });
+      scanWindows();
+    },
   };
   window.App = App;
 
@@ -392,7 +841,8 @@
     },
     pop(anchor, content, opts = {}) {
       U.closePops();
-      const p = U.el("div", { class: "pop" });
+      const overModal = !!(opts.overModal || (anchor && anchor.closest && anchor.closest(".modal-bg")));
+      const p = U.el("div", { class: "pop" + (overModal ? " pop-over-modal" : "") });
       p.append(content);
       document.body.append(p);
       const r = anchor.getBoundingClientRect();

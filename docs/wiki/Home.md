@@ -9,7 +9,7 @@ Built on a native, ultra-responsive architecture (`pywebview` + Vanilla ES6+/CSS
     <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/terminal.png" alt="NewsAlerts Real-Time Momentum Terminal" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 10px 30px rgba(0,0,0,0.5);" />
   </a>
   <br>
-  <small><em>Live institutional terminal capture (v3.10.0 — iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icons, compact topbar <code>💧 80%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames &amp; session-aware volume highlighting, resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) showing Company Origin &amp; Exchange Listing, zero-key <b>📊 Earnings</b> sub-tab, high-of-day momentum tape, TradingView cloud watchlist selector, 1-click topbar Prevent Screen Lock toggle, dual in-app audio &amp; Telegram alert toggles, interactive topbar 🚫 Banned filter, BamSEC SEC filings intelligence, and opt-in <b>AlphAI Radar</b>.</em></small>
+  <small><em>Live institutional terminal capture (v3.15.0 — 2-Column Full-Height Intelligence Rail, TradingView 9-Color Workspace Linking &amp; iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icons, compact topbar <code>💧 80%</code> glass hover slider &amp; 9-color TradingView workspace link pill, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames &amp; session-aware volume highlighting above a matching-width Running Tape, full-height right intelligence rail hosting resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>), zero-key <b>📊 Earnings</b> sub-tab, BamSEC SEC filings &amp; Form 4 overlay, opt-in <b>AI News</b> &amp; <b>AlphAI Radar</b>, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
 </p>
 
 ---
@@ -21,7 +21,7 @@ Built on a native, ultra-responsive architecture (`pywebview` + Vanilla ES6+/CSS
 | **[⬇️ Official Download Hub](https://mlgitdev.github.io/NewsAlerts/download)** | Direct verified downloads for **Windows x64**, **macOS arm64**, and **Linux x64 & arm64** |
 | **[🗺️ Feature Roadmap](https://mlgitdev.github.io/NewsAlerts/roadmap)** | Upcoming SEC intelligence, Agentic AI sidebar, MCP/Skills integrations, and distribution milestones (features only) |
 | **[🗳️ Community Polls](https://mlgitdev.github.io/NewsAlerts/polls)** | Active GitHub Discussions polls on product direction and optional BYOK integrations with full disclosure |
-| **[TradingView Integration & Charts](TradingView-Integration-&-Charts)** | Real-time session feeds, **Cloud Watchlist Sync**, and **One-Click Chart Popout** |
+| **[TradingView Integration & Charts](TradingView-Integration-&-Charts)** | Real-time session feeds, **9-Color Workspace Linking**, **Cloud Watchlist Sync**, and **One-Click Chart Popout** |
 | **[Real-Time Momentum Screener](Real-Time-Momentum-Screener)** | Sub-second low-float screener, live `NEW` badges, dynamic criteria filtering |
 | **[Running Momentum Tape](Running-Momentum-Tape)** | Warrior-Trading style HOD & squeeze breakout prints with 4-day persistence & quick-filter dropdown |
 | **[Multi-Strategy Rules Engine](Multi-Strategy-Rules-Engine)** | Interactive Strategy Builder (`+ Add Strategy`), 13 built-in rules, trigger types, and Backup & Sync |
@@ -43,8 +43,8 @@ Built on a native, ultra-responsive architecture (`pywebview` + Vanilla ES6+/CSS
 2. **One-Click Chart Launching**:
    No need to manually type ticker symbols into separate charting windows. The News pane features a dedicated **Chart Icon** (`#news-chart`) in the symbol header that immediately pops open the full TradingView interactive chart for the active ticker in your browser.
 
-3. **TradingView Cloud Watchlist Sync & 1-Click Quick-Add**:
-   Direct integration with TradingView's cloud symbols list API. Select your target watchlist directly above the news pane and use the 1-click `+` buttons next to any ticker in the screener or tape to sync tickers instantly to TradingView Desktop without manual entry. Features 3-second green flickering feedback on success.
+3. **TradingView Cloud Watchlist Sync (`+`) & 9-Color Workspace Linking (`v3.15.0`)**:
+   Direct integration with TradingView's cloud symbols list API (`+` quick-add next to any ticker) paired with a **9-color workspace link dot** right beside `+` matching all 9 TradingView Desktop Tab Linking colors (`Red`, `Green`, `Blue`, `Yellow`, `Orange`, `Cyan`, `Purple`, `Pink`, `Violet`). Left-click pushes the ticker straight to your bound TradingView window/tab (`Ctrl+1..9` / `Cmd+1..9`) with zero debug flags so TradingView's native Tab Linking updates every linked chart and broker panel in one click; right-click switches between all 9 colors on the fly.
 
 4. **Multi-Strategy Inbound Audio Chimes & Quick-Filter**:
    Active traders cannot watch multiple screens continuously. NewsAlerts rings an instant auditory chime the exact second a ticker enters your strategy criteria. Traders can toggle strategies directly on the tape header (`Strategies 11/13`) without entering settings.

@@ -382,10 +382,10 @@ class TestEarningsService(unittest.TestCase):
         self.assertIn('id="earnings-view"', idx)
         self.assertIn('id="earnings-win-dot"', idx)
         self.assertIn('id="earnings-tab-badge"', idx)
-        self.assertIn("app.css?v=28", idx)
-        self.assertIn("app.css?v=28", tape)
-        self.assertIn("util.js?v=28", idx)
-        self.assertIn("util.js?v=28", tape)
+        self.assertIn("app.css?v=29", idx)
+        self.assertIn("app.css?v=29", tape)
+        self.assertIn("util.js?v=29", idx)
+        self.assertIn("util.js?v=29", tape)
 
 
 if __name__ == "__main__":

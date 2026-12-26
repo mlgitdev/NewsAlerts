@@ -87,6 +87,42 @@ To maximize trader focus and prevent workflow interruption:
 
 ---
 
+## 🎨 TradingView Desktop 9-Color Workspace Linking
+
+*(New in v3.15.0 · Issue [#209](https://github.com/mlgitdev/NewsAlerts/issues/209))*
+
+Drive **TradingView Desktop's native 9-color Tab Linking** directly from NewsAlerts with **zero debug flags (`--remote-debugging-port`) and zero MSIX workarounds**. Clicking the colored workspace dot right next to `+` switches the symbol in your bound TradingView window/tab, letting TradingView's own Tab Linking cascade that ticker to every linked chart, monitor, and broker order ticket sharing that color.
+
+### Supported TradingView Tab Linking Colors (All 9)
+`Red (#F23645)` · `Green (#4CAF50)` · `Blue (#2962FF)` · `Yellow (#F2C94C)` · `Orange (#FF9800)` · `Cyan (#00BCD4)` · `Purple (#9C27B0)` · `Pink (#F48FB1)` · `Violet (#651FFF)`
+
+### 1. One-Time Setup per Color (5 Seconds)
+1. Open your **TradingView Desktop** windows and assign TradingView Tab Linking color tags to the tabs/windows you want synced (right-click any TradingView tab → **Tab Linking** → choose a color + toggle **Symbol** ON).
+2. In **NewsAlerts**, click the **`● Link: Orange`** pill in the topbar (or open **Settings (`S`) → General & TV Login → Bind TradingView Windows…**).
+3. Select any of the **9 color dots** in the popover strip.
+4. Click **`↻ Scan`** and choose your target TradingView window (displayed by **Monitor + Layout Name**, e.g. `Monitor 1 — Daytrading [COOT]`).
+   - **Single-tab windows (recommended)**: Leave **Target Tab** on `Active tab`. Because TradingView keeps the layout name (`/ Daytrading`) in the window title, NewsAlerts automatically re-matches it even after ticker changes and TradingView restarts.
+   - **Multi-tab windows**: Select **`Tab 1`–`Tab 8`** (`Ctrl+1..8` / `Cmd+1..8`) or **`Tab 9 — Last`** (`Ctrl+9` / `Cmd+9`) to jump directly to a specific tab position before sending the ticker.
+5. Click **`Bind <Color>`** (and optionally click **`Test <SYM>`** to verify immediately).
+
+> [!TIP]
+> If **any one visible single-tab window** belongs to a color group (e.g., Orange `/ Daytrading`), pushing a ticker to that window triggers TradingView Desktop's native Tab Linking across **every other Orange tab across all monitors — including background tabs inside multi-tab windows — and your connected broker order panel.**
+
+### 2. Daily Click Flow
+A compact colored dot button (`.btn-tv-link`) sits right next to `+` across **Screener**, **Running Tape** (docked & pop-out), **News header**, and **AlphAI Radar**:
+- **Left-click**: Sends the ticker straight to your active color workspace (flashes green `✓` on success) and automatically restores focus back to NewsAlerts (`return_focus: true`). If the active color isn't bound yet, opens the live window binder right on the spot.
+- **Right-click**: Opens a compact **9-color quick-picker popover** showing all 9 colors and bound layouts so you can send a ticker to any color workspace on the fly without changing your default.
+
+### 3. Platform Compatibility Notes
+
+| Platform | Status | Notes |
+| :--- | :--- | :--- |
+| **Windows x64** | **Live-Verified** | Works on unmodified Windows TradingView Desktop (including Microsoft Store MSIX). Uses Win32 `KEYEVENTF_UNICODE` so symbols type reliably even when the keyboard is set to a non-English layout (e.g., Hebrew). Ensure NewsAlerts and TradingView run at the same privilege level (normal user). |
+| **macOS arm64** | **Built-In (Experimental)** | Uses `osascript` / `System Events` (`Cmd+1..9`, `NSAppleEventsUsageDescription` bundled). Grant **Accessibility** and **Automation** permissions to NewsAlerts in *System Settings → Privacy & Security*. |
+| **Linux X11** | **Built-In (Experimental)** | Requires `wmctrl` and `xdotool` under an active X11 `DISPLAY`. Wayland sessions degrade gracefully with an explanatory message. |
+
+---
+
 ## 🛡️ Security & Token Isolation
 
 - Your session cookies are stored exclusively in your local user configuration directory (`%APPDATA%\NewsAlerts\config.json` on Windows or `~/Library/Application Support/NewsAlerts/` on macOS).

@@ -595,6 +595,7 @@
           }
         }
       }, "+");
+      const linkBtn = (window.App && App.makeTvLinkBtn) ? App.makeTvLinkBtn(News.ticker || sym) : null;
 
       const bannedList = (window.App && App.config && App.config.banned_symbols) ? App.config.banned_symbols.map((x) => x.toUpperCase()) : [];
       const isBanned = bannedList.includes((sym || "").toUpperCase()) || bannedList.includes((News.ticker || "").split(":").pop().toUpperCase());
@@ -614,7 +615,7 @@
       News.head.replaceChildren(
         U.el("div", { class: "news-head" }, U.logo(i.logoid, sym),
           U.el("div", {},
-            U.el("div", { class: "name" }, sym, " ", addBtn, " ", banBtn,
+            U.el("div", { class: "name" }, sym, " ", addBtn, linkBtn, " ", banBtn,
               i.sp != null ? U.el("span", { class: "num", style: "font-weight:500;margin-left:6px" }, U.price(i.sp)) : null,
               i.sc != null ? U.el("span", { class: "num " + U.cls(i.sc), style: "font-weight:600;margin-left:6px;font-size:12.5px" }, U.pct(i.sc)) : null,
               bTag,
@@ -2514,6 +2515,7 @@
               if (window.App && App.handleAddToWatchlist) App.handleAddToWatchlist(addBtn, sym);
             },
           }, "+");
+          const linkBtn = (window.App && App.makeTvLinkBtn) ? App.makeTvLinkBtn(sym) : null;
 
           const isBanned = bannedSet.has(sym.toUpperCase());
           const banBtn = U.el("button", {
@@ -2541,6 +2543,7 @@
             U.el("div", { class: "radar-card-left" },
               symBtn,
               addBtn,
+              linkBtn,
               banBtn,
               row.name ? U.el("span", { class: "radar-company", title: row.name }, row.name) : null
             ),

@@ -36,12 +36,17 @@
         if (App.updateGlassThemeBtn) App.updateGlassThemeBtn();
         if (App.renderVolume && App.config?.alerts?.volume !== undefined) App.renderVolume(App.config.alerts.volume);
         if (App.updateFilterBannedButton) App.updateFilterBannedButton();
+        if (App.syncTvLinkButtons) App.syncTvLinkButtons();
         Screener.renderBar(); Screener.renderTable(); Tape.renderAll(); News.syncTools();
         if (window.News && News.renderHead) News.renderHead();
         if (window.News && News.onConfigChanged) News.onConfigChanged();
       };
       Settings._syncAllUi = syncAllUi;
       U.$("#settings-save").onclick = () => {
+        // Preserve any workspace bindings edited via the live popover while Settings was open
+        if (App.config?.tv_link?.slots && c.tv_link) {
+          c.tv_link.slots = JSON.parse(JSON.stringify(App.config.tv_link.slots));
+        }
         App.config = c; App.saveConfig(true); bg.classList.remove("show");
         syncAllUi();
       };
@@ -124,6 +129,78 @@
         ...Settings.field("sessionid", Settings.text(c.tv, "sessionid", "password", "paste cookie value"),
           "tradingview.com → F12 → Application → Cookies → copy 'sessionid'. Without it data is ~15 min delayed."),
         ...Settings.field("sessionid_sign", Settings.text(c.tv, "sessionid_sign", "password", "optional")),
+        U.el("h3", {}, "TradingView Desktop Workspace Linking (9-Color Tab Sync)"),
+        ...(() => {
+          c.tv_link = c.tv_link || {
+            enabled: true,
+            active_color: "orange",
+            return_focus: true,
+            include_exchange: false,
+            slots: {},
+          };
+          const colorSel = U.el(
+            "select",
+            { id: "settings-tv-link-color" },
+            ...(App.TV_LINK_COLORS || []).map((col) => U.el("option", { value: col.id }, col.name))
+          );
+          colorSel.value = c.tv_link.active_color || "orange";
+          colorSel.onchange = () => { c.tv_link.active_color = colorSel.value; };
+
+          const summaryWrap = U.el("div", { class: "tv-link-settings-summary" });
+          const renderSummary = () => {
+            const slots = (c.tv_link && c.tv_link.slots) ? c.tv_link.slots : {};
+            const boundEntries = (App.TV_LINK_COLORS || []).filter((col) => slots[col.id]);
+            if (boundEntries.length) {
+              summaryWrap.replaceChildren(
+                ...boundEntries.map((col) =>
+                  U.el("span", { class: "tv-link-chip" },
+                    U.el("span", { class: "tv-mini-dot", style: `background:${col.hex}` }),
+                    `${col.name}: ${App._formatTvSlotSummary(slots[col.id])}`
+                  )
+                )
+              );
+            } else {
+              summaryWrap.replaceChildren(
+                U.el("span", { class: "help", style: "margin:0" }, "No color workspaces bound yet — click Bind TradingView Windows below or the topbar Link pill.")
+              );
+            }
+          };
+          renderSummary();
+          const cfgBtn = U.el("button", {
+            type: "button",
+            class: "btn sm",
+            onclick: (e) => {
+              e.stopPropagation();
+              if (App.openTvLinkPopover) {
+                App.openTvLinkPopover(cfgBtn, {
+                  color: c.tv_link.active_color,
+                  overModal: true,
+                  onChanged: (updated) => {
+                    c.tv_link.slots = JSON.parse(JSON.stringify(updated.slots || {}));
+                    if (updated.active_color) {
+                      c.tv_link.active_color = updated.active_color;
+                      colorSel.value = updated.active_color;
+                    }
+                    renderSummary();
+                  },
+                });
+              }
+            },
+          }, "Bind TradingView Windows…");
+          const bindBox = U.el("div", { style: "display:flex;flex-direction:column;gap:8px;width:100%" }, summaryWrap, U.el("div", {}, cfgBtn));
+
+          return [
+            ...Settings.field(
+              "Workspace link button",
+              Settings.check(c.tv_link, "enabled", "Show TradingView color-link dot next to '+' in Screener, Tape, News & Radar"),
+              "Left-click sends the ticker to your active TradingView color workspace; right-click opens all 9 TradingView Tab Linking colors."
+            ),
+            ...Settings.field("Default active color", colorSel, "Matches all 9 TradingView Desktop Tab Linking colors (Red, Green, Blue, Yellow, Orange, Cyan, Purple, Pink, Violet)."),
+            ...Settings.field("Return focus", Settings.check(c.tv_link, "return_focus", "Restore focus back to NewsAlerts right after sending a ticker to TradingView")),
+            ...Settings.field("Exchange prefix", Settings.check(c.tv_link, "include_exchange", "Send EXCHANGE:SYMBOL (e.g. NASDAQ:NVDA) instead of bare symbol (NVDA)")),
+            ...Settings.field("Bound workspaces", bindBox, "Bind each color to an open TradingView Desktop window (+ optional Tab 1–9 for multi-tab windows). Works across Windows, macOS (Accessibility), and Linux X11 (wmctrl + xdotool) without debug flags."),
+          ];
+        })(),
         U.el("h3", {}, "Polling"),
         ...Settings.field("Screener refresh (sec)", Settings.num(c.poll, "screener_sec")),
         ...Settings.field("Tape refresh (sec)", Settings.num(c.poll, "tape_sec")),
