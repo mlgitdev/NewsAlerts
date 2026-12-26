@@ -303,6 +303,9 @@ DEFAULT_CONFIG = {
         "alphai_news_refresh": "tier",
         "alphai_earnings_enabled": False,
         "alphai_earnings_mode": "manual",
+        "alphai_insider_enabled": False,
+        "alphai_insider_mode": "manual",
+        "alphai_insider_cache_hours": 6,
         "finnhub_enabled": False,
         "finnhub_earnings_enabled": True,
         "finnhub_news_enabled": False,
@@ -465,6 +468,10 @@ def _merge(base: dict, override: dict) -> dict:
         out["news"]["alphai_earnings_enabled"] = bool(out["news"].get("alphai_earnings_enabled", False))
         aemode = str(out["news"].get("alphai_earnings_mode", "manual") or "manual").strip().lower()
         out["news"]["alphai_earnings_mode"] = aemode if aemode in ("manual", "auto") else "manual"
+        out["news"]["alphai_insider_enabled"] = bool(out["news"].get("alphai_insider_enabled", False))
+        aimode = str(out["news"].get("alphai_insider_mode", "manual") or "manual").strip().lower()
+        out["news"]["alphai_insider_mode"] = aimode if aimode in ("manual", "auto") else "manual"
+        out["news"]["alphai_insider_cache_hours"] = _clamp_int(out["news"].get("alphai_insider_cache_hours", 6), 6, 1, 24)
         out["news"]["finnhub_enabled"] = bool(out["news"].get("finnhub_enabled", False))
         out["news"]["finnhub_earnings_enabled"] = bool(out["news"].get("finnhub_earnings_enabled", True))
         out["news"]["finnhub_news_enabled"] = bool(out["news"].get("finnhub_news_enabled", False))

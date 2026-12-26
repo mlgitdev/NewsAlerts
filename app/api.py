@@ -416,6 +416,10 @@ class Api:
         st["earnings_enabled"] = bool(ncfg.get("alphai_earnings_enabled", False))
         aemode = str(ncfg.get("alphai_earnings_mode", "manual") or "manual").strip().lower()
         st["earnings_mode"] = aemode if aemode in ("manual", "auto") else "manual"
+        st["insider_enabled"] = bool(ncfg.get("alphai_insider_enabled", False))
+        aimode = str(ncfg.get("alphai_insider_mode", "manual") or "manual").strip().lower()
+        st["insider_mode"] = aimode if aimode in ("manual", "auto") else "manual"
+        st["insider_cache_hours"] = max(1, min(24, self._safe_int(ncfg.get("alphai_insider_cache_hours"), 6)))
         return st
 
     def save_alphai_key(self, api_key: str = "") -> dict:
@@ -449,6 +453,66 @@ class Api:
         ttl_h = max(1, min(24, self._safe_int(ncfg.get("alphai_cache_hours"), 6)))
         res = self._alphai_service().enrich_ticker(
             ticker,
+            force=bool(force),
+            cache_hours=ttl_h,
+            daily_cap_override=cap if cap > 0 else None,
+        )
+        if hasattr(self._app, "bus") and self._app.bus is not None and isinstance(res, dict) and res.get("status"):
+            self._app.bus.emit("alphai_status", self.get_alphai_status())
+        return res
+
+    def get_bamsec_insider(self, ticker: str, force: bool = False) -> dict:
+        ncfg = self._news_cfg()
+        if not ncfg.get("bamsec_enabled", True) or not ncfg.get("alphai_insider_enabled", False):
+            return {
+                "ok": False,
+                "disabled": True,
+                "ticker": ticker,
+                "events_by_accession": {},
+                "scores_by_uid": {},
+                "events": [],
+                "event_count": 0,
+                "status": self.get_alphai_status(),
+            }
+        cap = max(0, self._safe_int(ncfg.get("alphai_daily_cap"), 0))
+        ttl_h = max(1, min(24, self._safe_int(ncfg.get("alphai_insider_cache_hours"), 6)))
+        res = self._alphai_service().get_insider_news(
+            ticker,
+            force=bool(force),
+            cache_hours=ttl_h,
+            daily_cap_override=cap if cap > 0 else None,
+        )
+        if hasattr(self._app, "bus") and self._app.bus is not None and isinstance(res, dict) and res.get("status"):
+            self._app.bus.emit("alphai_status", self.get_alphai_status())
+        return res
+
+    def get_alphai_insider_trades(
+        self,
+        ticker: str,
+        *,
+        page_size: int = 200,
+        cursor: str = "",
+        force: bool = False,
+    ) -> dict:
+        ncfg = self._news_cfg()
+        if not ncfg.get("alphai_insider_enabled", False):
+            return {
+                "ok": False,
+                "disabled": True,
+                "ticker": ticker,
+                "results": [],
+                "total": 0,
+                "next_cursor": None,
+                "summary": {},
+                "status": self.get_alphai_status(),
+            }
+        cap = max(0, self._safe_int(ncfg.get("alphai_daily_cap"), 0))
+        ttl_h = max(1, min(24, self._safe_int(ncfg.get("alphai_insider_cache_hours"), 6)))
+        ps = max(1, min(200, self._safe_int(page_size, 200)))
+        res = self._alphai_service().get_symbol_insider_trades(
+            ticker,
+            page_size=ps,
+            cursor=cursor,
             force=bool(force),
             cache_hours=ttl_h,
             daily_cap_override=cap if cap > 0 else None,

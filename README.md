@@ -97,7 +97,7 @@ Active momentum day trading requires spotting low-float runners the split second
 - 📰 **Zero-Lag Catalyst Confirmation (Beat the 15-Min Delay)**: Unlike retail charting platforms where news lags by 5 to 15 minutes, NewsAlerts pulls fresh headlines the second they cross the wire (Benzinga, GlobeNewswire, PR Newswire), enabling immediate verification of whether a runner is moving on real PR or sym-play noise.
 - 📊 **Zero-Key Earnings Pane + Optional Finnhub & AlphAI BYOK Enrichments (`v3.12.0`)**: Dedicated `📊 Earnings` sub-tab out of the box (TradingView schedule/forecasts + sub-minute Wire earnings flashes + SEC EDGAR `8-K Item 2.02` / `6-K` & `EX-99.1` press releases, zero API keys required), plus optional disabled-by-default **[Finnhub](https://finnhub.io/docs/api)** (consensus actuals, 4-quarter surprises & optional Finnhub Company News merged into Wire via `[finnhub]` in `keys.toml`) and **AlphAI Filing-Read Earnings** (UID-matched `8-K`/`6-K` verdicts, guidance comparisons & verified-from-filing badges).
 - 📑 **BamSEC Real-Time SEC Filings & Dilution Radar**: Directly integrated EDGAR intelligence surfacing critical SEC filings the moment they drop. Spot shelf registrations (`F-3`, `S-3`), toxic dilution offerings (`424B`), `8-K`/`6-K` placements, and insider stakes (`Form 4`) before entering a runner. Features dual drawer and sub-tab modes with 1-click external BamSEC hub launching.
-- <a href="https://alphai.io/developers"><img src="assets/alphai/alphai-logo-white.png" alt="AlphAI" height="16" style="vertical-align:middle;" /></a> **[AlphAI](https://alphai.io/developers) (Optional 8-K Offerings, AI-Scored News, Radar & Filing-Read Earnings)**: Opt-in BYOK suite sharing one `keys.toml` key and Free/Basic/Pro quota guard: SEC Form 8-K offering checks, **`AI News`** (`1–10` relevance scoring + per-ticker impact summaries with zero-quota local `7+`/`8+`/`9+` filters), **News-Activity Radar** (`news_z`, tone, driving headlines), and **Filing-Read Earnings** (`verdict`, `vs_prior_guidance`, `numbers_verified_from_document`).
+- <a href="https://alphai.io/developers"><img src="assets/alphai/alphai-logo-white.png" alt="AlphAI" height="16" style="vertical-align:middle;" /></a> **[AlphAI](https://alphai.io/developers) (Optional 8-K Offerings, Form 4 Insiders, AI-Scored News, Radar & Filing-Read Earnings)**: Opt-in BYOK suite sharing one `keys.toml` key and Free/Basic/Pro quota guard: SEC Form 8-K offering checks, **SEC Form 4 Insider Trading Tracker (`v3.13.0`)** (1-to-many accession-grouped `P`/`S`/`D` badges in BamSEC Ownership + 200/page Stock Info insider history with joined relevance scores), **`AI News`** (`1–10` relevance scoring + per-ticker impact summaries with zero-quota local `7+`/`8+`/`9+` filters), **News-Activity Radar** (`news_z`, tone, driving headlines), and **Filing-Read Earnings** (`verdict`, `vs_prior_guidance`, `numbers_verified_from_document`).
 - 🔍 **Custom US Equity Search & Watchlist Chips**: Inspect real-time quotes, float, borrow locates, and Benzinga headlines for any US equity ticker on demand, pinned as interactive quick-access chips.
 - 💾 **Configuration Backup & Strategy Sync**: Full disaster recovery export/import (`.json`) for screeners, sound configs, and strategies, with independent strategy preset sharing and safe factory reset.
 - 📈 **One-Click TradingView Chart Launching**: Dedicated chart icon button docked directly in the news headline banner header (`#news-chart`). Clicking it instantly opens the live interactive TradingView chart for the active ticker in your default browser—eliminating manual symbol typing during high-velocity breakouts.
@@ -117,7 +117,7 @@ Active momentum day trading requires spotting low-float runners the split second
     <img src="docs/img/terminal.png" alt="NewsAlerts Real-Time Momentum Terminal" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>Live institutional terminal capture (v3.10.0 — iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 80%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames &amp; session-aware volume highlighting, resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) with Company Origin &amp; Exchange Listing, zero-key <b>📊 Earnings</b> sub-tab, BamSEC SEC filings radar (<code>42 SEC</code>), opt-in <b>AlphAI Radar</b> sub-tab, running momentum tape, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
+  <small><em>Live institutional terminal capture (v3.13.0 — iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 80%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames &amp; session-aware volume highlighting, resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) with Company Origin &amp; Form 4 Insider History, zero-key <b>📊 Earnings</b> sub-tab, BamSEC SEC filings &amp; Form 4 overlay (<code>7 SEC</code>), opt-in <b>AI News</b> &amp; <b>AlphAI Radar</b> sub-tabs, running momentum tape, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
 </p>
 
 <table width="100%">
@@ -307,27 +307,28 @@ Active momentum day trading requires spotting low-float runners the split second
     </tr>
     <tr>
       <td width="32%" valign="top">
-        <h3><a href="https://alphai.io/developers" target="_blank">AlphAI</a> AI-Scored News (<code>1–10</code>), Radar &amp; 8-K Offerings (Opt-In)</h3>
-        <p><b>AI-enriched headlines with <code>1–10</code> relevance &amp; per-ticker impact, abnormal news volume (<code>news_z</code>), and 8-K offerings sharing one quota guard</b></p>
+        <h3><a href="https://alphai.io/developers" target="_blank">AlphAI</a> Form 4 Insiders, AI-Scored News (<code>1–10</code>), Radar &amp; 8-K Offerings (Opt-In)</h3>
+        <p><b>Scored SEC Form 4 insider trading (<code>P</code>/<code>S</code>/<code>D</code>), AI-enriched headlines (<code>1–10</code>), abnormal news volume (<code>news_z</code>), and 8-K offerings sharing one quota guard</b></p>
         <ul>
+          <li><b>SEC Form 4 Insider Trading Tracker (<code>v3.13.0</code>)</b>: Opt-in BamSEC Ownership enrichment (<code>/api/news/insider/?min_relevance=1</code>, 1-to-many 18-digit accession grouping preserving every unmatched row &amp; amended <code>3/A</code>/<code>4/A</code>/<code>5/A</code> forms) paired with a Stock Info <b>🏛️ Insider Trading (Form 4)</b> history card (<code>200</code>/page on all plans, zero-quota <code>P</code>/<code>S</code>/<code>D</code>/<code>Scored</code> filters &amp; <code>news_uid</code> score join).</li>
           <li><b>Dedicated <code>AI News</code> Sub-Tab (<code>v3.11.0</code>)</b>: Fetches <code>/api/news/?min_relevance=5&amp;sort=ingested</code> (60s LRU cache) with zero-quota local cutoff toggles (<code>All (5+)</code> / <code>7+</code> / <code>8+</code> / <code>9+</code>), sentiment pills, per-ticker <b>AI Impact</b> callouts (<code>impact_analysis</code>), clickable mentioned-ticker chips, header <code>✦ N/10</code> badge, and <code>All Market</code> cross-ticker mode.</li>
           <li><b>Dedicated Sticky-Header <code>Radar</code> Sub-Tab</b>: Scan <b>Screener</b> or <b>Watchlist</b> tickers in 1 batched call (<code>scope=market&amp;tickers=...</code>), your saved <b>AlphAI List</b> (managed on <a href="https://alphai.io/radar" target="_blank">alphai.io/radar</a>), or the full <b>US Market</b> across <code>4h</code>/<code>24h</code> windows with <code>Min z</code> and calendar <code>From</code>/<code>To</code> filters.</li>
-          <li><b>Shared Free/Basic/Pro Quota Protection</b>: Strictly opt-in (disabled by default), sharing one isolated <code>keys.toml</code> key and <code>alphai_quota.json</code> guard across 8-K, AI News, and Radar. Free tier stays strictly manual; Basic/Pro use live cursor polling with empty-page backoff strictly while visible.</li>
+          <li><b>Shared Free/Basic/Pro Quota Protection</b>: Strictly opt-in (disabled by default), sharing one isolated <code>keys.toml</code> key and <code>alphai_quota.json</code> guard across 8-K, Form 4 Insiders, AI News, Radar, and Earnings. Free tier stays strictly manual; Basic/Pro use live cursor polling with empty-page backoff strictly while visible.</li>
         </ul>
       </td>
       <td width="68%" align="center" valign="middle">
-        <a href="docs/img/alphai_news_terminal.png" target="_blank">
-          <img src="docs/img/alphai_news_terminal.png" alt="NewsAlerts v3.11.0 Full 1440p Terminal with AlphAI AI News Active" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); margin-bottom:10px;" />
+        <a href="docs/img/alphai_form4_terminal.png" target="_blank">
+          <img src="docs/img/alphai_form4_terminal.png" alt="NewsAlerts v3.13.0 Full 1440p Terminal with AlphAI Form 4 Insider Overlay Active" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); margin-bottom:10px;" />
         </a>
         <br>
+        <a href="docs/img/alphai_form4_bamsec.png" target="_blank">
+          <img src="docs/img/alphai_form4_bamsec.png" alt="BamSEC Ownership Multi-Event Form 4 Badges and Findings Strip" width="32%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
+        </a>
+        <a href="docs/img/alphai_form4_stock_info.png" target="_blank">
+          <img src="docs/img/alphai_form4_stock_info.png" alt="Stock Info Insider Trading (Form 4) History Card with Joined Relevance Scores" width="32%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
+        </a>
         <a href="docs/img/alphai_news_pane.png" target="_blank">
           <img src="docs/img/alphai_news_pane.png" alt="AlphAI AI News Sub-Tab at Default 7+ Relevance Cutoff with Per-Ticker AI Impact Cards" width="32%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
-        </a>
-        <a href="docs/img/alphai_news_market.png" target="_blank">
-          <img src="docs/img/alphai_news_market.png" alt="AlphAI AI News All Market Scope with Cross-Ticker Relevance Scoring" width="32%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
-        </a>
-        <a href="docs/img/alphai_radar_controls.png" target="_blank">
-          <img src="docs/img/alphai_radar_controls.png" alt="AlphAI Radar Sticky Header with Min Z Filter, Calendar Dates, and Focused-Stock Pill" width="32%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
         </a>
       </td>
     </tr>

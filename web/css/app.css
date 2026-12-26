@@ -3958,3 +3958,168 @@ body.theme-glass .ainews-card {
 .news-item .prov.finnhub {
   color: #34d399;
 }
+
+/* ============================================================================
+   v3.13.0 — Opt-In AlphAI SEC Form 4 Insider Trading Tracker (#170)
+   ============================================================================ */
+.bamsec-filing-row.is-insider-enriched {
+  background: rgba(56, 189, 248, 0.045);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.bamsec-filing-row.is-insider-enriched .bamsec-filing-title {
+  flex: 1 1 140px;
+}
+.tag-insider-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.25px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tag-insider-code.buy {
+  background: rgba(34, 201, 147, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(34, 201, 147, 0.46);
+}
+.tag-insider-code.sell {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.42);
+}
+.tag-insider-code.disp {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+}
+.tag-insider-code.other {
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-2);
+  border: 1px solid rgba(148, 163, 184, 0.30);
+}
+.tag-insider-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tag-insider-score.high {
+  background: rgba(34, 201, 147, 0.20);
+  color: #6ee7b7;
+  border: 1px solid rgba(34, 201, 147, 0.48);
+}
+.tag-insider-score.mid {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.40);
+}
+.tag-insider-score.low {
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-2);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+.insider-role-inline {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.si-insider-card {
+  border-color: rgba(56, 189, 248, 0.28);
+}
+.si-insider-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.si-insider-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  min-width: 0;
+}
+.si-insider-filters {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.si-insider-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.si-insider-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+.si-insider-table th {
+  text-align: left;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--muted);
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.si-insider-table th:nth-child(4),
+.si-insider-table td:nth-child(4),
+.si-insider-table th:nth-child(5),
+.si-insider-table td:nth-child(5) {
+  text-align: right;
+}
+.si-insider-table td {
+  padding: 6px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+  vertical-align: top;
+  color: var(--text);
+}
+.si-insider-table tr:last-child td {
+  border-bottom: none;
+}
+.si-insider-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.si-insider-link:hover {
+  color: var(--cyan);
+  text-decoration: underline;
+}
+.si-insider-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.si-insider-role {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+.si-insider-sub {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 1px;
+}

@@ -346,10 +346,10 @@ class TestConfigRoutesAndOpenFolderFix(unittest.TestCase):
     def test_index_and_tape_cache_buster_parity(self):
         idx = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         tape = (ROOT / "web" / "tape.html").read_text(encoding="utf-8")
-        self.assertIn("app.css?v=26", idx)
-        self.assertIn("app.css?v=26", tape)
-        self.assertIn("util.js?v=26", idx)
-        self.assertIn("util.js?v=26", tape)
+        self.assertIn("app.css?v=27", idx)
+        self.assertIn("app.css?v=27", tape)
+        self.assertIn("util.js?v=27", idx)
+        self.assertIn("util.js?v=27", tape)
 
 
 if __name__ == "__main__":

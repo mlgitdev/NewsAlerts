@@ -263,6 +263,32 @@ def make_app(api, web_dir: Path) -> Bottle:
             log.exception("Error in /api/bamsec/alphai: %s", e)
             return json_resp({"ok": False, "ticker": ticker, "matches_by_accession": {}, "error": str(e)})
 
+    @app.route("/api/bamsec/alphai_insider", method=["GET"])
+    def get_bamsec_insider():
+        ticker = request.query.get("ticker", "")
+        force = request.query.get("force", "0") in ("1", "true", "True")
+        try:
+            return json_resp(api.get_bamsec_insider(ticker, force=force))
+        except Exception as e:
+            log.exception("Error in /api/bamsec/alphai_insider: %s", e)
+            return json_resp({"ok": False, "ticker": ticker, "events_by_accession": {}, "scores_by_uid": {}, "events": [], "event_count": 0, "error": str(e)})
+
+    @app.route("/api/alphai/insider_trades", method=["GET"])
+    def get_alphai_insider_trades():
+        ticker = request.query.get("ticker", "")
+        cursor = request.query.get("cursor", "")
+        force = request.query.get("force", "0") in ("1", "true", "True")
+        raw_ps = request.query.get("page_size", "200").strip()
+        try:
+            page_size = int(raw_ps)
+        except ValueError:
+            page_size = 200
+        try:
+            return json_resp(api.get_alphai_insider_trades(ticker, page_size=page_size, cursor=cursor, force=force))
+        except Exception as e:
+            log.exception("Error in /api/alphai/insider_trades: %s", e)
+            return json_resp({"ok": False, "ticker": ticker, "results": [], "total": 0, "next_cursor": None, "summary": {}, "error": str(e)})
+
     @app.route("/api/alphai/status", method=["GET"])
     def get_alphai_status():
         try:
