@@ -27,13 +27,13 @@ Published live at **[mlgitdev.github.io/NewsAlerts/polls](https://mlgitdev.githu
 
 | Poll | Status | Related Issue | Description & Full Disclosure | Vote |
 | :--- | :--- | :--- | :--- | :--- |
-| **[#178 — Optional Paid-Only / Trial-Only BYOK Data Feeds (e.g., Intrinio)](https://github.com/mlgitdev/NewsAlerts/discussions/178)** | **Open** | [#173](https://github.com/mlgitdev/NewsAlerts/issues/173) | Decides how NewsAlerts should handle optional third-party data providers that offer only a **free trial followed by a paid license** (no permanent free tier). Surfaced during the Earnings Results Pane discussion (`#173`) via Intrinio — **full disclosure: 14-day self-serve free trial, then $150/month paid Individual license**. | **[Vote in #178 ↗](https://github.com/mlgitdev/NewsAlerts/discussions/178)** |
+| **[#178 — Optional Paid-Only / Trial-Only BYOK Data Feeds (e.g., Intrinio)](https://github.com/mlgitdev/NewsAlerts/discussions/178)** | **Open** | **[Issue #208](https://github.com/mlgitdev/NewsAlerts/issues/208)** *(origin: [#173](https://github.com/mlgitdev/NewsAlerts/issues/173))* | Decides how NewsAlerts should handle optional third-party data providers that offer only a **free trial followed by a paid license** (no permanent free tier). Surfaced during the Earnings Results Pane discussion (`#173`) via Intrinio — **full disclosure: 14-day self-serve free trial, then $150/month paid Individual license**. | **[Vote in #178 ↗](https://github.com/mlgitdev/NewsAlerts/discussions/178)** |
 
 ### Poll Details & Options
 
 #### [#178 — Should NewsAlerts support optional paid-only / trial-only BYOK data feeds (e.g., Intrinio)?](https://github.com/mlgitdev/NewsAlerts/discussions/178)
 - **Category:** [GitHub Discussions → Polls](https://github.com/mlgitdev/NewsAlerts/discussions/categories/polls)
-- **Related Issue:** [Issue #173 — Free-Tier Earnings Results Pane & Window Highlight Icon (+ Opt-In AlphAI Earnings)](https://github.com/mlgitdev/NewsAlerts/issues/173)
+- **Related Issues:** **[Issue #208 — Optional Paid/Trial-Only BYOK Data Feeds (e.g., Intrinio) — Gated on Poll #178](https://github.com/mlgitdev/NewsAlerts/issues/208)** *(primary tracking issue)* · Origin: **[Issue #173 — Free-Tier Earnings Results Pane & Window Highlight Icon (+ Opt-In AlphAI Earnings)](https://github.com/mlgitdev/NewsAlerts/issues/173)**
 - **Full Disclosure:** Intrinio provides a **14-day self-serve free trial** on its startup data package and requires a **$150/month** paid Individual plan to continue afterward (no ongoing free tier). Any optional BYOK integration in NewsAlerts remains strictly opt-in, disabled by default, and clearly disclosed in Settings.
 - **Question:** *How should NewsAlerts handle optional third-party data providers that only offer a free trial + paid license (no permanent free tier)?*
 - **Voting Options:**
