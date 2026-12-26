@@ -447,12 +447,63 @@ button, input, select { font: inherit; color: inherit; }
 .chip.add { padding: 5px 10px; border-style: dashed; color: var(--text-2); }
 .filterbar .hint { margin-left: auto; color: var(--muted); font-size: 12px; }
 
-/* ---------------------------------------------------------------- main grid */
-.main { display: grid; min-height: 0; height: 100%; overflow: hidden; grid-template-rows: 1fr 6px var(--tape-h, 300px); }
-.main.tape-hidden { grid-template-rows: 1fr 0 0; }
-.main.tape-hidden #tape-host, .main.tape-hidden .split-h { display: none; }
-#tape-host { min-height: 0; min-width: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative; }
-.upper { display: grid; min-height: 0; grid-template-columns: 1fr 6px var(--news-w, 420px); }
+/* ---------------------------------------------------------------- main grid (2-column institutional layout) */
+.main {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.left-col {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.left-col .screener-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.left-col .split-h {
+  flex: 0 0 6px;
+  height: 6px;
+}
+#tape-host {
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+.left-col #tape-host {
+  flex: 0 0 var(--tape-h, 300px);
+  height: var(--tape-h, 300px);
+  max-height: calc(100% - 146px);
+}
+.main.tape-hidden #tape-host,
+.main.tape-hidden .split-h {
+  display: none;
+}
+.main > .split-v {
+  flex: 0 0 6px;
+  width: 6px;
+}
+.main > .news-pane {
+  flex: 0 0 var(--news-w, 420px);
+  width: var(--news-w, 420px);
+  min-width: 280px;
+  max-width: calc(100% - 326px);
+  height: 100%;
+}
+#news-list {
+  padding-bottom: 48px;
+}
 .split-v, .split-h { background: transparent; position: relative; z-index: 2; }
 .split-v { cursor: col-resize; }
 .split-h { cursor: row-resize; }
@@ -2080,7 +2131,7 @@ body.tape-only .tape-pane { height: 100vh; min-height: 0; overflow: hidden; }
   min-height: 0;
   height: 100%;
   overflow-y: auto;
-  padding: 10px 14px;
+  padding: 10px 14px 48px;
 }
 .bamsec-full-head {
   display: flex;
@@ -2601,7 +2652,7 @@ body.theme-glass ::-webkit-scrollbar-thumb:hover {
   text-underline-offset: 2px;
 }
 .stock-info-view {
-  padding: 10px 12px 18px;
+  padding: 10px 12px 48px;
 }
 .stock-info-stack {
   display: flex;
@@ -2987,7 +3038,7 @@ body.theme-glass .update-notes-box {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 12px 16px;
+  padding: 8px 12px 48px;
 }
 .radar-controls {
   display: flex;
@@ -3461,7 +3512,7 @@ body.theme-glass .radar-seg-btn { border-radius: 999px; }
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 10px 12px 16px;
+  padding: 10px 12px 48px;
   overflow-y: auto;
   flex: 1 1 auto;
   min-height: 0;

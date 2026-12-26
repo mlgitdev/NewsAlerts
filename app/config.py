@@ -436,6 +436,8 @@ def _merge(base: dict, override: dict) -> dict:
         out["ui"]["theme"] = theme if theme in ("glass", "standard") else "glass"
         out["ui"]["glass_intensity"] = _clamp_int(out["ui"].get("glass_intensity", 65), 65, 0, 100)
         out["ui"]["font_size"] = _clamp_int(out["ui"].get("font_size", 13), 13, 10, 24)
+        out["ui"]["news_width"] = _clamp_int(out["ui"].get("news_width", 420), 420, 280, 1200)
+        out["ui"]["tape_height"] = _clamp_int(out["ui"].get("tape_height", 300), 300, 140, 1200)
         last_seen = out["ui"].get("last_seen_version", "")
         out["ui"]["last_seen_version"] = str(last_seen).strip() if last_seen is not None else ""
     if "news" in out and isinstance(out["news"], dict):

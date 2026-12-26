@@ -485,15 +485,25 @@ def _parse_insider_news_event(row: Any) -> dict[str, Any] | None:
     is_director = bool(ins.get("is_director", False))
     is_officer = bool(ins.get("is_officer", False))
     is_ten_pct = bool(ins.get("is_ten_percent_owner", False))
-    officer_title = str(ins.get("officer_title") or "").strip()
+    officer_title = str(ins.get("insider_title") or ins.get("officer_title") or "").strip()
 
     tx_code = str(ins.get("transaction_code") or row.get("transaction_code") or "").strip().upper()[:4]
     total_value_usd = _parse_float(ins.get("total_value_usd"))
     if total_value_usd is None:
         total_value_usd = _parse_float(ins.get("value_usd"))
     shares = _parse_float(ins.get("shares") or ins.get("total_shares") or ins.get("transaction_shares"))
-    price_per_share = _parse_float(ins.get("price_per_share") or ins.get("avg_price") or ins.get("price"))
-    ownership_type = str(ins.get("ownership_type") or ins.get("direct_or_indirect") or "").strip().lower()
+    price_per_share = _parse_float(
+        ins.get("avg_price_usd")
+        or ins.get("price_per_share")
+        or ins.get("avg_price")
+        or ins.get("price")
+    )
+    ownership_type = str(
+        ins.get("ownership_form")
+        or ins.get("ownership_type")
+        or ins.get("direct_or_indirect")
+        or ""
+    ).strip().lower()
     if ownership_type == "d":
         ownership_type = "direct"
     elif ownership_type == "i":
@@ -566,15 +576,35 @@ def _parse_insider_trade_row(row: Any, scores_by_uid: dict[str, dict[str, Any]] 
     is_director = bool(ins.get("is_director", row.get("is_director", False)))
     is_officer = bool(ins.get("is_officer", row.get("is_officer", False)))
     is_ten_pct = bool(ins.get("is_ten_percent_owner", row.get("is_ten_percent_owner", False)))
-    officer_title = str(ins.get("officer_title") or row.get("officer_title") or "").strip()
+    officer_title = str(
+        ins.get("insider_title")
+        or row.get("insider_title")
+        or ins.get("officer_title")
+        or row.get("officer_title")
+        or ""
+    ).strip()
 
     tx_code = str(row.get("transaction_code") or ins.get("transaction_code") or "").strip().upper()[:4]
     total_value_usd = _parse_float(row.get("total_value_usd"))
     if total_value_usd is None:
         total_value_usd = _parse_float(ins.get("total_value_usd") or row.get("value_usd"))
     shares = _parse_float(row.get("shares") or row.get("total_shares") or row.get("transaction_shares") or ins.get("shares"))
-    price_per_share = _parse_float(row.get("price_per_share") or row.get("avg_price") or row.get("price") or ins.get("price_per_share"))
-    ownership_type = str(row.get("ownership_type") or row.get("direct_or_indirect") or ins.get("ownership_type") or "").strip().lower()
+    price_per_share = _parse_float(
+        row.get("avg_price_usd")
+        or ins.get("avg_price_usd")
+        or row.get("price_per_share")
+        or row.get("avg_price")
+        or row.get("price")
+        or ins.get("price_per_share")
+    )
+    ownership_type = str(
+        row.get("ownership_form")
+        or ins.get("ownership_form")
+        or row.get("ownership_type")
+        or row.get("direct_or_indirect")
+        or ins.get("ownership_type")
+        or ""
+    ).strip().lower()
     if ownership_type == "d":
         ownership_type = "direct"
     elif ownership_type == "i":
@@ -587,7 +617,7 @@ def _parse_insider_trade_row(row: Any, scores_by_uid: dict[str, dict[str, Any]] 
     rel_raw = _parse_float(row.get("relevance_score"))
     relevance_score = max(1, min(10, int(round(rel_raw)))) if rel_raw is not None else None
     score_joined = False
-    news_title = str(row.get("title") or "").strip()
+    news_title = str(row.get("news_title") or row.get("title") or "").strip()
     news_url = ""
 
     if news_uid and isinstance(scores_by_uid, dict) and news_uid in scores_by_uid:
@@ -2688,7 +2718,16 @@ class AlphAIService:
             except Exception:
                 return _err("parse_error", "AlphAI Form 4 insider returned invalid JSON.")
 
-            raw_results = data.get("results") if isinstance(data, dict) else (data if isinstance(data, list) else [])
+            if isinstance(data, dict):
+                raw_results = data.get("events")
+                if not isinstance(raw_results, list):
+                    raw_results = data.get("results")
+                if not isinstance(raw_results, list):
+                    raw_results = []
+            elif isinstance(data, list):
+                raw_results = data
+            else:
+                raw_results = []
             events_by_accession: dict[str, list[dict[str, Any]]] = {}
             scores_by_uid: dict[str, dict[str, Any]] = {}
             all_events: list[dict[str, Any]] = []
@@ -2978,7 +3017,16 @@ class AlphAIService:
                 else {}
             )
 
-            raw_results = data.get("results") if isinstance(data, dict) else (data if isinstance(data, list) else [])
+            if isinstance(data, dict):
+                raw_results = data.get("events")
+                if not isinstance(raw_results, list):
+                    raw_results = data.get("results")
+                if not isinstance(raw_results, list):
+                    raw_results = []
+            elif isinstance(data, list):
+                raw_results = data
+            else:
+                raw_results = []
             parsed_rows: list[dict[str, Any]] = []
             if isinstance(raw_results, list):
                 for row in raw_results:

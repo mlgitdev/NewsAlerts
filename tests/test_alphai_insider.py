@@ -406,6 +406,54 @@ class TestAlphAIInsiderService(unittest.TestCase):
         self.assertFalse(trades_call.kwargs["allow_redirects"])
 
     @patch("app.alphai.requests.get")
+    def test_get_symbol_insider_trades_parses_live_openapi_events_schema(self, mock_get):
+        """Regression test for AlphAI OpenAPI TickerInsiderTrades schema (`events[]`, `insider_title`, `avg_price_usd`, `ownership_form`)."""
+        live_payload = {
+            "ticker": "META",
+            "coverage_start": "2024-01-01",
+            "summary": None,
+            "events": [
+                {
+                    "side": "sell",
+                    "transaction_code": "S",
+                    "ownership_form": "D",
+                    "shares": "837",
+                    "avg_price_usd": "725.50",
+                    "total_value_usd": "607243.50",
+                    "tranche_count": 3,
+                    "is_10b5_1": True,
+                    "late_filing": False,
+                    "insider_name": "Olivan Javier",
+                    "insider_title": "Chief Operating Officer",
+                    "is_officer": True,
+                    "is_director": False,
+                    "is_ten_percent_owner": False,
+                    "transaction_date": "2026-12-21",
+                    "filed_at": "2026-12-21T21:10:00Z",
+                    "news_uid": "uid-live-olivan",
+                    "news_title": "META COO Sale $607K",
+                    "news_published": "2026-12-21T21:10:00Z",
+                    "has_article": True,
+                    "duplicate_of": None,
+                }
+            ],
+            "next_cursor": "cur-live-2",
+        }
+        mock_get.return_value = _mock_resp(200, live_payload)
+        tr = self.svc.get_symbol_insider_trades("META")
+        self.assertTrue(tr["ok"])
+        self.assertFalse(tr["empty"])
+        self.assertEqual(len(tr["results"]), 1)
+        row = tr["results"][0]
+        self.assertEqual(row["insider_name"], "Olivan Javier")
+        self.assertEqual(row["officer_title"], "Chief Operating Officer")
+        self.assertEqual(row["ownership_type"], "direct")
+        self.assertAlmostEqual(row["price_per_share"], 725.50)
+        self.assertAlmostEqual(row["total_value_usd"], 607243.50)
+        self.assertEqual(row["news_title"], "META COO Sale $607K")
+        self.assertEqual(tr["summary"]["sell_count"], 1)
+
+    @patch("app.alphai.requests.get")
     def test_invalid_ticker_rejected_before_url_interpolation(self, mock_get):
         res = self.svc.get_symbol_insider_trades("../../admin")
         self.assertFalse(res["ok"])
@@ -504,10 +552,10 @@ class TestFrontendAndCacheBusterParity(unittest.TestCase):
         news_js = (root / "web" / "js" / "news.js").read_text(encoding="utf-8")
         settings_js = (root / "web" / "js" / "settings.js").read_text(encoding="utf-8")
 
-        self.assertIn("app.css?v=27", idx)
-        self.assertIn("util.js?v=27", idx)
-        self.assertIn("app.css?v=27", tape)
-        self.assertIn("util.js?v=27", tape)
+        self.assertIn("app.css?v=28", idx)
+        self.assertIn("util.js?v=28", idx)
+        self.assertIn("app.css?v=28", tape)
+        self.assertIn("util.js?v=28", tape)
 
         self.assertIn("/api/bamsec/alphai_insider", util_js)
         self.assertIn("/api/alphai/insider_trades", util_js)
