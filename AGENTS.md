@@ -9,6 +9,7 @@ NewsAlerts is a zero-bloat, dark-mode institutional financial momentum terminal 
 Read only what applies to your task before editing:
 - **Engineering Principles**: [`.agents/principles.md`](.agents/principles.md) — scope, real-trigger review standard, runtime resilience, SSOT/generated files, untrusted input/privacy, and test-first parity.
 - **Authoring `AGENTS.md` & Skills**: [`.agents/guides/authoring-agents-and-skills.md`](.agents/guides/authoring-agents-and-skills.md) — mandatory rules whenever creating or updating any `AGENTS.md` or skill.
+- **Parked Feature Handover Plans**: [`.agents/plans/README.md`](.agents/plans/README.md) — turnkey pre-investigated blueprints (`issue-<#>-<slug>.md`, classified as `docs-only`) for open roadmap issues; check during `story-kickoff` and delete upon shipping.
 
 ### Read the Nested `AGENTS.md` Before Editing a Directory
 Not every agent auto-loads nested files. Before editing files under a directory below, read its `AGENTS.md` (and add any new nested `AGENTS.md` to this index + `tests/test_wait_for_ci.py` in the same PR):
