@@ -292,7 +292,7 @@ NewsAlerts includes a dedicated **`📊 Earnings`** sub-tab inside the News pane
     <img src="img/news_settings.png" alt="Settings -> News showing Enable Earnings Pane toggle and Recency window" width="44%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45); vertical-align:top;" />
   </a>
   <br>
-  <small><em>Left: Live <b>📊 Earnings</b> pane for <code>SMCI</code> displaying latest EPS/Revenue surprises, upcoming <code>BMO</code> schedule, and direct SEC EDGAR <code>8-K Item 2.02</code> releases. Right: <b>Settings &rarr; News</b> with <code>Enable Earnings Pane</code> and the <code>Recency (hours)</code> window controlling the tab highlight icon.</em></small>
+  <small><em>Left: Live <b>📊 Earnings</b> pane (<code>v3.12.0</code>) displaying latest EPS/Revenue surprises, optional <b>Finnhub 4-Quarter Surprises</b>, visually separate <b>AlphAI Filing-Read Analysis</b> (<code>STRONG</code>, <code>vs Guidance</code>, <code>✓ Verified from Filing</code>), Wire Flashes, and direct SEC EDGAR <code>8-K Item 2.02</code> releases. Right: <b>Settings &rarr; News</b> showing opt-in AlphAI Earnings &amp; Finnhub controls (<code>Get API Key ↗</code>, <code>API Docs ↗</code>, Earnings &amp; Company News toggles).</em></small>
 </p>
 
 1. **Enabled by Default (`news.earnings_enabled: true`)**:
