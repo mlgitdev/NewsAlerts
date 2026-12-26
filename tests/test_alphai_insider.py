@@ -504,10 +504,10 @@ class TestFrontendAndCacheBusterParity(unittest.TestCase):
         news_js = (root / "web" / "js" / "news.js").read_text(encoding="utf-8")
         settings_js = (root / "web" / "js" / "settings.js").read_text(encoding="utf-8")
 
-        self.assertIn("app.css?v=27", idx)
-        self.assertIn("util.js?v=27", idx)
-        self.assertIn("app.css?v=27", tape)
-        self.assertIn("util.js?v=27", tape)
+        self.assertIn("app.css?v=28", idx)
+        self.assertIn("util.js?v=28", idx)
+        self.assertIn("app.css?v=28", tape)
+        self.assertIn("util.js?v=28", tape)
 
         self.assertIn("/api/bamsec/alphai_insider", util_js)
         self.assertIn("/api/alphai/insider_trades", util_js)

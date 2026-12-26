@@ -69,6 +69,14 @@
       const ui = App.config.ui || {};
       document.documentElement.style.setProperty("--fs", (ui.font_size || 13) + "px");
       document.documentElement.style.setProperty("--row-h", Math.round((ui.font_size || 13) * 2.3) + "px");
+      const nw = Number(ui.news_width);
+      if (Number.isFinite(nw) && nw > 0) {
+        document.documentElement.style.setProperty("--news-w", Math.max(280, Math.min(1200, Math.round(nw))) + "px");
+      }
+      const th = Number(ui.tape_height);
+      if (Number.isFinite(th) && th > 0) {
+        document.documentElement.style.setProperty("--tape-h", Math.max(140, Math.min(1200, Math.round(th))) + "px");
+      }
       document.body.classList.toggle("bright", !!ui.tape_bright);
       if (App.applyTheme) App.applyTheme(ui);
       if (App.updateGlassThemeBtn) App.updateGlassThemeBtn();

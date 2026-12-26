@@ -390,19 +390,23 @@ Non-session fields: `float_shares_outstanding`, `market_cap_basic`, `sector`,
 │   [▲ TV Connected] [● RT·PRE] [🔊 ▲ 80%] [🔓] [🔔] [✈️] [📋] [⚙]                     › │
 │ Filter chips: [Float 300K–25M ×] [Price 1–20 ×] [Chg% >10 ×] [Vol >50K ×] [+ Add]      │
 ├───────────────────────────────────────────────┬────────────────────────────────────────┤
-│ SCREENER TABLE                                │ [📋 Watchlist: Momentum (24)▾ 🔄] [TV] │
-│ Sym | Name | Price | Chg% | S.Price | S.Chg% |│ NEWS (EVRL 1.73 [+] HTB 35 SEC BamSEC) │
-│ Float | S.Vol | Vol | RelVol@t | RelVol |     │ [🔍 Inspect US symbol... ] [Inspect]   │
-│ MktCap | Sector | 📰 | First seen             │ [Wire News | BamSEC Filings (35)]      │
+│ SCREENER TABLE (#screener-pane inside         │ [📋 Watchlist: Momentum (24)▾ 🔄] [TV] │
+│ #left-col)                                    │ NEWS (EVRL 1.73 [+] HTB 35 SEC BamSEC) │
+│ Sym | Name | Price | Chg% | S.Price | S.Chg%  │ [🔍 Inspect US symbol... ] [Inspect]   │
+│ Float | S.Vol | Vol | RelVol@t | RelVol ...   │ [📰 Wire | 🏢 Info | 📊 Earn | 📑 SEC]  │
 │ [CCTG + 🚫 HTB] [QXL + 🚫 HTB]               │ • 7:30 am Breaking catalyst headline... │
-├───────────────────────────────────────────────┴────────────────────────────────────────┤
-│ TAPE — Small Cap High of Day Momentum             [🔔 Strategies 11/13] [⏸] [🗑] [⧉]  │
-│ Time | Sym | Price | Vol | Float | RelVol | RelVol5m% | Chg% | Gap | 52w | Strategy   │
-│ 5:43 am [EVRL + 🚫 HTB] 1.89  42.7M   —      ...   +311.59%  Squeeze Up 5% in 5min     │
-└─────────────────────────────────────────────────────────────────────── [● vX.Y.Z] ────┘
+├───────────────────────────────────────────────┤ ─── (Resizable Split View / Tabs) ───  │
+│ TAPE (#tape-host — matches Screener width)    │ Full-height right rail (#news-pane):   │
+│ [🔔 Strategies 11/13] [⏸] [🗑] [⧉]            │ Wire News, Stock Info & Form 4 History,│
+│ Time | Sym | Price | Vol | Float | RelVol ... │ Earnings, BamSEC, AI News & Radar      │
+│ 5:43 am [EVRL + 🚫 HTB] 1.89 42.7M +311.59%   │                                        │
+└───────────────────────────────────────────────┴─────────────────────── [● vX.Y.Z] ────┘
 ```
+- **2-Column Institutional Layout (`#main-grid`, `v3.14.0`, `#202`)**:
+  - **Left Column (`#left-col`, `flex: 1 1 auto; min-width: 0`)**: Stacks the Screener table (`#screener-pane`) above the draggable horizontal splitter (`#split-h`, persisted via `ui.tape_height`, clamped `140–1200px` with live container guard) and the Running Momentum Tape (`#tape-host`), so the Running Tape matches the exact horizontal width of the Screener. When the Tape is popped out (`tape_popped` / `web/tape.html`), `#split-h` and `#tape-host` collapse cleanly so `#screener-pane` fills 100% of `#left-col`'s height.
+  - **Right Column (`#news-pane`, resizable via `#split-v`, persisted via `ui.news_width`, clamped `280–1200px` with live container guard)**: Runs **full height** from below the filter bar all the way to the bottom edge of the terminal, maximizing vertical room for **Wire News**, **Stock Info** (including Split View & Form 4 Insider History), **📊 Earnings**, **BamSEC Filings**, **AI News**, and **AlphAI Radar**. All scrollable views inside `#news-pane` (`#news-list`, `.stock-info-view`, `.earnings-view`, `.bamsec-full-view`, `.radar-scroll-body`) reserve `48px` bottom padding so the fixed bottom-right `#corner-version-badge` never obscures bottom items or pagination buttons.
 - Native window defaults to `1600×950` with `min_size=(640, 520)` (`app/main.py`) so traders can dock NewsAlerts side-by-side with broker or charting windows.
-- Panes are resizable (drag splitters); sizes persisted (`ui.news_width`, `ui.tape_height`).
+- Panes are resizable (drag splitters `#split-v` and `#split-h`); sizes persisted (`ui.news_width`, `ui.tape_height`) and clamped in both `app/config.py` and `web/js/app.js` so neither column collapses off-screen.
 - **Responsive Scrollable Topbar (`#topbar`, `#topbar-track`)**: When the window is narrower than the topbar contents (or when multiple screener tabs are open), left (`#topbar-scroll-left`) and right (`#topbar-scroll-right`) chevron arrow buttons automatically appear on both sides of the topbar. Clicking either arrow scrolls smoothly horizontally, mouse-wheel scrolling over the topbar scrolls horizontally, and boundary arrows automatically disable at the scroll ends. Both arrows hide automatically when the window is wide enough to fit all controls (with `ResizeObserver` / `MutationObserver` hysteresis preventing boundary flicker).
 - **Dynamic Semantic Version Badges**: Rendered dynamically from root `VERSION` (`app/version.py` -> `/api/state`) in the topbar brand header (`#brand-version`), bottom-right corner badge (`#corner-version-badge`, clickable to open `Settings → About`), pop-out `web/tape.html`, and `Settings → About`.
 - Watchlist Selector Bar (`#watchlist-bar`) positioned directly above the News pane.
@@ -695,6 +699,7 @@ Settings modal (`#settings`, 9 tabs): **General & TV Login** · **Short Borrow**
   - Configurable in **Settings → General & TV Login** under *Window & Appearance* (with live preview and Cancel rollback) and from the topbar `#btn-glass-theme` hover popover (`#glass-popover`), persisted under `config.json -> ui`:
     - `ui.theme` (`"glass"` | `"standard"`, default `"glass"`): Enables the default **iOS Frosted Glass** theme (`body.theme-glass`) or classic **Standard** dark theme (`body.theme-standard`).
     - `ui.glass_intensity` (`0`–`100`, default `65`, clamped in both `app/config.py` and `web/js/util.js`): Controls frosted blur (`6px`–`20px`), saturation, specular border sheen, and translucency with a strict non-transparent readability floor (surface alpha `0.86` → `0.60`).
+    - `ui.news_width` (`280`–`1200`, default `420`) & `ui.tape_height` (`140`–`1200`, default `300`): Persisted widths/heights for the full-height right News/Intelligence rail (`#news-pane`) and left-column Screener-width Running Tape (`#tape-host`), clamped in `app/config.py:_merge` and guarded against live `#main-grid` / `#left-col` dimensions in `web/js/app.js`.
     - `ui.last_seen_version` (string, default `""`): Tracks the last version dismissed in the **What's New** modal (`#whats-new-modal`).
 - **Post-Upgrade "What's New" Modal, Startup Update Notifier & Settings → About Checker (`app/updates.py`, `updates`)**:
   - **Post-Upgrade & Fresh-Install "What's New" (`#whats-new-modal`)**: Opens automatically on launch whenever `ui.last_seen_version` is empty (fresh install) or strictly older than the running SemVer (`SemVer(current) > SemVer(last_seen_version)`). Reads offline bundled `docs/releases/vX.Y.Z.md` (included in `NewsAlerts.spec` `datas`), renders Markdown through an XSS-safe subset renderer (`render_release_notes_html`), persists `ui.last_seen_version` on dismiss (`POST /api/mark_whats_new_seen`), and can be re-opened anytime from **Settings → About → `✨ What's New`**.

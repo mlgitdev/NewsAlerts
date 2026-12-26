@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="shortcut icon" href="favicon.ico">
-  <link rel="stylesheet" href="css/app.css?v=27">
+  <link rel="stylesheet" href="css/app.css?v=28">
 </head>
 <body>
   <div class="app">
@@ -127,10 +127,10 @@
     <!-- FILTER BAR -->
     <div class="filterbar" id="filters"></div>
 
-    <!-- MAIN RESIZABLE GRID -->
+    <!-- MAIN RESIZABLE GRID (2-column institutional layout: Left Screener+Tape | Right Full-Height News Rail) -->
     <main class="main" id="main-grid">
-      <!-- UPPER: SCREENER + NEWS -->
-      <div class="upper" id="upper-grid">
+      <!-- LEFT COLUMN: SCREENER (TOP) + HORIZONTAL SPLITTER + RUNNING TAPE (BOTTOM) -->
+      <div class="left-col" id="left-col">
         <!-- SCREENER TABLE PANE -->
         <section class="pane screener-pane" id="screener-pane">
           <div class="pane-head">
@@ -144,11 +144,18 @@
           </div>
         </section>
 
-        <!-- VERTICAL SPLITTER -->
-        <div class="split-v" id="split-v" title="Drag to resize news panel"></div>
+        <!-- HORIZONTAL SPLITTER -->
+        <div class="split-h" id="split-h" title="Drag to resize tape panel"></div>
 
-        <!-- NEWS PANE -->
-        <section class="pane news-pane" id="news-pane">
+        <!-- LOWER LEFT: RUNNING TAPE HOST (MATCHES SCREENER WIDTH) -->
+        <div id="tape-host"></div>
+      </div>
+
+      <!-- VERTICAL SPLITTER -->
+      <div class="split-v" id="split-v" title="Drag to resize news panel"></div>
+
+      <!-- RIGHT COLUMN: FULL-HEIGHT NEWS / INTELLIGENCE RAIL -->
+      <section class="pane news-pane" id="news-pane">
           <!-- TRADINGVIEW WATCHLIST SELECTOR BAR -->
           <div class="watchlist-bar" id="watchlist-bar">
             <div class="watchlist-bar-left">
@@ -229,16 +236,9 @@
           <!-- ALPHAI AI-SCORED NEWS VIEW (Opt-in 1-10 relevance & per-ticker AI impact analysis) -->
           <div class="pane-body ai-news-view" id="ai-news-view" style="display:none"></div>
 
-          <!-- ALPHAI RADAR VIEW (Opt-in unusual news activity & tone) -->
-          <div class="pane-body radar-view" id="radar-view" style="display:none"></div>
-        </section>
-      </div>
-
-      <!-- HORIZONTAL SPLITTER -->
-      <div class="split-h" id="split-h" title="Drag to resize tape panel"></div>
-
-      <!-- LOWER: RUNNING TAPE HOST -->
-      <div id="tape-host"></div>
+        <!-- ALPHAI RADAR VIEW (Opt-in unusual news activity & tone) -->
+        <div class="pane-body radar-view" id="radar-view" style="display:none"></div>
+      </section>
     </main>
 
     <!-- CORNER SEMANTIC VERSION BADGE -->
@@ -325,11 +325,11 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="js/util.js?v=27"></script>
-  <script src="js/screener.js?v=27"></script>
-  <script src="js/news.js?v=27"></script>
-  <script src="js/tape.js?v=27"></script>
-  <script src="js/settings.js?v=27"></script>
-  <script src="js/app.js?v=27"></script>
+  <script src="js/util.js?v=28"></script>
+  <script src="js/screener.js?v=28"></script>
+  <script src="js/news.js?v=28"></script>
+  <script src="js/tape.js?v=28"></script>
+  <script src="js/settings.js?v=28"></script>
+  <script src="js/app.js?v=28"></script>
 </body>
 </html>

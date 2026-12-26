@@ -823,49 +823,75 @@
   function initSplitters() {
     const sv = U.$("#split-v");
     const sh = U.$("#split-h");
+    const mainEl = U.$("#main-grid");
+    const leftEl = U.$("#left-col");
+    const newsEl = U.$("#news-pane");
+    const tapeEl = U.$("#tape-host");
     const root = document.documentElement;
+    const MIN_NEWS_W = 280;
+    const MAX_NEWS_W = 1200;
+    const MIN_LEFT_W = 320;
+    const MIN_TAPE_H = 140;
+    const MAX_TAPE_H = 1200;
+    const MIN_SCREENER_H = 140;
 
-    // Restore saved sizes
-    if (App.config.ui.news_width) root.style.setProperty("--news-w", App.config.ui.news_width + "px");
-    if (App.config.ui.tape_height) root.style.setProperty("--tape-h", App.config.ui.tape_height + "px");
+    // Restore saved sizes with safe clamping
+    const savedNewsW = Number(App.config?.ui?.news_width);
+    if (Number.isFinite(savedNewsW) && savedNewsW > 0) {
+      root.style.setProperty("--news-w", Math.max(MIN_NEWS_W, Math.min(MAX_NEWS_W, Math.round(savedNewsW))) + "px");
+    }
+    const savedTapeH = Number(App.config?.ui?.tape_height);
+    if (Number.isFinite(savedTapeH) && savedTapeH > 0) {
+      root.style.setProperty("--tape-h", Math.max(MIN_TAPE_H, Math.min(MAX_TAPE_H, Math.round(savedTapeH))) + "px");
+    }
 
-    // Vertical splitter (Screener vs News)
-    sv.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      const startX = e.clientX;
-      const startW = parseInt(getComputedStyle(root).getPropertyValue("--news-w")) || 420;
-      const onMove = (ev) => {
-        const nw = Math.max(280, Math.min(800, startW - (ev.clientX - startX)));
-        root.style.setProperty("--news-w", nw + "px");
-        App.config.ui.news_width = nw;
-      };
-      const onUp = () => {
-        window.removeEventListener("mousemove", onMove);
-        window.removeEventListener("mouseup", onUp);
-        App.saveConfig();
-      };
-      window.addEventListener("mousemove", onMove);
-      window.addEventListener("mouseup", onUp);
-    });
+    // Vertical splitter (Left Screener+Tape Column vs Full-Height News/Intelligence Rail)
+    if (sv) {
+      sv.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        const startX = e.clientX;
+        const measuredW = newsEl ? Math.round(newsEl.getBoundingClientRect().width) : 0;
+        const startW = measuredW || parseInt(getComputedStyle(root).getPropertyValue("--news-w"), 10) || 420;
+        const onMove = (ev) => {
+          const mainW = (mainEl && mainEl.clientWidth) ? mainEl.clientWidth : window.innerWidth;
+          const maxW = Math.min(MAX_NEWS_W, Math.max(MIN_NEWS_W, mainW - MIN_LEFT_W - 6));
+          const nw = Math.round(Math.max(MIN_NEWS_W, Math.min(maxW, startW - (ev.clientX - startX))));
+          root.style.setProperty("--news-w", nw + "px");
+          if (App.config?.ui) App.config.ui.news_width = nw;
+        };
+        const onUp = () => {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          App.saveConfig();
+        };
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      });
+    }
 
-    // Horizontal splitter (Upper vs Tape)
-    sh.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      const startY = e.clientY;
-      const startH = parseInt(getComputedStyle(root).getPropertyValue("--tape-h")) || 300;
-      const onMove = (ev) => {
-        const nh = Math.max(140, Math.min(window.innerHeight - 200, startH - (ev.clientY - startY)));
-        root.style.setProperty("--tape-h", nh + "px");
-        App.config.ui.tape_height = nh;
-      };
-      const onUp = () => {
-        window.removeEventListener("mousemove", onMove);
-        window.removeEventListener("mouseup", onUp);
-        App.saveConfig();
-      };
-      window.addEventListener("mousemove", onMove);
-      window.addEventListener("mouseup", onUp);
-    });
+    // Horizontal splitter (Left Column: Screener vs Running Tape)
+    if (sh) {
+      sh.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        const startY = e.clientY;
+        const measuredH = tapeEl ? Math.round(tapeEl.getBoundingClientRect().height) : 0;
+        const startH = measuredH || parseInt(getComputedStyle(root).getPropertyValue("--tape-h"), 10) || 300;
+        const onMove = (ev) => {
+          const colH = (leftEl && leftEl.clientHeight) ? leftEl.clientHeight : (window.innerHeight - 120);
+          const maxH = Math.min(MAX_TAPE_H, Math.max(MIN_TAPE_H, colH - MIN_SCREENER_H - 6));
+          const nh = Math.round(Math.max(MIN_TAPE_H, Math.min(maxH, startH - (ev.clientY - startY))));
+          root.style.setProperty("--tape-h", nh + "px");
+          if (App.config?.ui) App.config.ui.tape_height = nh;
+        };
+        const onUp = () => {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          App.saveConfig();
+        };
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      });
+    }
   }
 
   function parseHotkeySpec(spec) {
