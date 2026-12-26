@@ -271,6 +271,39 @@ def make_app(api, web_dir: Path) -> Bottle:
             log.exception("Error in /api/alphai/status: %s", e)
             return json_resp({"ok": False, "error": str(e)})
 
+    @app.route("/api/alphai/news", method=["GET"])
+    def get_alphai_news():
+        ticker = request.query.get("ticker", "")
+        sort = request.query.get("sort", "ingested")
+        cursor = request.query.get("cursor", "")
+        force = request.query.get("force", "0") in ("1", "true", "True")
+        raw_min_rel = request.query.get("min_relevance", "").strip()
+        min_rel = None
+        if raw_min_rel:
+            try:
+                min_rel = int(raw_min_rel)
+            except ValueError:
+                min_rel = None
+        raw_ps = request.query.get("page_size", "").strip()
+        page_size = None
+        if raw_ps:
+            try:
+                page_size = int(raw_ps)
+            except ValueError:
+                page_size = None
+        try:
+            return json_resp(api.get_alphai_news(
+                ticker=ticker,
+                min_relevance=min_rel,
+                page_size=page_size,
+                sort=sort,
+                cursor=cursor,
+                force=force,
+            ))
+        except Exception as e:
+            log.exception("Error in /api/alphai/news: %s", e)
+            return json_resp({"ok": False, "results": [], "total": 0, "next_cursor": None, "error": str(e)})
+
     @app.route("/api/alphai/radar", method=["GET"])
     def get_alphai_radar():
         scope = request.query.get("scope", "market")

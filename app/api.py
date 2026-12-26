@@ -341,6 +341,11 @@ class Api:
         rref = str(ncfg.get("alphai_radar_refresh", "tier") or "tier").strip().lower()
         st["radar_refresh"] = rref if rref in ("tier", "manual") else "tier"
         st["radar_min_z"] = max(0.0, min(8.0, self._safe_float(ncfg.get("alphai_radar_min_z"), 0.0)))
+        st["news_enabled"] = bool(ncfg.get("alphai_news_enabled", False))
+        st["news_min_relevance"] = max(1, min(10, self._safe_int(ncfg.get("alphai_news_min_relevance"), 5)))
+        st["news_local_cutoff"] = max(1, min(10, self._safe_int(ncfg.get("alphai_news_local_cutoff"), 7)))
+        nref = str(ncfg.get("alphai_news_refresh", "tier") or "tier").strip().lower()
+        st["news_refresh"] = nref if nref in ("tier", "manual") else "tier"
         return st
 
     def save_alphai_key(self, api_key: str = "") -> dict:
@@ -376,6 +381,47 @@ class Api:
             ticker,
             force=bool(force),
             cache_hours=ttl_h,
+            daily_cap_override=cap if cap > 0 else None,
+        )
+        if hasattr(self._app, "bus") and self._app.bus is not None and isinstance(res, dict) and res.get("status"):
+            self._app.bus.emit("alphai_status", self.get_alphai_status())
+        return res
+
+    def get_alphai_news(
+        self,
+        *,
+        ticker: str = "",
+        min_relevance: int | None = None,
+        page_size: int | None = None,
+        sort: str = "ingested",
+        cursor: str = "",
+        force: bool = False,
+    ) -> dict:
+        ncfg = self._news_cfg()
+        if not ncfg.get("alphai_news_enabled", False):
+            return {
+                "ok": False,
+                "disabled": True,
+                "ticker": ticker,
+                "results": [],
+                "total": 0,
+                "next_cursor": None,
+                "status": self.get_alphai_status(),
+            }
+        cap = max(0, self._safe_int(ncfg.get("alphai_daily_cap"), 0))
+        eff_min_rel = (
+            max(1, min(10, self._safe_int(min_relevance, 5)))
+            if min_relevance is not None
+            else max(1, min(10, self._safe_int(ncfg.get("alphai_news_min_relevance"), 5)))
+        )
+        res = self._alphai_service().get_scored_news(
+            ticker=ticker,
+            min_relevance=eff_min_rel,
+            page_size=page_size,
+            sort=sort,
+            cursor=cursor,
+            force=bool(force),
+            cache_sec=60,
             daily_cap_override=cap if cap > 0 else None,
         )
         if hasattr(self._app, "bus") and self._app.bus is not None and isinstance(res, dict) and res.get("status"):

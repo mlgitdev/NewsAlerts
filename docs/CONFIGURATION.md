@@ -207,16 +207,27 @@ NewsAlerts integrates live SEC EDGAR filing intelligence via BamSEC (by AlphaSen
 
 ---
 
-## 11. Opt-In AlphAI SEC 8-K Offerings & News-Activity Radar (BYOK)
+## 11. Opt-In AlphAI SEC 8-K Offerings, AI-Scored News & News-Activity Radar (BYOK)
 
-NewsAlerts' local zero-key BamSEC 8-K/6-K offering detection runs out of the box. For traders who want optional **Item 1.01-only 8-K offering detection** (`v3.8.0`) and/or **AlphAI News-Activity Radar** (`v3.9.0` — abnormal news volume `news_z`, tone, and driving headlines), both features are configured under one unified **AlphAI** card in **Settings → News**:
+NewsAlerts' local zero-key BamSEC 8-K/6-K offering detection runs out of the box. For traders who want optional **Item 1.01-only 8-K offering detection** (`v3.8.0`), **AI-Enriched News with `1–10` relevance scoring** (`v3.11.0`), and/or **AlphAI News-Activity Radar** (`v3.9.0` — abnormal news volume `news_z`, tone, and driving headlines), all three modules are configured under one unified **AlphAI** card in **Settings → News**:
 
 <p align="center">
-  <a href="img/alphai_settings.png">
-    <img src="img/alphai_settings.png" alt="Settings -> News: Opt-In AlphAI SEC Form 8-K Offerings & News Radar" width="90%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  <a href="img/news_settings.png">
+    <img src="img/news_settings.png" alt="Settings -> News: Opt-In AlphAI SEC Form 8-K Offerings, AI News & Radar (v3.11.0)" width="88%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>Settings → News (v3.9.0): Opt-in AlphAI SEC Form 8-K Offerings &amp; News Radar sharing one isolated <code>keys.toml</code> API key, automatic tier calibration, and live shared quota telemetry.</em></small>
+  <small><em>Settings → News (v3.11.0): Opt-in AlphAI SEC Form 8-K Offerings, AI-Scored News &amp; News Radar sharing one isolated <code>keys.toml</code> API key, automatic tier calibration, and live shared quota telemetry.</em></small>
+</p>
+
+<p align="center">
+  <a href="img/alphai_news_pane.png">
+    <img src="img/alphai_news_pane.png" alt="AlphAI AI News Sub-Tab at Default 7+ Cutoff with Per-Ticker AI Impact Cards" width="48%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <a href="img/alphai_news_market.png">
+    <img src="img/alphai_news_market.png" alt="AlphAI AI News All Market Scope with Cross-Ticker Relevance Scoring" width="48%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <br>
+  <small><em>AlphAI AI News (v3.11.0): Left — focused-ticker view at default <code>7+</code> cutoff showing <code>1–10</code> relevance badges, per-ticker AI Impact callouts, header <code>✦ 9/10</code> badge, and zero-quota local filter bar. Right — <code>All Market</code> cross-ticker high-relevance feed with clickable ticker pills.</em></small>
 </p>
 
 <p align="center">
@@ -263,6 +274,7 @@ NewsAlerts' local zero-key BamSEC 8-K/6-K offering detection runs out of the box
    - **8-K On-Demand Default (`news.alphai_mode: "manual"`)**: Adds a compact **`✦ Enrich 8-K`** button to BamSEC Drawer and Full-Tab headers so browsing tickers never silently spends your `100/day` Free budget. Optional `Auto on ticker select` mode is backed by a configurable `1–24h` per-ticker cache (default `6h`).
    - **Focused-Stock Radar Lookup (`ticker=`)**: When Radar is enabled and you inspect a ticker not already in the current Radar list, NewsAlerts supports single-symbol `scope=market&ticker=<SYM>` lookups cached locally per `(symbol, window)` until explicitly refreshed (`↻ Refresh` or a Radar scan): **Basic/Pro** plans fetch the focused stock automatically on first visit (`0` extra calls on revisit), while **Free** tier shows a clickable **`📡 Radar`** header pill so browsing never silently burns your `100/day` quota.
    - **News-Activity Radar (`news.alphai_radar_enabled`, `news.alphai_radar_min_z`)**: Adds a dedicated **`Radar`** sub-tab with sticky non-scrolling controls (Source, `4h`/`24h` Window, `Min z` filter level, Sentiment filter, and custom `📅 Dates` From/To calendar with `Today` shortcuts). Polls **strictly while the Radar tab is open and visible**, aligned to your tier (**Free:** manual only, **Basic:** 5m / `15m delay`, **Pro:** 1m / `Live`) with a 45-second list snapshot cache and 300-second single-ticker backend cache.
+   - **AI-Scored News (`news.alphai_news_enabled`, `v3.11.0`)**: Adds a dedicated **`AI News`** sub-tab (`#subtab-ai-news`) querying `/api/news/?min_relevance=5&page_size=20&sort=ingested` (60s LRU cache, `original.uid` deduplication), surfacing `1–10` relevance badges and per-ticker `impact_analysis` summaries/sentiment/confidence with zero-quota local `5+`/`7+`/`8+`/`9+` & sentiment filters, manual on-demand fetches on Free tier, and cursor-backed empty-page backoff polling while visible on Basic/Pro.
    - **Test / Validate Key**: Probes `GET /api/news/?page_size=1` and auto-calibrates rate limits upward from the Free baseline (`20/min`, `100/day`, `80/day` soft cap, `page_size=20`) to **Basic** (`60/min`, `10,000/day`) or **Pro** (`150/min`, `100,000/day`, `page_size=50`).
    - **Automatic Rate-Limit Cooldowns**: Honors HTTP `429` `Retry-After` burst cooldowns and pauses automatically until `00:00 UTC` (`X-RateLimit-Reset`) when daily quota hits `0` (persisted in `<APP_DIR>/alphai_quota.json` across restarts), while strictly preserving all local BamSEC offering matches.
 

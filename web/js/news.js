@@ -52,6 +52,19 @@
     radarTickerMap: new Map(),
     radarTickerReqId: 0,
     radarTickerLoading: null,
+    aiNewsData: null,
+    aiNewsItems: [],
+    aiNewsNextCursor: null,
+    aiNewsLoading: false,
+    aiNewsReqId: 0,
+    aiNewsTimer: null,
+    aiNewsEmptyStreak: 0,
+    aiNewsScope: "ticker",
+    aiNewsLocalCutoff: null,
+    _lastCfgAiNewsCutoff: null,
+    aiNewsSentiment: "all",
+    aiNewsTickerKey: "",
+    aiNewsTickerTop: new Map(),
 
     mount() {
       News.pane = U.$("#news-pane");
@@ -70,8 +83,10 @@
       News.earningsWinDot = U.$("#earnings-win-dot");
       News.earningsTabBadge = U.$("#earnings-tab-badge");
       News.subtabBamsec = U.$("#subtab-bamsec");
+      News.subtabAiNews = U.$("#subtab-ai-news");
       News.subtabRadar = U.$("#subtab-radar");
       News.tabBadge = U.$("#bamsec-tab-badge");
+      News.aiNewsTabBadge = U.$("#ai-news-tab-badge");
       News.radarTabBadge = U.$("#radar-tab-badge");
       News.splitToggleBtn = U.$("#btn-news-split-toggle");
       News.modeToggleBtn = U.$("#btn-bamsec-mode-toggle");
@@ -82,6 +97,7 @@
       News.infoView = U.$("#stock-info-view");
       News.earningsView = U.$("#earnings-view");
       News.fullView = U.$("#bamsec-full-view");
+      News.aiNewsView = U.$("#ai-news-view");
       News.radarView = U.$("#radar-view");
 
       if (News.symInput) {
@@ -108,14 +124,19 @@
       if (News.subtabBamsec) {
         News.subtabBamsec.onclick = () => News.switchSubtab("bamsec");
       }
+      if (News.subtabAiNews) {
+        News.subtabAiNews.onclick = () => News.switchSubtab("ai_news");
+      }
       if (News.subtabRadar) {
         News.subtabRadar.onclick = () => News.switchSubtab("radar");
       }
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
           if (News.isRadarVisible()) News.scheduleRadarPoll();
+          if (News.isAiNewsVisible()) News.scheduleAiNewsPoll();
         } else {
           News.stopRadarPoll();
+          News.stopAiNewsPoll();
         }
       });
       if (News.splitToggleBtn) {
@@ -308,9 +329,14 @@
       if (News.infoView) News.infoView.style.display = "none";
       if (News.earningsView) News.earningsView.style.display = "none";
       if (News.fullView) News.fullView.style.display = "none";
+      if (News.aiNewsView) News.aiNewsView.style.display = "none";
       if (News.radarView) News.radarView.style.display = "none";
       News.earningsData = null;
+      News.aiNewsItems = [];
+      News.aiNewsData = null;
+      News.aiNewsNextCursor = null;
       News.updateEarningsTabHighlight();
+      News.updateAiNewsBadge();
       News.renderChips();
       News.renderBamsec();
     },
@@ -328,9 +354,16 @@
         News.alphaiOverlay = null;
         News.alphaiLoading = false;
         News.alphaiPanelOpen = false;
+        News.aiNewsData = null;
+        News.aiNewsItems = [];
+        News.aiNewsNextCursor = null;
+        News.aiNewsEmptyStreak = 0;
+        News.aiNewsTickerKey = "";
+        News.updateAiNewsBadge();
       }
       // Always return to wire news tab when selecting any ticker
       News.stopRadarPoll();
+      News.stopAiNewsPoll();
       News.bamsecActiveTab = "wire";
       News.ticker = ticker;
       News.info = info || null;
@@ -407,6 +440,7 @@
         if (News.isEarningsEnabled()) News.loadEarnings(News.ticker, true);
         if (News.bamsecActiveTab === "info" || News.isSplitView() || News.stockInfoData) News.loadStockInfo(News.ticker, true);
         if (News.isRadarEnabled()) News.loadFocusedTickerRadar(News.ticker, true);
+        if (News.isAiNewsEnabled() && News.bamsecActiveTab === "ai_news") News.loadAiNews({ force: true });
       };
       chart.onclick = () => App.api().open_chart(News.ticker);
 
@@ -494,6 +528,21 @@
         }
       }
 
+      // Cached per-ticker AI News top score badge (populated whenever AI News was loaded for this ticker)
+      let aiNewsBadge = null;
+      if (cfg.alphai_news_enabled) {
+        const bareAi = News.normRadarSym(sym);
+        const topInfo = News.aiNewsTickerTop.get(bareAi);
+        if (topInfo && topInfo.topScore != null) {
+          const scCls = topInfo.topScore >= 8 ? " high" : (topInfo.topScore >= 7 ? " mid" : "");
+          aiNewsBadge = U.el("span", {
+            class: "tag-ainews-score" + scCls,
+            title: `AlphAI AI News (${bareAi}): top relevance ${topInfo.topScore}/10 across ${topInfo.count} scored articles — Click to open AI News`,
+            onclick: () => News.switchSubtab("ai_news"),
+          }, `✦ ${topInfo.topScore}/10`);
+        }
+      }
+
       // Snapshot & Market Data from Alpaca
       const snap = i.snapshot || {};
       const details = i.details || {};
@@ -545,6 +594,7 @@
               bTag,
               bamsecBadge,
               earningsBadge,
+              aiNewsBadge,
               radarBadge),
             U.el("div", {
               class: "sub sub-clickable",
@@ -898,6 +948,18 @@
 
     onConfigChanged() {
       const cfg = App.config.news || {};
+      if (!cfg.alphai_news_enabled) {
+        News.stopAiNewsPoll();
+        News.aiNewsData = null;
+        News.aiNewsItems = [];
+        if (News.bamsecActiveTab === "ai_news") News.bamsecActiveTab = "wire";
+      } else {
+        const cfgCutoff = Math.max(1, Math.min(10, Number(cfg.alphai_news_local_cutoff || 7) || 7));
+        if (News.aiNewsLocalCutoff == null || News._lastCfgAiNewsCutoff !== cfgCutoff) {
+          News.aiNewsLocalCutoff = cfgCutoff;
+        }
+        News._lastCfgAiNewsCutoff = cfgCutoff;
+      }
       if (!cfg.alphai_radar_enabled) {
         News.stopRadarPoll();
         if (News.bamsecActiveTab === "radar") News.bamsecActiveTab = "wire";
@@ -944,6 +1006,10 @@
         News.renderRadar();
         News.scheduleRadarPoll();
       }
+      if (News.isAiNewsVisible()) {
+        News.renderAiNews();
+        News.scheduleAiNewsPoll();
+      }
     },
 
     onAlphaiStatus(st) {
@@ -952,6 +1018,483 @@
         News.renderRadar();
         News.scheduleRadarPoll();
       }
+      if (News.isAiNewsVisible()) {
+        News.renderAiNews();
+        News.scheduleAiNewsPoll();
+      }
+    },
+
+    // --------------------------------------------------- AlphAI AI-Scored News
+    isAiNewsEnabled() {
+      const cfg = (App.config && App.config.news) || {};
+      return !!cfg.alphai_news_enabled;
+    },
+
+    isAiNewsVisible() {
+      return !!(
+        News.isAiNewsEnabled()
+        && News.bamsecActiveTab === "ai_news"
+        && document.visibilityState === "visible"
+      );
+    },
+
+    getAiNewsMinRelevance() {
+      const cfg = (App.config && App.config.news) || {};
+      const v = parseInt(cfg.alphai_news_min_relevance, 10);
+      return Number.isFinite(v) ? Math.max(1, Math.min(10, v)) : 5;
+    },
+
+    getAiNewsLocalCutoff() {
+      if (News.aiNewsLocalCutoff != null) return News.aiNewsLocalCutoff;
+      const cfg = (App.config && App.config.news) || {};
+      const v = parseInt(cfg.alphai_news_local_cutoff, 10);
+      return Number.isFinite(v) ? Math.max(1, Math.min(10, v)) : 7;
+    },
+
+    stopAiNewsPoll() {
+      if (News.aiNewsTimer) {
+        clearTimeout(News.aiNewsTimer);
+        News.aiNewsTimer = null;
+      }
+    },
+
+    getAiNewsPollDelaySec() {
+      const cfg = (App.config && App.config.news) || {};
+      if (cfg.alphai_news_refresh === "manual") return 0;
+      const st = App.alphai_status || {};
+      const baseSec = Number(st.recommended_news_poll_sec ?? st.recommended_radar_poll_sec ?? 0);
+      if (!baseSec || baseSec <= 0) return 0;
+      const streak = Math.min(3, Math.max(0, Number(News.aiNewsEmptyStreak || 0)));
+      return Math.min(300, baseSec * Math.pow(2, streak));
+    },
+
+    scheduleAiNewsPoll() {
+      News.stopAiNewsPoll();
+      if (!News.isAiNewsVisible()) return;
+      const st = App.alphai_status || {};
+      if (!st.configured || st.daily_paused) return;
+      const delaySec = News.getAiNewsPollDelaySec();
+      if (!delaySec || delaySec <= 0) return;
+      News.aiNewsTimer = setTimeout(() => {
+        if (!News.isAiNewsVisible()) return;
+        News.loadAiNews({ force: true, poll: true });
+      }, delaySec * 1000);
+    },
+
+    mergeAiNewsItems(existing, incoming, prepend = false) {
+      const byUid = new Map();
+      const ordered = [];
+      const addItem = (it) => {
+        if (!it || typeof it !== "object") return;
+        const uid = String(it.uid || it.url || it.title || "");
+        if (!uid) return;
+        if (byUid.has(uid)) {
+          const prev = byUid.get(uid);
+          Object.assign(prev, it);
+          return;
+        }
+        const copy = Object.assign({}, it);
+        byUid.set(uid, copy);
+        ordered.push(copy);
+      };
+      if (prepend) {
+        for (const it of (incoming || [])) addItem(it);
+        for (const it of (existing || [])) addItem(it);
+      } else {
+        for (const it of (existing || [])) addItem(it);
+        for (const it of (incoming || [])) addItem(it);
+      }
+      return ordered.slice(0, 200);
+    },
+
+    updateAiNewsBadge() {
+      if (!News.aiNewsTabBadge) return;
+      const cutoff = News.getAiNewsLocalCutoff();
+      const shown = (News.aiNewsItems || []).filter((it) => {
+        const sc = Number(it.relevance_score ?? 0);
+        return sc >= cutoff;
+      }).length;
+      if (shown > 0) {
+        News.aiNewsTabBadge.textContent = String(shown);
+        News.aiNewsTabBadge.style.display = "";
+      } else {
+        News.aiNewsTabBadge.style.display = "none";
+      }
+    },
+
+    async loadAiNews(opts = {}) {
+      if (!News.isAiNewsEnabled()) return;
+      const force = !!opts.force;
+      const append = !!opts.append;
+      const isPoll = !!opts.poll;
+      const activeBare = News.ticker ? News.normRadarSym(News.ticker) : "";
+      const scope = (News.aiNewsScope === "market" || !activeBare) ? "market" : "ticker";
+      const targetTicker = scope === "ticker" ? activeBare : "";
+      const minRel = News.getAiNewsMinRelevance();
+      const scopeKey = `${scope}|${targetTicker}|${minRel}`;
+
+      if (News.aiNewsTickerKey !== scopeKey && !append) {
+        News.aiNewsItems = [];
+        News.aiNewsNextCursor = null;
+        News.aiNewsEmptyStreak = 0;
+        News.aiNewsTickerKey = scopeKey;
+      }
+
+      // Decouple live head polling (cursor="" -> prepend newest ingested items) from
+      // older-page pagination (append: true -> fetch next older page via aiNewsNextCursor).
+      const cursorToUse = append ? (News.aiNewsNextCursor || "") : "";
+      const reqId = ++News.aiNewsReqId;
+      News.aiNewsLoading = true;
+      if (!isPoll) News.renderAiNews();
+
+      try {
+        const res = await App.api().get_alphai_news({
+          ticker: targetTicker,
+          min_relevance: minRel,
+          sort: "ingested",
+          cursor: cursorToUse,
+          force: force || isPoll,
+        });
+        if (reqId !== News.aiNewsReqId) return;
+        News.aiNewsLoading = false;
+        if (res && res.status) App.alphai_status = res.status;
+        News.aiNewsData = res;
+
+        if (res && res.ok) {
+          const incoming = Array.isArray(res.results) ? res.results : [];
+          const prevCount = News.aiNewsItems.length;
+          if (append) {
+            News.aiNewsItems = News.mergeAiNewsItems(News.aiNewsItems, incoming, false);
+          } else if (isPoll) {
+            News.aiNewsItems = News.mergeAiNewsItems(News.aiNewsItems, incoming, true);
+          } else {
+            News.aiNewsItems = News.mergeAiNewsItems([], incoming, false);
+          }
+          // Only advance pagination cursor on initial load or explicit "Load Older Page" append;
+          // live head polling never clobbers older-page pagination state.
+          if (!isPoll) {
+            News.aiNewsNextCursor = res.next_cursor || null;
+          } else if (!News.aiNewsNextCursor && res.next_cursor) {
+            News.aiNewsNextCursor = res.next_cursor;
+          }
+          const addedNew = isPoll ? (News.aiNewsItems.length > prevCount) : incoming.length > 0;
+          News.aiNewsEmptyStreak = addedNew ? 0 : (News.aiNewsEmptyStreak + 1);
+
+          if (targetTicker && News.aiNewsItems.length) {
+            const topScore = News.aiNewsItems.reduce((mx, it) => {
+              const s = Number(it.relevance_score || 0);
+              return s > mx ? s : mx;
+            }, 0);
+            if (topScore > 0) {
+              if (News.aiNewsTickerTop.has(targetTicker)) {
+                News.aiNewsTickerTop.delete(targetTicker);
+              }
+              News.aiNewsTickerTop.set(targetTicker, { topScore, count: News.aiNewsItems.length });
+              if (News.aiNewsTickerTop.size > 160) {
+                const oldestKey = News.aiNewsTickerTop.keys().next().value;
+                if (oldestKey) News.aiNewsTickerTop.delete(oldestKey);
+              }
+              News.renderHead();
+            }
+          }
+        }
+        News.updateAiNewsBadge();
+        News.renderAiNews();
+        News.scheduleAiNewsPoll();
+      } catch (e) {
+        if (reqId !== News.aiNewsReqId) return;
+        News.aiNewsLoading = false;
+        News.aiNewsData = { ok: false, error: String(e), results: [] };
+        News.renderAiNews();
+      }
+    },
+
+    formatAiNewsTime(iso) {
+      if (!iso) return "";
+      const ms = Date.parse(iso);
+      if (!Number.isFinite(ms)) return String(iso).slice(0, 16);
+      const sec = Math.floor(ms / 1000);
+      return `${U.timeET(sec, false)} ET · ${U.ago(sec)}`;
+    },
+
+    renderAiNews() {
+      const host = News.aiNewsView;
+      if (!host) return;
+      const st = App.alphai_status || {};
+      const activeBare = News.ticker ? News.normRadarSym(News.ticker) : "";
+      const effectiveScope = (News.aiNewsScope === "market" || !activeBare) ? "market" : "ticker";
+      const minRel = News.getAiNewsMinRelevance();
+      const cutoff = News.getAiNewsLocalCutoff();
+      const sentFilter = News.aiNewsSentiment || "all";
+
+      // Sticky top bar
+      const scopeSeg = U.el("div", { class: "radar-seg" });
+      if (activeBare) {
+        scopeSeg.append(U.el("button", {
+          type: "button",
+          class: "radar-seg-btn" + (effectiveScope === "ticker" ? " active" : ""),
+          onclick: () => {
+            News.aiNewsScope = "ticker";
+            News.loadAiNews({ force: false });
+          },
+        }, activeBare));
+      }
+      scopeSeg.append(U.el("button", {
+        type: "button",
+        class: "radar-seg-btn" + (effectiveScope === "market" ? " active" : ""),
+        onclick: () => {
+          News.aiNewsScope = "market";
+          News.loadAiNews({ force: false });
+        },
+      }, "All Market"));
+
+      const refreshBtn = U.el("button", {
+        type: "button",
+        class: "btn sm radar-refresh-btn",
+        disabled: News.aiNewsLoading ? "disabled" : null,
+        title: "Force refresh AI-scored news from AlphAI (/api/news/)",
+        onclick: () => News.loadAiNews({ force: true }),
+      }, News.aiNewsLoading ? "⟳ Fetching…" : "↻ Refresh");
+
+      const row1 = U.el("div", { class: "radar-controls-row" },
+        scopeSeg,
+        U.el("div", { class: "spacer" }),
+        refreshBtn
+      );
+
+      // Local zero-quota score cutoff pills (5+ / 7+ / 8+ / 9+)
+      const scoreSeg = U.el("div", { class: "radar-seg", title: "Local relevance score filter (0 extra API calls)" });
+      const cutoffs = [
+        [minRel, `All (${minRel}+)`],
+        [7, "7+"],
+        [8, "8+"],
+        [9, "9+"],
+      ];
+      const seenCutoffs = new Set();
+      for (const [val, lbl] of cutoffs) {
+        if (val < minRel || seenCutoffs.has(val)) continue;
+        seenCutoffs.add(val);
+        scoreSeg.append(U.el("button", {
+          type: "button",
+          class: "radar-seg-btn" + (cutoff === val ? " active" : ""),
+          onclick: () => {
+            News.aiNewsLocalCutoff = val;
+            News.updateAiNewsBadge();
+            News.renderAiNews();
+          },
+        }, lbl));
+      }
+
+      const sentSeg = U.el("div", { class: "radar-seg", title: "Filter by AI impact sentiment (0 extra API calls)" });
+      for (const [val, lbl] of [["all", "All"], ["positive", "Pos"], ["negative", "Neg"], ["neutral", "Neut"]]) {
+        sentSeg.append(U.el("button", {
+          type: "button",
+          class: "radar-seg-btn" + (sentFilter === val ? " active" : ""),
+          onclick: () => {
+            News.aiNewsSentiment = val;
+            News.renderAiNews();
+          },
+        }, lbl));
+      }
+
+      const row2 = U.el("div", { class: "radar-controls-row" },
+        scoreSeg,
+        U.el("div", { class: "spacer" }),
+        sentSeg
+      );
+
+      const d = News.aiNewsData;
+      const pollDelay = News.getAiNewsPollDelaySec();
+      const pollPill = pollDelay > 0
+        ? U.el("span", { class: "radar-meta-pill" },
+          News.aiNewsEmptyStreak > 0 ? `Backoff ${Math.round(pollDelay / 60)}m` : `Auto ${pollDelay >= 60 ? `${Math.round(pollDelay / 60)}m` : `${pollDelay}s`}`)
+        : U.el("span", { class: "radar-meta-pill" }, "Manual (0 bg calls)");
+      const cachePill = d && d.ok
+        ? U.el("span", { class: "radar-meta-pill" + (d.cached ? "" : " live") }, d.cached ? "Cached 60s" : "Live")
+        : null;
+      const quotaTxt = st.daily_limit
+        ? `${Number(st.remaining_today ?? st.daily_limit).toLocaleString("en-US")}/${Number(st.daily_limit).toLocaleString("en-US")}`
+        : "";
+      const metaBar = U.el("div", { class: "radar-meta-bar ai-news-meta-bar" },
+        cachePill,
+        pollPill,
+        U.el("div", { class: "spacer" }),
+        quotaTxt ? U.el("span", { class: "radar-meta-pill", title: `Shared AlphAI quota (resets ${st.reset_utc || "00:00 UTC"})` }, quotaTxt) : null
+      );
+
+      const stickyTop = U.el("div", { class: "radar-sticky-top ai-news-sticky-top", id: "ai-news-sticky-top" },
+        row1,
+        row2,
+        metaBar
+      );
+
+      // Scrollable body
+      const scrollBody = U.el("div", { class: "radar-scroll-body ai-news-scroll-body" });
+
+      if (!st.configured) {
+        scrollBody.append(U.el("div", { class: "radar-notice" },
+          U.el("div", { class: "radar-notice-title" }, "🔑 AlphAI API Key Required"),
+          U.el("div", { class: "radar-notice-msg" }, "Enter your personal AlphAI API key in Settings → News (saved locally to keys.toml) to load AI-scored headlines with 1–10 relevance ratings and per-ticker impact summaries."),
+          U.el("div", { style: "margin-top:6px;" },
+            U.el("button", {
+              type: "button",
+              class: "btn sm primary",
+              onclick: () => window.Settings && Settings.open("news"),
+            }, "Open Settings → News")
+          )
+        ));
+      } else if (d && !d.ok && !News.aiNewsItems.length) {
+        scrollBody.append(U.el("div", { class: "radar-notice " + (d.rate_limited ? "warn" : "err") },
+          U.el("div", { class: "radar-notice-title" }, d.rate_limited ? "⏳ AlphAI Rate Limit Active" : "⚠️ Unable to Load AI News"),
+          U.el("div", { class: "radar-notice-msg" }, d.error || d.message || "Request failed."),
+          U.el("div", { style: "margin-top:6px;" },
+            U.el("button", {
+              type: "button",
+              class: "btn sm",
+              onclick: () => News.loadAiNews({ force: true }),
+            }, "↻ Retry")
+          )
+        ));
+      } else if (News.aiNewsLoading && !News.aiNewsItems.length) {
+        scrollBody.append(U.el("div", { class: "empty" }, `Loading AlphAI AI-scored news${effectiveScope === "ticker" ? ` for ${activeBare}` : ""}…`));
+      } else if (!d && !News.aiNewsItems.length) {
+        scrollBody.append(U.el("div", { class: "radar-notice" },
+          U.el("div", { class: "radar-notice-title" }, `✦ AlphAI AI-Scored News${effectiveScope === "ticker" ? ` (${activeBare})` : ""}`),
+          U.el("div", { class: "radar-notice-msg" }, `On-demand Free-tier protection: click Fetch below to query /api/news/?min_relevance=${minRel} (cached 60s; switching 7+/8+/9+ filters locally costs 0 extra calls).`),
+          U.el("div", { style: "margin-top:6px;" },
+            U.el("button", {
+              type: "button",
+              class: "btn sm primary",
+              onclick: () => News.loadAiNews({ force: false }),
+            }, `✦ Fetch AI News${effectiveScope === "ticker" ? ` (${activeBare})` : ""}`)
+          )
+        ));
+      } else {
+        const filtered = (News.aiNewsItems || []).filter((it) => {
+          const sc = Number(it.relevance_score ?? 0);
+          if (sc < cutoff) return false;
+          if (sentFilter !== "all") {
+            const s = (it.sentiment || "").toLowerCase();
+            if (sentFilter === "neutral") {
+              if (s !== "neutral" && s !== "mixed" && s !== "") return false;
+            } else if (s !== sentFilter) {
+              return false;
+            }
+          }
+          return true;
+        });
+
+        const summaryStrip = U.el("div", { class: "radar-summary-strip" },
+          U.el("span", {}, `Showing `, U.el("strong", {}, String(filtered.length)), ` of ${News.aiNewsItems.length} fetched (cutoff ${cutoff}+)`),
+          d && !d.ok ? U.el("span", { class: "ainews-warn-inline" }, ` · ${d.error || "Last refresh failed"}`) : null
+        );
+        scrollBody.append(summaryStrip);
+
+        if (!filtered.length) {
+          scrollBody.append(U.el("div", { class: "radar-notice" },
+            U.el("div", { class: "radar-notice-title" }, `No articles scored ${cutoff}+${sentFilter !== "all" ? ` (${sentFilter})` : ""}`),
+            U.el("div", { class: "radar-notice-msg" }, News.aiNewsItems.length
+              ? `${News.aiNewsItems.length} lower-scoring articles are cached locally — switch to All (${minRel}+) above at 0 API cost.`
+              : `No AlphAI articles met min_relevance=${minRel} for ${effectiveScope === "ticker" ? activeBare : "the market"}.`),
+            News.aiNewsItems.length && cutoff > minRel ? U.el("div", { style: "margin-top:6px;" }, U.el("button", {
+              type: "button",
+              class: "btn sm",
+              onclick: () => {
+                News.aiNewsLocalCutoff = minRel;
+                News.aiNewsSentiment = "all";
+                News.updateAiNewsBadge();
+                News.renderAiNews();
+              },
+            }, `Show All (${minRel}+)`)) : null
+          ));
+        } else {
+          for (const it of filtered) {
+            const sc = it.relevance_score != null ? Number(it.relevance_score) : null;
+            const scTier = sc != null ? (sc >= 8 ? "high" : (sc >= 7 ? "mid" : "low")) : "low";
+            const scoreBadge = U.el("span", {
+              class: `ainews-score ${scTier}`,
+              title: `AlphAI relevance score: ${sc != null ? `${sc}/10` : "N/A"}`,
+            }, sc != null ? `${sc}/10` : "—");
+
+            const sentVal = (it.sentiment || "").toLowerCase();
+            let sentBadge = null;
+            if (sentVal === "positive") {
+              sentBadge = U.el("span", { class: "ainews-sent pos" }, "▲ Pos");
+            } else if (sentVal === "negative") {
+              sentBadge = U.el("span", { class: "ainews-sent neg" }, "▼ Neg");
+            } else if (sentVal === "mixed") {
+              sentBadge = U.el("span", { class: "ainews-sent mix" }, "● Mixed");
+            } else if (sentVal === "neutral") {
+              sentBadge = U.el("span", { class: "ainews-sent neut" }, "● Neutral");
+            }
+
+            const confBadge = (it.confidence != null && Number.isFinite(Number(it.confidence)))
+              ? U.el("span", { class: "ainews-conf", title: "AI impact confidence" }, `${Math.round(Number(it.confidence) * 100)}% conf`)
+              : null;
+
+            const catBadge = it.category
+              ? U.el("span", { class: "ainews-cat" }, it.category)
+              : null;
+
+            const validUrl = (it.url && /^https?:\/\//i.test(it.url)) ? it.url : "";
+            const titleEl = validUrl
+              ? U.el("button", {
+                type: "button",
+                class: "ainews-title link",
+                title: `Open source article (${it.source || it.source_domain || "external"})`,
+                onclick: () => App.api().open_url(validUrl),
+              }, it.title, " ↗")
+              : U.el("div", { class: "ainews-title" }, it.title);
+
+            const metaLine = U.el("div", { class: "ainews-meta" },
+              it.source ? U.el("span", { class: "ainews-source" }, it.source) : null,
+              it.published_at ? U.el("span", {}, News.formatAiNewsTime(it.published_at)) : null
+            );
+
+            const summaryBox = it.summary
+              ? U.el("div", { class: "ainews-summary" },
+                U.el("span", { class: "ainews-summary-label" }, it.ticker ? `${it.ticker} AI Impact:` : "AI Summary:"),
+                " ",
+                it.summary
+              )
+              : null;
+
+            let tickerRow = null;
+            if (Array.isArray(it.mentioned_tickers) && it.mentioned_tickers.length) {
+              const chips = it.mentioned_tickers.slice(0, 6).map((tk) => U.el("button", {
+                type: "button",
+                class: "ainews-tk-chip" + (tk === activeBare ? " active" : ""),
+                title: `Inspect ${tk}`,
+                onclick: () => News.selectCustomSymbol(tk),
+              }, tk));
+              tickerRow = U.el("div", { class: "ainews-tickers" }, ...chips);
+            }
+
+            scrollBody.append(U.el("article", { class: "ainews-card" },
+              U.el("div", { class: "ainews-card-head" }, scoreBadge, sentBadge, confBadge, catBadge),
+              titleEl,
+              summaryBox,
+              U.el("div", { class: "ainews-foot" }, metaLine, tickerRow)
+            ));
+          }
+        }
+
+        if (News.aiNewsNextCursor) {
+          scrollBody.append(U.el("div", { class: "ainews-more-wrap" },
+            U.el("button", {
+              type: "button",
+              class: "btn sm",
+              disabled: News.aiNewsLoading ? "disabled" : null,
+              onclick: () => News.loadAiNews({ append: true }),
+            }, News.aiNewsLoading ? "Loading more…" : "Load Older Page")
+          ));
+        }
+      }
+
+      const prevScroll = host.querySelector(".ai-news-scroll-body");
+      const savedScrollTop = prevScroll ? prevScroll.scrollTop : 0;
+      host.replaceChildren(stickyTop, scrollBody);
+      if (savedScrollTop > 0) scrollBody.scrollTop = savedScrollTop;
     },
 
     isRadarEnabled() {
@@ -1849,6 +2392,7 @@
       const cfg = App.config.news || {};
       const bamsecEnabled = cfg.bamsec_enabled !== false;
       const earningsEnabled = cfg.earnings_enabled !== false;
+      const aiNewsEnabled = !!cfg.alphai_news_enabled;
       const radarEnabled = !!cfg.alphai_radar_enabled;
       const mode = cfg.bamsec_mode || "drawer";
       const hasTicker = !!News.ticker;
@@ -1858,17 +2402,24 @@
         News.bamsecActiveTab = "wire";
         News.stopRadarPoll();
       }
+      if (!aiNewsEnabled && News.bamsecActiveTab === "ai_news") {
+        News.bamsecActiveTab = "wire";
+        News.stopAiNewsPoll();
+      }
       if (!earningsEnabled && News.bamsecActiveTab === "earnings") {
         News.bamsecActiveTab = "wire";
       }
 
+      if (News.subtabAiNews) {
+        News.subtabAiNews.style.display = aiNewsEnabled ? "" : "none";
+      }
       if (News.subtabRadar) {
         News.subtabRadar.style.display = radarEnabled ? "" : "none";
       }
 
       if (!hasTicker) {
         if (News.pane) News.pane.classList.remove("split-active");
-        if (News.subtabs) News.subtabs.style.display = radarEnabled ? "" : "none";
+        if (News.subtabs) News.subtabs.style.display = (radarEnabled || aiNewsEnabled) ? "" : "none";
         if (News.subtabInfo) News.subtabInfo.style.display = "none";
         if (News.subtabEarnings) News.subtabEarnings.style.display = "none";
         if (News.subtabBamsec) News.subtabBamsec.style.display = "none";
@@ -1881,10 +2432,14 @@
         if (News.fullView) News.fullView.style.display = "none";
 
         const showingRadarNoTicker = radarEnabled && News.bamsecActiveTab === "radar";
-        if (News.subtabWire) News.subtabWire.classList.toggle("active", !showingRadarNoTicker);
+        const showingAiNewsNoTicker = aiNewsEnabled && News.bamsecActiveTab === "ai_news";
+        if (News.subtabWire) News.subtabWire.classList.toggle("active", !showingRadarNoTicker && !showingAiNewsNoTicker);
+        if (News.subtabAiNews) News.subtabAiNews.classList.toggle("active", showingAiNewsNoTicker);
         if (News.subtabRadar) News.subtabRadar.classList.toggle("active", showingRadarNoTicker);
 
         if (showingRadarNoTicker) {
+          News.stopAiNewsPoll();
+          if (News.aiNewsView) News.aiNewsView.style.display = "none";
           if (News.splitHost) {
             News.splitHost.style.display = "none";
             News.splitHost.classList.remove("is-split");
@@ -1893,9 +2448,22 @@
             News.radarView.style.display = "";
             News.renderRadar();
           }
-        } else {
+        } else if (showingAiNewsNoTicker) {
           News.stopRadarPoll();
           if (News.radarView) News.radarView.style.display = "none";
+          if (News.splitHost) {
+            News.splitHost.style.display = "none";
+            News.splitHost.classList.remove("is-split");
+          }
+          if (News.aiNewsView) {
+            News.aiNewsView.style.display = "";
+            News.renderAiNews();
+          }
+        } else {
+          News.stopRadarPoll();
+          News.stopAiNewsPoll();
+          if (News.radarView) News.radarView.style.display = "none";
+          if (News.aiNewsView) News.aiNewsView.style.display = "none";
           if (News.splitHost) {
             News.splitHost.style.display = "";
             News.splitHost.classList.remove("is-split");
@@ -1941,19 +2509,23 @@
 
       const active = News.bamsecActiveTab || "wire";
       const showingRadar = radarEnabled && active === "radar";
+      const showingAiNews = aiNewsEnabled && active === "ai_news";
       const showingEarnings = earningsEnabled && active === "earnings";
       const showingBamsecFull = bamsecEnabled && mode === "tabs" && active === "bamsec";
-      if (News.pane) News.pane.classList.toggle("split-active", splitOn && !showingBamsecFull && !showingRadar && !showingEarnings);
+      if (News.pane) News.pane.classList.toggle("split-active", splitOn && !showingBamsecFull && !showingRadar && !showingAiNews && !showingEarnings);
 
       if (showingRadar) {
+        News.stopAiNewsPoll();
         if (News.subtabWire) News.subtabWire.classList.remove("active");
         if (News.subtabInfo) News.subtabInfo.classList.remove("active");
         if (News.subtabEarnings) News.subtabEarnings.classList.remove("active");
         if (News.subtabBamsec) News.subtabBamsec.classList.remove("active");
+        if (News.subtabAiNews) News.subtabAiNews.classList.remove("active");
         if (News.subtabRadar) News.subtabRadar.classList.add("active");
         if (News.drawer) News.drawer.style.display = "none";
         if (News.earningsView) News.earningsView.style.display = "none";
         if (News.fullView) News.fullView.style.display = "none";
+        if (News.aiNewsView) News.aiNewsView.style.display = "none";
         if (News.splitHost) {
           News.splitHost.style.display = "none";
           News.splitHost.classList.remove("is-split");
@@ -1968,6 +2540,30 @@
       News.stopRadarPoll();
       if (News.radarView) News.radarView.style.display = "none";
       if (News.subtabRadar) News.subtabRadar.classList.remove("active");
+
+      if (showingAiNews) {
+        if (News.subtabWire) News.subtabWire.classList.remove("active");
+        if (News.subtabInfo) News.subtabInfo.classList.remove("active");
+        if (News.subtabEarnings) News.subtabEarnings.classList.remove("active");
+        if (News.subtabBamsec) News.subtabBamsec.classList.remove("active");
+        if (News.subtabAiNews) News.subtabAiNews.classList.add("active");
+        if (News.drawer) News.drawer.style.display = "none";
+        if (News.earningsView) News.earningsView.style.display = "none";
+        if (News.fullView) News.fullView.style.display = "none";
+        if (News.splitHost) {
+          News.splitHost.style.display = "none";
+          News.splitHost.classList.remove("is-split");
+        }
+        if (News.aiNewsView) {
+          News.aiNewsView.style.display = "";
+          News.renderAiNews();
+        }
+        return;
+      }
+
+      News.stopAiNewsPoll();
+      if (News.aiNewsView) News.aiNewsView.style.display = "none";
+      if (News.subtabAiNews) News.subtabAiNews.classList.remove("active");
 
       if (showingEarnings) {
         if (News.subtabWire) News.subtabWire.classList.remove("active");
@@ -2775,6 +3371,7 @@
       News.bamsecActiveTab = tab;
       News.renderBamsec();
       if (tab === "radar") {
+        News.stopAiNewsPoll();
         if (!News.radarData && !News.radarLoading) {
           News.loadRadar(false);
         } else {
@@ -2783,6 +3380,17 @@
         return;
       }
       News.stopRadarPoll();
+      if (tab === "ai_news") {
+        const st = App.alphai_status || {};
+        // Auto-load on Basic/Pro when opening AI News; on Free tier, user clicks Fetch to protect 100/day budget
+        if (st.configured && (st.tier || "free") !== "free" && !News.aiNewsData && !News.aiNewsLoading) {
+          News.loadAiNews({ force: false });
+        } else {
+          News.scheduleAiNewsPoll();
+        }
+        return;
+      }
+      News.stopAiNewsPoll();
       if ((tab === "info" || News.isSplitView()) && News.ticker && !News.stockInfoData && !News.stockInfoLoading) {
         News.loadStockInfo(News.ticker, false);
       }

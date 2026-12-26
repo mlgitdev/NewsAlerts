@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="shortcut icon" href="favicon.ico">
-  <link rel="stylesheet" href="css/app.css?v=24">
+  <link rel="stylesheet" href="css/app.css?v=25">
 </head>
 <body>
   <div class="app">
@@ -174,7 +174,7 @@
             <div class="news-chips-row" id="news-chips"></div>
           </div>
 
-          <!-- NEWS PANE SUB-TABS (Wire News · Stock Info · Earnings · BamSEC Filings · AlphAI Radar) -->
+          <!-- NEWS PANE SUB-TABS (Wire News · Stock Info · Earnings · BamSEC Filings · AI News · AlphAI Radar) -->
           <div class="news-subtabs" id="news-subtabs" style="display:none">
             <button class="news-subtab active" data-subtab="wire" id="subtab-wire" title="Wire News headlines">📰 Wire</button>
             <button class="news-subtab" data-subtab="info" id="subtab-info" title="Stock Info & Company Origin">🏢 Info</button>
@@ -186,6 +186,11 @@
             <button class="news-subtab" data-subtab="bamsec" id="subtab-bamsec" title="BamSEC SEC EDGAR Filings">
               <span>📑 BamSEC</span>
               <span class="subtab-badge" id="bamsec-tab-badge">0</span>
+            </button>
+            <button class="news-subtab" data-subtab="ai_news" id="subtab-ai-news" style="display:none" title="AlphAI AI-Enriched News with 1–10 Relevance Scoring & Per-Ticker Analysis">
+              <img src="img/alphai/alphai-icon-white.svg" alt="" class="alphai-subtab-icon" width="12" height="12">
+              <span>AI News</span>
+              <span class="subtab-badge ai-news-badge" id="ai-news-tab-badge" style="display:none">0</span>
             </button>
             <button class="news-subtab" data-subtab="radar" id="subtab-radar" style="display:none" title="AlphAI News-Activity Radar (unusual news volume & tone)">
               <img src="img/alphai/alphai-icon-white.svg" alt="" class="alphai-subtab-icon" width="12" height="12">
@@ -220,6 +225,9 @@
 
           <!-- BAMSEC FULL TAB VIEW (When BamSEC tab is active) -->
           <div class="pane-body bamsec-full-view" id="bamsec-full-view" style="display:none"></div>
+
+          <!-- ALPHAI AI-SCORED NEWS VIEW (Opt-in 1-10 relevance & per-ticker AI impact analysis) -->
+          <div class="pane-body ai-news-view" id="ai-news-view" style="display:none"></div>
 
           <!-- ALPHAI RADAR VIEW (Opt-in unusual news activity & tone) -->
           <div class="pane-body radar-view" id="radar-view" style="display:none"></div>
@@ -317,11 +325,11 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="js/util.js?v=24"></script>
-  <script src="js/screener.js?v=24"></script>
-  <script src="js/news.js?v=24"></script>
-  <script src="js/tape.js?v=24"></script>
-  <script src="js/settings.js?v=24"></script>
-  <script src="js/app.js?v=24"></script>
+  <script src="js/util.js?v=25"></script>
+  <script src="js/screener.js?v=25"></script>
+  <script src="js/news.js?v=25"></script>
+  <script src="js/tape.js?v=25"></script>
+  <script src="js/settings.js?v=25"></script>
+  <script src="js/app.js?v=25"></script>
 </body>
 </html>

@@ -288,6 +288,10 @@
       if (!c.news.alphai_mode) c.news.alphai_mode = "manual";
       if (c.news.alphai_daily_cap === undefined) c.news.alphai_daily_cap = 0;
       if (c.news.alphai_cache_hours === undefined) c.news.alphai_cache_hours = 6;
+      if (c.news.alphai_news_enabled === undefined) c.news.alphai_news_enabled = false;
+      if (c.news.alphai_news_min_relevance === undefined) c.news.alphai_news_min_relevance = 5;
+      if (c.news.alphai_news_local_cutoff === undefined) c.news.alphai_news_local_cutoff = 7;
+      if (!c.news.alphai_news_refresh) c.news.alphai_news_refresh = "tier";
 
       const g = U.el("div", { class: "form-grid" });
       g.append(U.el("h3", {}, "News filter"),
@@ -307,7 +311,7 @@
         },
           U.el("img", { src: "img/alphai/alphai-logo-white.svg", alt: "AlphAI", class: "alphai-settings-logo", height: "20" })
         ),
-        U.el("span", { class: "alphai-settings-sub" }, "SEC Form 8-K Offerings & News Radar (Optional · Opt-In)")
+        U.el("span", { class: "alphai-settings-sub" }, "SEC Form 8-K Offerings, AI News & Radar (Optional · Opt-In)")
       );
       g.append(alphaiHeader);
 
@@ -318,7 +322,7 @@
         U.el("code", {}, "keys.toml"),
         ", never in ",
         U.el("code", {}, "config.json"),
-        " or backups). Both SEC 8-K Offering Overlay and News Radar share the exact same key and quota guard. Local BamSEC 8-K/6-K detection continues to run free out of the box."
+        " or backups). SEC 8-K Offerings, AI-Scored News, and News Radar all share the exact same key and quota guard. Local BamSEC and free Wire/Earnings continue to run out of the box."
       );
       g.append(disclosure);
 
@@ -434,10 +438,46 @@
         onclick: () => App.api().open_url("https://alphai.io/radar"),
       }, "Manage AlphAI List ↗");
 
+      const newsMinRelSel = U.el("select", { id: "settings-alphai-news-min-rel" },
+        U.el("option", { value: "5" }, "5+ (Recommended — fetches broad set, filter 7+/8+/9+ locally at 0 quota)"),
+        U.el("option", { value: "6" }, "6+ (Focused catalysts)"),
+        U.el("option", { value: "7" }, "7+ (High relevance only)"),
+        U.el("option", { value: "8" }, "8+ (Major market-moving catalysts only)")
+      );
+      const validNewsMin = ["5", "6", "7", "8"];
+      const curNewsMin = String(c.news.alphai_news_min_relevance || 5);
+      newsMinRelSel.value = validNewsMin.includes(curNewsMin) ? curNewsMin : "5";
+      newsMinRelSel.onchange = () => {
+        const v = parseInt(newsMinRelSel.value, 10);
+        c.news.alphai_news_min_relevance = Number.isFinite(v) ? Math.max(1, Math.min(10, v)) : 5;
+      };
+
+      const newsCutoffSel = U.el("select", { id: "settings-alphai-news-local-cutoff" },
+        U.el("option", { value: "5" }, "All fetched (5+)"),
+        U.el("option", { value: "7" }, "7+ High relevance (Recommended)"),
+        U.el("option", { value: "8" }, "8+ Strong catalysts"),
+        U.el("option", { value: "9" }, "9+ Critical breaking catalysts")
+      );
+      const validCutoff = ["5", "7", "8", "9"];
+      const curCutoff = String(c.news.alphai_news_local_cutoff || 7);
+      newsCutoffSel.value = validCutoff.includes(curCutoff) ? curCutoff : "7";
+      newsCutoffSel.onchange = () => {
+        const v = parseInt(newsCutoffSel.value, 10);
+        c.news.alphai_news_local_cutoff = Number.isFinite(v) ? Math.max(1, Math.min(10, v)) : 7;
+      };
+
+      const newsRefreshSel = U.el("select", { id: "settings-alphai-news-refresh" },
+        U.el("option", { value: "tier" }, "Auto by tier (Free: manual · Basic: 5m · Pro: 1m — cursor backoff while visible)"),
+        U.el("option", { value: "manual" }, "Manual refresh only (0 background calls)")
+      );
+      newsRefreshSel.value = c.news.alphai_news_refresh === "manual" ? "manual" : "tier";
+      newsRefreshSel.onchange = () => { c.news.alphai_news_refresh = newsRefreshSel.value; };
+
       const syncAlphaiDisabled = () => {
         const ovOn = !!(enInput && enInput.checked);
         const radOn = !!(radarEnInput && radarEnInput.checked);
-        const anyOn = ovOn || radOn;
+        const newsOn = !!(newsEnInput && newsEnInput.checked);
+        const anyOn = ovOn || radOn || newsOn;
         [modeSel, ttlInput].forEach((el) => {
           el.disabled = !ovOn;
           el.style.opacity = ovOn ? "1" : "0.45";
@@ -445,6 +485,10 @@
         [radarSourceSel, radarWinSel, radarRefreshSel, radarMinZSel].forEach((el) => {
           el.disabled = !radOn;
           el.style.opacity = radOn ? "1" : "0.45";
+        });
+        [newsMinRelSel, newsCutoffSel, newsRefreshSel].forEach((el) => {
+          el.disabled = !newsOn;
+          el.style.opacity = newsOn ? "1" : "0.45";
         });
         capInput.disabled = !anyOn;
         capInput.style.opacity = anyOn ? "1" : "0.45";
@@ -454,6 +498,11 @@
       const enInput = enChk.querySelector("input");
       enInput.id = "settings-alphai-enabled";
       enInput.addEventListener("change", syncAlphaiDisabled);
+
+      const newsEnChk = Settings.check(c.news, "alphai_news_enabled", "Enable optional AlphAI AI News sub-tab (1–10 relevance & per-ticker insights)");
+      const newsEnInput = newsEnChk.querySelector("input");
+      newsEnInput.id = "settings-alphai-news-enabled";
+      newsEnInput.addEventListener("change", syncAlphaiDisabled);
 
       const radarEnChk = Settings.check(c.news, "alphai_radar_enabled", "Enable optional AlphAI Radar sub-tab (unusual news volume & tone)");
       const radarEnInput = radarEnChk.querySelector("input");
@@ -575,13 +624,17 @@
         ...Settings.field("Enable 8-K Overlay", enChk),
         ...Settings.field("8-K Trigger Mode", modeSel, "On-Demand keeps your 100/day Free quota untouched until you click ✦ Enrich 8-K in BamSEC."),
         ...Settings.field("8-K Cache (hours)", ttlInput, "Revisiting a cached symbol within this window spends 0 API calls (1–24 hours)."),
+        ...Settings.field("Enable AI-Scored News", newsEnChk),
+        ...Settings.field("AI News Server Min Score", newsMinRelSel, "Query floor sent to /api/news/?min_relevance=5 (cached 60s; 0 extra calls when toggling 7+/8+/9+ locally)."),
+        ...Settings.field("AI News Default Filter", newsCutoffSel, "Initial local relevance score filter inside the AI News sub-tab."),
+        ...Settings.field("AI News Auto-Refresh", newsRefreshSel, "Uses sort=ingested cursor pagination with backoff on empty pages while the AI News tab is visible."),
         ...Settings.field("Enable AlphAI Radar", radarEnChk),
         ...Settings.field("Radar Default Source", U.el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;" }, radarSourceSel, manageAlphaiListBtn),
           "Screener & Watchlist batch your NewsAlerts tickers in 1 call; AlphAI List reads your saved watchlist managed on alphai.io/radar."),
         ...Settings.field("Radar Window", radarWinSel, "Lookback window ending at AlphAI's snapshot cutoff (as_of)."),
         ...Settings.field("Radar Min Z Filter", radarMinZSel, "Default minimum news_z activity score passed to /api/signals/snapshot/ (adjustable live in the Radar top bar)."),
         ...Settings.field("Radar Auto-Refresh", radarRefreshSel, "Polls strictly while the Radar tab is open & visible. Free tier is always manual."),
-        ...Settings.field("Shared Daily Cap", capInput, "0 = auto from calibrated tier (80 soft cap on Free; upstream cap on Basic/Pro). Shared across 8-K & Radar."),
+        ...Settings.field("Shared Daily Cap", capInput, "0 = auto from calibrated tier (80 soft cap on Free; upstream cap on Basic/Pro). Shared across 8-K, AI News & Radar."),
         ...Settings.field("AlphAI API Key", U.el("div", {}, keyInput, keyActions),
           "Stored exclusively in %APPDATA%\\NewsAlerts\\keys.toml ([alphai] api_key). Test Key uses 1 probe call to auto-detect Free/Basic/Pro limits."),
         statusCard

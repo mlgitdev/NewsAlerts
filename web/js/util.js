@@ -40,6 +40,16 @@
     get_bamsec: (ticker, force) => fetch(`/api/bamsec?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
     get_bamsec_alphai: (ticker, force) => fetch(`/api/bamsec/alphai?ticker=${encodeURIComponent(ticker)}&force=${force ? "1" : "0"}`).then((r) => r.json()),
     get_alphai_status: () => fetch("/api/alphai/status").then((r) => r.json()),
+    get_alphai_news: (opts = {}) => {
+      const qs = new URLSearchParams();
+      if (opts.ticker) qs.set("ticker", String(opts.ticker));
+      if (opts.min_relevance != null && opts.min_relevance !== "") qs.set("min_relevance", String(opts.min_relevance));
+      if (opts.page_size != null && opts.page_size !== "") qs.set("page_size", String(opts.page_size));
+      if (opts.sort) qs.set("sort", String(opts.sort));
+      if (opts.cursor) qs.set("cursor", String(opts.cursor));
+      if (opts.force) qs.set("force", "1");
+      return fetch(`/api/alphai/news?${qs.toString()}`).then((r) => r.json());
+    },
     get_alphai_radar: (opts = {}) => {
       const qs = new URLSearchParams();
       if (opts.scope) qs.set("scope", opts.scope);
