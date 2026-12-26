@@ -91,6 +91,33 @@ To maximize trader focus and prevent workflow interruption:
 
 *(New in v3.15.0 · Issue [#209](https://github.com/mlgitdev/NewsAlerts/issues/209))*
 
+<p align="center">
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/tv_link_popover_terminal.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/tv_link_popover_terminal.png" alt="TradingView Desktop 9-Color Workspace Linking Popover" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <br>
+  <small><em>Live 9-color TradingView Desktop Workspace Link popover (v3.15.0): click the topbar color pill (<code>● Orange · Daytrading</code>) to switch among all 9 TradingView Tab Linking colors, scan open TradingView Desktop windows, pick an optional Tab <code>1–9</code>, or test dispatch in one click.</em></small>
+</p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/tv_link_popover.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/tv_link_popover.png" alt="9-Color Workspace Link Popover Close-Up" height="320" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4); margin-right:10px;" />
+  </a>
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/tv_link_quick_picker.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/tv_link_quick_picker.png" alt="Right-Click 9-Color Quick-Send Picker" height="320" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 6px 18px rgba(0,0,0,0.4);" />
+  </a>
+  <br>
+  <small><em>Left: Topbar 9-color window/tab binding popover. Right: Right-clicking the colored workspace dot next to <code>+</code> on any Screener, Tape, News, or Radar row opens the 9-color Quick-Send picker.</em></small>
+</p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/tv_link_settings.png">
+    <img src="https://raw.githubusercontent.com/mlgitdev/NewsAlerts/main/docs/img/tv_link_settings.png" alt="Settings — TradingView Desktop Workspace Linking" width="70%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+  </a>
+  <br>
+  <small><em>Settings &rarr; General &amp; TV Login: configure default color, return-focus, exchange prefix, and bound workspace slots.</em></small>
+</p>
+
 Drive **TradingView Desktop's native 9-color Tab Linking** directly from NewsAlerts with **zero debug flags (`--remote-debugging-port`) and zero MSIX workarounds**. Clicking the colored workspace dot right next to `+` switches the symbol in your bound TradingView window/tab, letting TradingView's own Tab Linking cascade that ticker to every linked chart, monitor, and broker order ticket sharing that color.
 
 ### Supported TradingView Tab Linking Colors (All 9)

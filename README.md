@@ -130,6 +130,31 @@ Active momentum day trading requires spotting low-float runners the split second
   <tbody>
     <tr>
       <td width="32%" valign="top">
+        <h3>🎨 TradingView Desktop 9-Color Workspace Linking (v3.15)</h3>
+        <p><b>1-click symbol sync into any TradingView Tab Linking color group — zero debug flags</b></p>
+        <ul>
+          <li><b>All 9 Exact TradingView Colors</b>: <code>Red</code>, <code>Green</code>, <code>Blue</code>, <code>Yellow</code>, <code>Orange</code>, <code>Cyan</code>, <code>Purple</code>, <code>Pink</code>, and <code>Violet</code> right next to <code>+</code> across Screener, Running Tape (docked &amp; pop-out), News header, and AlphAI Radar.</li>
+          <li><b>Left-Click &amp; Right-Click Flow</b>: Left-click switches your active color workspace (and returns focus to NewsAlerts); right-click opens all 9 colors to dispatch on the fly.</li>
+          <li><b>Multi-Window &amp; Multi-Tab Aware</b>: Live topbar <code>↻ Scan</code> detects open TradingView windows by monitor + layout name (e.g., <code>/ Daytrading</code>) plus optional <code>Tab 1–9</code> (<code>Ctrl+1..9</code> / <code>Cmd+1..9</code>) — live-verified on Windows x64 with macOS &amp; Linux X11 backends built in.</li>
+        </ul>
+      </td>
+      <td width="68%" align="center" valign="middle">
+        <a href="docs/img/tv_link_popover.png" target="_blank">
+          <img src="docs/img/tv_link_popover.png" alt="TradingView Desktop 9-Color Workspace Link Topbar Popover" height="310" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.45); margin-right:8px; margin-bottom:10px;" />
+        </a>
+        <a href="docs/img/tv_link_quick_picker.png" target="_blank">
+          <img src="docs/img/tv_link_quick_picker.png" alt="Right-Click 9-Color Quick-Send Workspace Picker" height="310" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.45); margin-bottom:10px;" />
+        </a>
+        <br>
+        <a href="docs/img/tv_link_settings.png" target="_blank">
+          <img src="docs/img/tv_link_settings.png" alt="Settings — TradingView Desktop Workspace Linking" width="65%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35);" />
+        </a>
+        <br>
+        <small><em>Top-left: Topbar <code>● Orange · Daytrading</code> 9-color binder popover. Top-right: Right-clicking the colored dot next to <code>+</code> opens the 9-color Quick-Send picker. Bottom: Settings &rarr; General &amp; TV Login workspace controls.</em></small>
+      </td>
+    </tr>
+    <tr>
+      <td width="32%" valign="top">
         <h3>✨ iOS Frosted Glass Theme &amp; Hover Slider (v3.0)</h3>
         <p><b>Default frosted glass look with compact topbar hover control &amp; classic Standard toggle</b></p>
         <ul>
