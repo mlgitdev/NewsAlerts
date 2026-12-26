@@ -26,5 +26,19 @@
         ]
       }
     ]
+  },
+  "pre-pr-build-review-gate": {
+    "PostToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "..\\.venv\\Scripts\\python.exe hooks/pre_pr_build_review_gate.py || ..\\..\\..\\.venv\\Scripts\\python.exe hooks/pre_pr_build_review_gate.py || ../.venv/bin/python hooks/pre_pr_build_review_gate.py || ../../../.venv/bin/python hooks/pre_pr_build_review_gate.py || python3 hooks/pre_pr_build_review_gate.py || python hooks/pre_pr_build_review_gate.py",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
   }
 }
