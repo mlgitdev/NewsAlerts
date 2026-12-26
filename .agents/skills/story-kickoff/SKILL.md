@@ -32,8 +32,9 @@ Skip this machinery for trivial edits that do not change runtime behavior, store
 
 ### 1. Issue, Spec & Worktree Setup
 1. Follow `.agents/skills/issue/SKILL.md`: inspect or create the GitHub issue (`gh issue view <num>`).
-2. Read the relevant sections of `docs/SPEC.md` to confirm established contracts.
-3. Spawn an isolated worktree under `.worktrees/` from `main` (never dirty the root checkout):
+2. Check `.agents/plans/` (`issue-<num>-*.md` and `.agents/plans/README.md`) for a parked handover blueprint. If one exists, verify every path, route, and `config.json` key against current `main` before coding, and delete the parked plan file (+ its index row) in the shipping PR.
+3. Read the relevant sections of `docs/SPEC.md` to confirm established contracts.
+4. Spawn an isolated worktree under `.worktrees/` from `main` (never dirty the root checkout):
    ```powershell
    .\build.ps1 -Task worktree-new -Branch feat/<descriptor>-<issue#> -Base main
    ```
