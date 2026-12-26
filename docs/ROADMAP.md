@@ -61,6 +61,7 @@ Designed for NewsAlerts' zero-bloat architecture (pure Python 3.11 + Bottle + `p
 
 | Feature | Status | Issue / PR | Summary |
 | :--- | :--- | :--- | :--- |
+| **Full-Height Right News/Intelligence Rail & Screener-Width Running Tape** | **Tracked** | [#202](https://github.com/mlgitdev/NewsAlerts/issues/202) | 2-column institutional terminal layout where the right-side News/Info/Earnings/BamSEC/AI News/Radar rail extends full top-to-bottom height while the Running Tape docks directly below the Screener at matching width with a resizable splitter. |
 | **Native OS Toast Notifications** | **Planned (Issue pending)** | *Pending `feat` issue* | Cross-platform desktop notification alerts (Windows / macOS / Linux) complementing in-app audio chimes and Telegram push alerts. |
 | **Mini Chart on Symbol Click** | **Planned (Issue pending)** | *Pending `feat` issue* | Lightweight inline intraday price/VWAP preview alongside the existing 1-click TradingView chart popout. |
 | **Per-Symbol Trade Notes** | **Planned (Issue pending)** | *Pending `feat` issue* | Local per-ticker desk notes persisted in `APP_DIR` for tracking key levels, dilution history, and catalyst memos across sessions. |

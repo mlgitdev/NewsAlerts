@@ -117,7 +117,7 @@ Active momentum day trading requires spotting low-float runners the split second
     <img src="docs/img/terminal.png" alt="NewsAlerts Real-Time Momentum Terminal" width="100%" style="border-radius:10px; border:1px solid #2a3347; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
   </a>
   <br>
-  <small><em>Live institutional terminal capture (v3.10.0 — iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 80%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames &amp; session-aware volume highlighting, resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) with Company Origin &amp; Exchange Listing, zero-key <b>📊 Earnings</b> sub-tab, BamSEC SEC filings radar (<code>42 SEC</code>), opt-in <b>AlphAI Radar</b> sub-tab, running momentum tape, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
+  <small><em>Live institutional terminal capture (v3.13.0 — iOS Frosted Glass Theme): Rounded frosted glass surfaces &amp; circular icon buttons, compact topbar <code>💧 80%</code> glass hover slider, multi-tab real-time screener (<code>+</code> / <code>⧉</code> / <code>×</code>) with live <code>🔥</code> fresh-news flames &amp; session-aware volume highlighting, resizable <b>Wire News + Stock Info Split View</b> (<code>◫ Split</code>) with Company Origin &amp; Form 4 Insider History, zero-key <b>📊 Earnings</b> sub-tab, BamSEC SEC filings &amp; Form 4 overlay (<code>7 SEC</code>), opt-in <b>AI News</b> &amp; <b>AlphAI Radar</b> sub-tabs, running momentum tape, TradingView cloud watchlist sync, 1-click Prevent Screen Lock toggle, and interactive 🚫 Banned filter.</em></small>
 </p>
 
 <table width="100%">
@@ -317,18 +317,18 @@ Active momentum day trading requires spotting low-float runners the split second
         </ul>
       </td>
       <td width="68%" align="center" valign="middle">
-        <a href="docs/img/alphai_news_terminal.png" target="_blank">
-          <img src="docs/img/alphai_news_terminal.png" alt="NewsAlerts v3.11.0 Full 1440p Terminal with AlphAI AI News Active" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); margin-bottom:10px;" />
+        <a href="docs/img/alphai_form4_terminal.png" target="_blank">
+          <img src="docs/img/alphai_form4_terminal.png" alt="NewsAlerts v3.13.0 Full 1440p Terminal with AlphAI Form 4 Insider Overlay Active" width="100%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 16px rgba(0,0,0,0.35); margin-bottom:10px;" />
         </a>
         <br>
+        <a href="docs/img/alphai_form4_bamsec.png" target="_blank">
+          <img src="docs/img/alphai_form4_bamsec.png" alt="BamSEC Ownership Multi-Event Form 4 Badges and Findings Strip" width="32%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
+        </a>
+        <a href="docs/img/alphai_form4_stock_info.png" target="_blank">
+          <img src="docs/img/alphai_form4_stock_info.png" alt="Stock Info Insider Trading (Form 4) History Card with Joined Relevance Scores" width="32%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
+        </a>
         <a href="docs/img/alphai_news_pane.png" target="_blank">
           <img src="docs/img/alphai_news_pane.png" alt="AlphAI AI News Sub-Tab at Default 7+ Relevance Cutoff with Per-Ticker AI Impact Cards" width="32%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
-        </a>
-        <a href="docs/img/alphai_news_market.png" target="_blank">
-          <img src="docs/img/alphai_news_market.png" alt="AlphAI AI News All Market Scope with Cross-Ticker Relevance Scoring" width="32%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
-        </a>
-        <a href="docs/img/alphai_radar_controls.png" target="_blank">
-          <img src="docs/img/alphai_radar_controls.png" alt="AlphAI Radar Sticky Header with Min Z Filter, Calendar Dates, and Focused-Stock Pill" width="32%" style="border-radius:8px; border:1px solid #2a3347; box-shadow:0 4px 12px rgba(0,0,0,0.35);" />
         </a>
       </td>
     </tr>
