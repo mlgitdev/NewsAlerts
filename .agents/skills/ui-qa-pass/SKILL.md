@@ -2,7 +2,7 @@
 name: ui-qa-pass
 description: >-
   Runs a worktree's NewsAlerts HTTP server in an isolated temp NEWSALERTS_DIR
-  sandbox, verifies changed screens live across default 1440p/1080p/900p viewports
+  sandbox, verifies changed screens live across default 4K/1440p/1080p/900p viewports
   with reload persistence and zero console errors, and stages native 1440p pre-PR
   screenshot review packs. Use before opening a PR for any runtime UI, CSS, layout,
   topbar, screener, tape, news, or settings change. Not for pure docs-only PRs
@@ -37,7 +37,7 @@ Before asking `@mlgitdev` to test a portable build or review a UI PR, run the br
 ## Procedure
 
 ### 1. Plan the State Matrix
-Read [references/state-matrix.md](references/state-matrix.md) and inspect `git diff --stat <base>...` to list every affected view (`web/index.html`, `web/tape.html`, Settings tabs, popovers, drawers). Default delivery QA viewports are **`2560×1440` (1440p)**, **`1920×1080` (1080p)**, and **`1600×900` (900p)**—skip smaller viewports (`1024×768`, `820×900`, `640×520`) unless specifically debugging narrow/overflow bugs.
+Read [references/state-matrix.md](references/state-matrix.md) and inspect `git diff --stat <base>...` to list every affected view (`web/index.html`, `web/tape.html`, Settings tabs, popovers, drawers). Default delivery QA viewports are **`3840×2160` (4K / 2160p)**, **`2560×1440` (1440p)**, **`1920×1080` (1080p)**, and **`1600×900` (900p)**—skip smaller viewports (`1024×768`, `820×900`, `640×520`) unless specifically debugging narrow/overflow bugs.
 
 ### 2. Start an Isolated Local Server from the Worktree
 Pick an unused local port (e.g. `49311`+) and disposable `NEWSALERTS_DIR`:
@@ -55,7 +55,7 @@ Delegate a concrete numbered checklist to the `browser` subagent covering:
 1. Initial render: HTTP 200, expected `VERSION` badge, `0` JS console errors.
 2. Every interactive control added or modified (click, toggle, type, keyboard shortcut, modal/popover open & close).
 3. Bidirectional sync (e.g. topbar toggle <-> Settings modal <-> `POST /api/*`).
-4. Default delivery viewports (**`2560×1440`**, **`1920×1080`**, **`1600×900`**) checking for zero element overlap and zero resize oscillation (add `820×900` / `640×520` only when debugging narrow/overflow bugs).
+4. Default delivery viewports (**`3840×2160`**, **`2560×1440`**, **`1920×1080`**, **`1600×900`**) checking for zero element overlap and zero resize oscillation (add `820×900` / `640×520` only when debugging narrow/overflow bugs).
 5. Full page reload persistence (`navigate` / `F5`) confirming saved state survives restart.
 6. Edge/guard states (empty input, rapid clicks, last-item guard, error rollback).
 

@@ -22,7 +22,7 @@ Not every agent auto-loads nested files. Before editing files under a directory 
 - [`issue`](.agents/skills/issue/SKILL.md): Mandatory Issue-First lifecycle, worktree correlation, PR linking, and release cataloging.
 - [`story-kickoff`](.agents/skills/story-kickoff/SKILL.md): Pre-code investigation against real code & `docs/SPEC.md`, blast-radius mapping, test-first planning, and ★ user decision marking.
 - [`spec-sync`](.agents/skills/spec-sync/SKILL.md): Specification parity audit keeping `docs/SPEC.md` synchronized with every feature, architectural change, and relevant bug fix.
-- [`ui-qa-pass`](.agents/skills/ui-qa-pass/SKILL.md): Isolated `NEWSALERTS_DIR` HTTP server + integrated browser QA across default `2560x1440` / `1920x1080` / `1600x900` viewports, reload persistence, and `1440p` `screenshot_review/` staging.
+- [`ui-qa-pass`](.agents/skills/ui-qa-pass/SKILL.md): Isolated `NEWSALERTS_DIR` HTTP server + integrated browser QA across default `3840x2160` / `2560x1440` / `1920x1080` / `1600x900` viewports, reload persistence, and `1440p` `screenshot_review/` staging.
 - [`release-prep`](.agents/skills/release-prep/SKILL.md): SemVer release lockstep (`VERSION`, `_Footer.md`, release notes, `ROADMAP.md`, hero brochure, portable package build).
 - [`api-contract-check`](.agents/skills/api-contract-check/SKILL.md): Local `/api/*` routes, Bottle CSRF, pure-Python MCP-ready service boundaries, local JSON whitelisting, and `SPEC.md` parity.
 - [`fix-ci`](.agents/skills/fix-ci/SKILL.md): Full-pipeline CI waiter (`wait_for_ci.py`), batched multi-OS failure fixes, review thread handling, and post-merge `main` release verification.
@@ -96,7 +96,7 @@ Not every agent auto-loads nested files. Before editing files under a directory 
 
 ### Local stack and QA
 - Start isolated server: set `NEWSALERTS_DIR` to a disposable scratch folder and launch `app.server.start_server` on a free localhost port (see `.agents/skills/ui-qa-pass/SKILL.md`)
-- Viewports: `2560x1440` (1440p), `1920x1080` (1080p), `1600x900` (900p default); skip narrower viewports (`1024x768`, `820x900`, `640x520`) unless specifically debugging narrow/overflow bugs. Capture Docs/Hero/Pages/Issue evidence screenshots at native `2560x1440` (1440p) only.
+- Viewports: `3840x2160` (4K / 2160p), `2560x1440` (1440p), `1920x1080` (1080p), `1600x900` (900p default); skip narrower viewports (`1024x768`, `820x900`, `640x520`) unless specifically debugging narrow/overflow bugs. Capture Docs/Hero/Pages/Issue evidence screenshots at native `2560x1440` (1440p) only.
 - Portable build & `1440p` screenshot review gate (mandatory on runtime/UI changes before opening PR; NEVER applies to pure `docs-only` changes): `.\build.ps1 -Task build` and `.\build.ps1 -Task verify-packages` → stage `1440p` captures in untracked `screenshot_review/` + share clickable `file:///` links to `screenshot_review/*`, `dist/NewsAlerts.exe`, and `dist/NewsAlerts-App/NewsAlerts.exe` (delete `screenshot_review/` before committing/opening PR).
 
 ### What the agent may do without asking
