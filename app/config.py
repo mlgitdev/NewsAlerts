@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import os
 import re
 import sys
@@ -296,6 +297,10 @@ DEFAULT_CONFIG = {
         "alphai_radar_window": "4h",
         "alphai_radar_refresh": "tier",
         "alphai_radar_min_z": 0.0,
+        "alphai_news_enabled": False,
+        "alphai_news_min_relevance": 5,
+        "alphai_news_local_cutoff": 7,
+        "alphai_news_refresh": "tier",
     },
     "screens": [
         {
@@ -358,8 +363,11 @@ def _clamp_int(raw, default: int, lo: int, hi: int) -> int:
     try:
         if isinstance(raw, bool):
             raise ValueError("bool not allowed")
-        val = int(round(float(raw)))
-    except (TypeError, ValueError):
+        f = float(raw)
+        if not math.isfinite(f):
+            raise ValueError("non-finite float")
+        val = int(round(f))
+    except (TypeError, ValueError, OverflowError):
         return default
     return max(lo, min(hi, val))
 
@@ -369,9 +377,9 @@ def _clamp_float(raw, default: float, lo: float, hi: float) -> float:
         if isinstance(raw, bool):
             raise ValueError("bool not allowed")
         val = float(raw)
-        if val != val:  # NaN
-            raise ValueError("NaN not allowed")
-    except (TypeError, ValueError):
+        if not math.isfinite(val):
+            raise ValueError("non-finite float")
+    except (TypeError, ValueError, OverflowError):
         return default
     return max(lo, min(hi, val))
 
@@ -444,6 +452,11 @@ def _merge(base: dict, override: dict) -> dict:
         rref = str(out["news"].get("alphai_radar_refresh", "tier") or "tier").strip().lower()
         out["news"]["alphai_radar_refresh"] = rref if rref in ("tier", "manual") else "tier"
         out["news"]["alphai_radar_min_z"] = round(_clamp_float(out["news"].get("alphai_radar_min_z", 0.0), 0.0, 0.0, 8.0), 2)
+        out["news"]["alphai_news_enabled"] = bool(out["news"].get("alphai_news_enabled", False))
+        out["news"]["alphai_news_min_relevance"] = _clamp_int(out["news"].get("alphai_news_min_relevance", 5), 5, 1, 10)
+        out["news"]["alphai_news_local_cutoff"] = _clamp_int(out["news"].get("alphai_news_local_cutoff", 7), 7, 1, 10)
+        nref = str(out["news"].get("alphai_news_refresh", "tier") or "tier").strip().lower()
+        out["news"]["alphai_news_refresh"] = nref if nref in ("tier", "manual") else "tier"
         # Ensure raw API key is never accidentally persisted inside config.json
         out["news"].pop("alphai_api_key", None)
     if "updates" not in out or not isinstance(out["updates"], dict):

@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import json
 import logging
+import math
 from pathlib import Path
 import re
 import threading
@@ -65,6 +66,7 @@ RADAR_MARKETS = ("all", "us_equity", "crypto", "international")
 RADAR_SENTIMENTS = ("all", "positive", "negative", "mixed")
 RADAR_SORTS = ("score", "stories", "model_stories", "sentiment", "sentiment_change")
 RADAR_ORDERS = ("desc", "asc")
+NEWS_SORTS = ("ingested", "published", "relevance")
 
 _ACCESSION_DIGITS_RE = re.compile(r"[^0-9]")
 _RADAR_TICKER_RE = re.compile(r"^[A-Z0-9\-]{1,20}$")
@@ -75,6 +77,152 @@ def recommended_radar_poll_sec(tier: str | None) -> int:
     key = str(tier or "free").strip().lower()
     prof = TIER_PROFILES.get(key) or TIER_PROFILES["free"]
     return int(prof.get("radar_poll_sec", 0))
+
+
+def recommended_news_poll_sec(tier: str | None) -> int:
+    """Return tier-aligned AI News live-polling interval in seconds (Free: 0 = manual)."""
+    return recommended_radar_poll_sec(tier)
+
+
+def _normalize_news_sentiment(raw: Any) -> str:
+    s = str(raw or "").strip().lower()
+    if s in ("positive", "bullish", "pos"):
+        return "positive"
+    if s in ("negative", "bearish", "neg"):
+        return "negative"
+    if s in ("mixed", "volatile"):
+        return "mixed"
+    if s in ("neutral", "none"):
+        return "neutral"
+    return ""
+
+
+def _parse_news_article(row: Any, target_ticker: str = "") -> dict[str, Any] | None:
+    """Parse an AlphAI /api/news/ item using @makeev's exact enrichment schema.
+
+    Reads `enrichment.relevance_score` (1-10), matches `target_ticker` inside
+    `enrichment.ai_trading_insights.ticker_analysis[]`, extracts `summary`,
+    `sentiment`, and `confidence` from `impact_analysis`, deduplicates via
+    `original.uid`, and strictly validates external URLs to http(s).
+    """
+    if not isinstance(row, dict):
+        return None
+    orig = row.get("original") if isinstance(row.get("original"), dict) else {}
+    enrich = row.get("enrichment") if isinstance(row.get("enrichment"), dict) else {}
+    insights = (
+        enrich.get("ai_trading_insights")
+        if isinstance(enrich.get("ai_trading_insights"), dict)
+        else {}
+    )
+    ticker_analysis = insights.get("ticker_analysis")
+    if not isinstance(ticker_analysis, list):
+        ticker_analysis = []
+
+    title = str(
+        orig.get("title")
+        or orig.get("headline")
+        or row.get("title")
+        or row.get("headline")
+        or ""
+    ).strip()
+    if not title:
+        return None
+
+    url = _sanitize_http_url(orig.get("url") or row.get("url"))
+    uid = str(
+        orig.get("uid")
+        or row.get("uid")
+        or row.get("id")
+        or url
+        or title
+    ).strip()
+
+    source = str(
+        orig.get("source")
+        or orig.get("source_domain")
+        or row.get("source")
+        or row.get("source_domain")
+        or ""
+    ).strip()
+    source_domain = str(orig.get("source_domain") or row.get("source_domain") or "").strip()
+    published_at = str(
+        orig.get("published_at")
+        or orig.get("time_published")
+        or row.get("published_at")
+        or row.get("time_published")
+        or ""
+    ).strip()
+    ingested_at = str(orig.get("ingested_at") or row.get("ingested_at") or "").strip()
+
+    rel_raw = _parse_float(enrich.get("relevance_score"))
+    if rel_raw is None:
+        rel_raw = _parse_float(row.get("relevance_score"))
+    relevance_score = max(1, min(10, int(round(rel_raw)))) if rel_raw is not None else None
+
+    target_norm = str(target_ticker or "").split(":")[-1].strip().upper().replace(".", "-")
+    mentioned_tickers: list[str] = []
+    matched_entry: dict[str, Any] | None = None
+    first_entry: dict[str, Any] | None = None
+
+    for entry in ticker_analysis:
+        if not isinstance(entry, dict):
+            continue
+        t_sym = str(entry.get("ticker") or entry.get("symbol") or "").split(":")[-1].strip().upper().replace(".", "-")
+        if t_sym and t_sym not in mentioned_tickers:
+            mentioned_tickers.append(t_sym)
+        if first_entry is None:
+            first_entry = entry
+        if target_norm and t_sym == target_norm and matched_entry is None:
+            matched_entry = entry
+
+    chosen = matched_entry or first_entry or {}
+    impact = chosen.get("impact_analysis") if isinstance(chosen.get("impact_analysis"), dict) else {}
+    chosen_ticker = str(chosen.get("ticker") or chosen.get("symbol") or target_norm or "").split(":")[-1].strip().upper()
+
+    summary = str(
+        impact.get("summary")
+        or chosen.get("summary")
+        or enrich.get("summary")
+        or row.get("summary")
+        or ""
+    ).strip()
+    sentiment = _normalize_news_sentiment(
+        impact.get("sentiment")
+        or chosen.get("sentiment")
+        or enrich.get("sentiment")
+    )
+    confidence = _parse_float(impact.get("confidence"))
+    if confidence is None:
+        confidence = _parse_float(chosen.get("confidence"))
+    if confidence is not None:
+        if confidence > 1.0 and confidence <= 100.0:
+            confidence = round(confidence / 100.0, 3)
+        confidence = max(0.0, min(1.0, round(confidence, 3)))
+
+    raw_cat = (
+        enrich.get("category")
+        or enrich.get("catalyst")
+        or (row["event"].get("type") if isinstance(row.get("event"), dict) else "")
+        or ""
+    )
+    category = str(raw_cat).strip()
+
+    return {
+        "uid": uid,
+        "title": title,
+        "url": url,
+        "source": source,
+        "source_domain": source_domain,
+        "published_at": published_at,
+        "ingested_at": ingested_at,
+        "relevance_score": relevance_score,
+        "ticker": chosen_ticker,
+        "mentioned_tickers": mentioned_tickers[:12],
+        "summary": summary,
+        "sentiment": sentiment,
+        "confidence": confidence,
+        "category": category,
+    }
 
 
 def normalize_radar_tickers(
@@ -126,8 +274,8 @@ def _parse_float(val: Any) -> float | None:
         return None
     try:
         f = float(val)
-        return f if f == f else None
-    except (TypeError, ValueError):
+        return f if math.isfinite(f) else None
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -446,6 +594,8 @@ class AlphAIService:
         self._cache: OrderedDict[str, tuple[float, float, dict[str, Any]]] = OrderedDict()
         self._radar_cache: OrderedDict[str, tuple[float, float, dict[str, Any]]] = OrderedDict()
         self._max_radar_cache = 64
+        self._news_cache: OrderedDict[str, tuple[float, float, dict[str, Any]]] = OrderedDict()
+        self._max_news_cache = 128
         self._burst_window: deque[float] = deque()
         self._quota_path = self._app_dir / "alphai_quota.json"
 
@@ -575,9 +725,10 @@ class AlphAIService:
             save_secret_value("alphai", "api_key", cleaned, path=target)
             if self._api_key_override is not None:
                 self._api_key_override = cleaned
-            # Reset cached ticker & radar results and daily exhaustion when key changes
+            # Reset cached ticker, radar & scored-news results and daily exhaustion when key changes
             self._cache.clear()
             self._radar_cache.clear()
+            self._news_cache.clear()
             self._state["burst_until"] = 0.0
             self._state["daily_exhausted_until"] = 0.0
             self._state["last_error"] = ""
@@ -679,6 +830,7 @@ class AlphAIService:
                 "page_size": int(self._state.get("page_size") or 20),
                 "archive_days": int(self._state.get("archive_days") or 30),
                 "recommended_radar_poll_sec": recommended_radar_poll_sec(self._state.get("tier", "free")),
+                "recommended_news_poll_sec": recommended_news_poll_sec(self._state.get("tier", "free")),
                 "reset_epoch": reset_epoch,
                 "reset_utc": reset_utc,
                 "burst_cooldown_sec": burst_wait,
@@ -1483,4 +1635,225 @@ class AlphAIService:
                 self._radar_cache.move_to_end(cache_key)
                 while len(self._radar_cache) > self._max_radar_cache:
                     self._radar_cache.popitem(last=False)
+            return payload
+
+    def get_scored_news(
+        self,
+        *,
+        ticker: str = "",
+        min_relevance: int = 5,
+        page_size: int | None = None,
+        sort: str = "ingested",
+        cursor: str = "",
+        force: bool = False,
+        cache_sec: int = 60,
+        daily_cap_override: int | None = None,
+    ) -> dict[str, Any]:
+        """Fetch AI-enriched financial news with 1-10 relevance scoring (`GET /api/news/`).
+
+        Follows @makeev's recommended contract (#168):
+        - Queries `GET /api/news/?symbol=<SYM>&min_relevance=5&page_size=20&sort=ingested`
+          without date filters so client-side 7+/8+/9+ filtering costs 0 extra calls.
+        - Caches each non-cursor query for 60 seconds in a bounded LRU (`_news_cache`).
+        - Deduplicates articles by `original.uid` preserving order and surfaces `next_cursor`
+          for live incremental updates and pagination.
+        - Shares the exact `keys.toml` key, `alphai_quota.json` state, sliding 60s burst guard,
+          `429 Retry-After` cooldown, and `00:00 UTC` daily pause with 8-K & Radar.
+        """
+        norm_list = normalize_radar_tickers(ticker) if ticker else []
+        clean_ticker = norm_list[0] if norm_list else ""
+        clean_min_rel = max(1, min(10, _parse_int(min_relevance) or 5))
+        clean_sort = str(sort or "ingested").strip().lower()
+        if clean_sort not in NEWS_SORTS:
+            clean_sort = "ingested"
+        clean_cursor = str(cursor or "").strip()[:4096]
+        ttl_sec = max(5.0, min(3600.0, float(cache_sec if cache_sec is not None else 60)))
+
+        def _err_payload(
+            error_kind: str,
+            msg: str,
+            *,
+            rate_limited: bool = False,
+            retry_after: int | None = None,
+            status_code: int | None = None,
+            extra: dict[str, Any] | None = None,
+        ) -> dict[str, Any]:
+            st = self.get_status(daily_cap_override=daily_cap_override)
+            out: dict[str, Any] = {
+                "ok": False,
+                "error_kind": error_kind,
+                "error": msg,
+                "message": msg,
+                "ticker": clean_ticker,
+                "min_relevance": clean_min_rel,
+                "sort": clean_sort,
+                "results": [],
+                "total": 0,
+                "next_cursor": None,
+                "recommended_poll_sec": st["recommended_news_poll_sec"],
+                "status": st,
+            }
+            if rate_limited:
+                out["rate_limited"] = True
+            if retry_after is not None:
+                out["retry_after"] = retry_after
+            if status_code is not None:
+                out["status_code"] = status_code
+            if extra:
+                out.update(extra)
+            return out
+
+        with self._lock:
+            self._rollover_if_new_day_locked()
+            now = self._now()
+            tier_ps = int(self._state.get("page_size") or 20)
+            req_ps = _parse_int(page_size)
+            clean_page_size = max(1, min(50, req_ps if req_ps is not None and req_ps > 0 else min(20, tier_ps)))
+            cache_key = json.dumps(
+                [clean_ticker, clean_min_rel, clean_page_size, clean_sort],
+                separators=(",", ":"),
+            )
+
+            # 1. Bounded 60s LRU cache for non-cursor queries (spends 0 quota)
+            if not force and not clean_cursor:
+                hit = self._news_cache.get(cache_key)
+                if hit and (now - hit[0] < hit[1]):
+                    self._news_cache.move_to_end(cache_key)
+                    cached_res = copy.deepcopy(hit[2])
+                    cached_res["cached"] = True
+                    st = self.get_status(daily_cap_override=daily_cap_override)
+                    cached_res["status"] = st
+                    cached_res["recommended_poll_sec"] = st["recommended_news_poll_sec"]
+                    return cached_res
+
+            # 2. Shared key/quota/cooldown preflight gate
+            key, blocked = self._check_quota_locked(now, daily_cap_override=daily_cap_override)
+            if blocked is not None:
+                extra_blk = {}
+                if "reset_epoch" in blocked:
+                    extra_blk = {"reset_epoch": blocked["reset_epoch"], "reset_utc": blocked["reset_utc"]}
+                return _err_payload(
+                    blocked["error_kind"],
+                    blocked["error"],
+                    rate_limited=bool(blocked.get("rate_limited")),
+                    retry_after=blocked.get("retry_after"),
+                    extra=extra_blk or None,
+                )
+
+        params: dict[str, Any] = {
+            "min_relevance": clean_min_rel,
+            "page_size": clean_page_size,
+            "sort": clean_sort,
+        }
+        if clean_ticker:
+            params["symbol"] = clean_ticker
+        if clean_cursor:
+            params["cursor"] = clean_cursor
+
+        url = f"{self._base_url}/api/news/"
+        try:
+            r = requests.get(
+                url,
+                params=params,
+                headers=self._headers(key),
+                timeout=self._timeout,
+                allow_redirects=False,
+            )
+        except requests.Timeout:
+            return _err_payload("timeout", "AlphAI News request timed out.")
+        except requests.RequestException as e:
+            return _err_payload("network", f"AlphAI News network error ({type(e).__name__}).")
+
+        if 300 <= r.status_code < 400:
+            return _err_payload(
+                "redirect_blocked",
+                f"AlphAI redirect HTTP {r.status_code} blocked for security.",
+                status_code=r.status_code,
+            )
+
+        with self._lock:
+            now_after = self._now()
+            self._rollover_if_new_day_locked()
+            self._apply_rate_headers_locked(r.headers, now_after)
+
+            if r.status_code == 429:
+                rl = self._handle_429_locked(r, now_after, ticker=clean_ticker)
+                rl["results"] = []
+                rl["total"] = 0
+                rl["min_relevance"] = clean_min_rel
+                rl["sort"] = clean_sort
+                rl["next_cursor"] = None
+                rl["recommended_poll_sec"] = recommended_news_poll_sec(self._state.get("tier", "free"))
+                return rl
+
+            if r.status_code in (401, 403):
+                msg = f"Invalid or unauthorized AlphAI API key (HTTP {r.status_code})."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err_payload("auth", msg, status_code=r.status_code)
+
+            if r.status_code == 400:
+                msg = "AlphAI News rejected query parameters (HTTP 400)."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err_payload("bad_request", msg, status_code=400)
+
+            if r.status_code != 200:
+                msg = f"AlphAI News returned HTTP {r.status_code}."
+                self._state["last_error"] = msg
+                self._save_quota_state_locked()
+                return _err_payload("upstream_error", msg, status_code=r.status_code)
+
+            # 200 OK — record shared quota spend
+            self._state["local_calls_today"] = int(self._state.get("local_calls_today") or 0) + 1
+            self._burst_window.append(now_after)
+            self._state["last_error"] = ""
+            self._save_quota_state_locked()
+
+            try:
+                data = r.json()
+            except Exception:
+                return _err_payload("parse_error", "AlphAI News returned invalid JSON.")
+
+            if not isinstance(data, dict):
+                return _err_payload("parse_error", "AlphAI News returned unexpected payload shape.")
+
+            raw_results = data.get("results")
+            parsed_items: list[dict[str, Any]] = []
+            seen_uids: set[str] = set()
+            if isinstance(raw_results, list):
+                for row in raw_results:
+                    item = _parse_news_article(row, target_ticker=clean_ticker)
+                    if item is None:
+                        continue
+                    uid = item["uid"]
+                    if uid in seen_uids:
+                        continue
+                    seen_uids.add(uid)
+                    parsed_items.append(item)
+
+            next_cursor = data.get("next_cursor") or data.get("cursor") or None
+            if next_cursor is not None:
+                next_cursor = str(next_cursor).strip() or None
+
+            st = self.get_status(daily_cap_override=daily_cap_override)
+            payload = {
+                "ok": True,
+                "cached": False,
+                "ticker": clean_ticker,
+                "min_relevance": clean_min_rel,
+                "page_size": clean_page_size,
+                "sort": clean_sort,
+                "results": parsed_items,
+                "total": len(parsed_items),
+                "next_cursor": next_cursor,
+                "timestamp": now_after,
+                "recommended_poll_sec": st["recommended_news_poll_sec"],
+                "status": st,
+            }
+            if not clean_cursor:
+                self._news_cache[cache_key] = (now_after, ttl_sec, copy.deepcopy(payload))
+                self._news_cache.move_to_end(cache_key)
+                while len(self._news_cache) > self._max_news_cache:
+                    self._news_cache.popitem(last=False)
             return payload
