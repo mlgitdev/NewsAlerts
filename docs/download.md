@@ -21,6 +21,11 @@ Native desktop binaries for **Windows x64**, **macOS arm64 (Apple Silicon)**, an
   <a id="na-release-notes-link" href="https://github.com/mlgitdev/NewsAlerts/releases/latest">View Full Release Notes ↗</a>
 </p>
 
+<p style="padding:10px 14px; border-radius:8px; border:1px solid rgba(251,191,36,0.35); background:rgba(251,191,36,0.08); color:#e6edf3; font-size:14px;">
+  <strong>Using or enjoying NewsAlerts?</strong> A quick star helps other traders discover the project and brings us closer to community milestones like official Homebrew inclusion and Windows code signing — thank you!
+  <a href="https://github.com/mlgitdev/NewsAlerts" target="_blank" rel="noopener" style="color:#fbbf24; font-weight:600; white-space:nowrap;">⭐ Star NewsAlerts on GitHub ↗</a>
+</p>
+
 ---
 
 ## 🪟 Windows (x64)
