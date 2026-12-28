@@ -264,10 +264,10 @@ class TestAlphAINewsService(unittest.TestCase):
 
         idx = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         tape = (ROOT / "web" / "tape.html").read_text(encoding="utf-8")
-        self.assertIn("app.css?v=29", idx)
-        self.assertIn("util.js?v=29", idx)
-        self.assertIn("app.css?v=29", tape)
-        self.assertIn("util.js?v=29", tape)
+        self.assertIn("app.css?v=30", idx)
+        self.assertIn("util.js?v=30", idx)
+        self.assertIn("app.css?v=30", tape)
+        self.assertIn("util.js?v=30", tape)
         self.assertIn('id="subtab-ai-news"', idx)
         self.assertIn('id="ai-news-view"', idx)
 

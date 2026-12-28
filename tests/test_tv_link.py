@@ -290,11 +290,11 @@ class TestTVLinkServiceAndContracts(unittest.TestCase):
     def test_frontend_parity_and_cache_busters(self):
         idx = (WORKTREE_ROOT / "web" / "index.html").read_text(encoding="utf-8")
         tape_html = (WORKTREE_ROOT / "web" / "tape.html").read_text(encoding="utf-8")
-        self.assertIn("css/app.css?v=29", idx)
-        self.assertIn("js/util.js?v=29", idx)
-        self.assertIn("css/app.css?v=29", tape_html)
-        self.assertIn("js/util.js?v=29", tape_html)
-        self.assertIn("js/tape.js?v=29", tape_html)
+        self.assertIn("css/app.css?v=30", idx)
+        self.assertIn("js/util.js?v=30", idx)
+        self.assertIn("css/app.css?v=30", tape_html)
+        self.assertIn("js/util.js?v=30", tape_html)
+        self.assertIn("js/tape.js?v=30", tape_html)
         self.assertIn('id="btn-tv-link"', idx)
 
         for rel in ("web/js/screener.js", "web/js/tape.js", "web/js/news.js"):

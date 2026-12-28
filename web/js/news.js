@@ -17,6 +17,7 @@
     seen: new Set(),
     timer: null,
     open: new Set(),
+    storyCache: new Map(),
     reqId: 0,
     bamsecData: null,
     bamsecLoading: false,
@@ -356,7 +357,8 @@
     },
 
     async select(ticker, info) {
-      if (News.ticker !== ticker) {
+      const isNewTicker = News.ticker !== ticker;
+      if (isNewTicker) {
         News.seen = new Set();
         News.open = new Set();
         News.bamsecData = null;
@@ -383,6 +385,10 @@
         News.aiNewsEmptyStreak = 0;
         News.aiNewsTickerKey = "";
         News.updateAiNewsBadge();
+        if (News.list) News.list.scrollTop = 0;
+        if (News.infoView) News.infoView.scrollTop = 0;
+        if (News.earningsView) News.earningsView.scrollTop = 0;
+        if (News.fullView) News.fullView.scrollTop = 0;
       }
       // Always return to wire news tab when selecting any ticker
       News.stopRadarPoll();
@@ -401,11 +407,13 @@
         }
       });
 
-      News.list.replaceChildren(U.el("div", { class: "empty" }, "Loading news…"));
+      if (isNewTicker || !News.list.querySelector(".news-item")) {
+        News.list.replaceChildren(U.el("div", { class: "empty" }, "Loading news…"));
+      }
       if (News.isSplitView()) {
         News.loadStockInfo(ticker, false);
       }
-      await News.load(false, true);
+      await News.load(false, isNewTicker);
 
       // Trigger BamSEC filing load (preserve active subtab if user switched while news loaded)
       const cfg = App.config.news || {};
@@ -3439,7 +3447,9 @@
         ? U.el("div", { class: "earn-note" }, `⚠️ Partial source warning: ${d.errors.join(" · ")}`)
         : null;
 
+      const prevScrollTop = host.scrollTop;
       host.replaceChildren(...[topBar, heroCard, finnhubCard, alphaiCard, flashCard, schedCard, secCard, errNote].filter(Boolean));
+      if (prevScrollTop > 0) host.scrollTop = prevScrollTop;
     },
 
     async loadStockInfo(ticker, force = false) {
@@ -3607,9 +3617,11 @@
         insiderCard = News.renderStockInfoInsiderCard();
       }
 
+      const prevScrollTop = News.infoView.scrollTop;
       News.infoView.replaceChildren(
         U.el("div", { class: "stock-info-stack" }, ...[originCard, statsCard, compCard, insiderCard].filter(Boolean))
       );
+      if (prevScrollTop > 0) News.infoView.scrollTop = prevScrollTop;
     },
 
     renderStockInfoInsiderCard() {
@@ -3961,10 +3973,13 @@
         rows.length ? rows : U.el("div", { class: "muted", style: "padding:8px 4px;font-size:11.5px" }, "No filings in this category.")
       );
 
+      const prevList = News.drawer.querySelector(".bamsec-filing-list");
+      const prevScrollTop = prevList ? prevList.scrollTop : 0;
       const alphaiPanel = News.renderAlphaiFindingsPanel(data);
       const insiderPanel = News.renderAlphaiInsiderFindingsPanel(data);
       const body = U.el("div", { class: "bamsec-drawer-body" }, alphaiPanel, insiderPanel, pillsWrap, listWrap);
       News.drawer.replaceChildren(head, body);
+      if (prevScrollTop > 0) listWrap.scrollTop = prevScrollTop;
     },
 
     renderBamsecFullView() {
@@ -4080,10 +4095,22 @@
         renderResults();
       };
 
+      const prevScrollTop = News.fullView.scrollTop;
+      const activeEl = document.activeElement;
+      const wasSearching = !!(activeEl && activeEl.classList && activeEl.classList.contains("bamsec-search-input") && News.fullView.contains(activeEl));
+      const selStart = wasSearching ? activeEl.selectionStart : null;
+      const selEnd = wasSearching ? activeEl.selectionEnd : null;
       const alphaiPanel = News.renderAlphaiFindingsPanel(data);
       const insiderPanel = News.renderAlphaiInsiderFindingsPanel(data);
       renderResults();
       News.fullView.replaceChildren(...[fullHead, alphaiPanel, insiderPanel, pillsWrap, resultsWrap].filter(Boolean));
+      if (wasSearching) {
+        try { searchInput.focus({ preventScroll: true }); } catch (e) { searchInput.focus(); }
+        if (selStart != null && selEnd != null) {
+          try { searchInput.setSelectionRange(selStart, selEnd); } catch (e) {}
+        }
+      }
+      if (prevScrollTop > 0) News.fullView.scrollTop = prevScrollTop;
     },
 
     toggleDrawer(forceOpen) {
@@ -4144,6 +4171,60 @@
       }
     },
 
+    captureWireScrollAnchor() {
+      const list = News.list;
+      if (!list) return null;
+      const scrollTop = list.scrollTop;
+      if (scrollTop <= 2) return { atTop: true, scrollTop: 0, id: null, offset: 0 };
+      const listRect = list.getBoundingClientRect();
+      const items = list.querySelectorAll(".news-item[data-id]");
+      let anchorEl = null;
+      // Prefer an expanded article currently intersecting the top of the viewport
+      for (const el of items) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > listRect.top + 1) {
+          anchorEl = el;
+          break;
+        }
+      }
+      if (!anchorEl) return { atTop: false, scrollTop, id: null, offset: 0 };
+      return {
+        atTop: false,
+        scrollTop,
+        id: anchorEl.dataset.id || null,
+        offset: anchorEl.getBoundingClientRect().top - listRect.top,
+      };
+    },
+
+    restoreWireScrollAnchor(anchor) {
+      const list = News.list;
+      if (!list || !anchor) return;
+      if (anchor.atTop) {
+        list.scrollTop = 0;
+        return;
+      }
+      if (anchor.id) {
+        const items = list.querySelectorAll(".news-item[data-id]");
+        let targetEl = null;
+        for (const el of items) {
+          if (el.dataset.id === anchor.id) {
+            targetEl = el;
+            break;
+          }
+        }
+        if (targetEl) {
+          const listRect = list.getBoundingClientRect();
+          const newOffset = targetEl.getBoundingClientRect().top - listRect.top;
+          const delta = newOffset - anchor.offset;
+          if (Math.abs(delta) >= 0.5) {
+            list.scrollTop = Math.max(0, list.scrollTop + delta);
+          }
+          return;
+        }
+      }
+      list.scrollTop = anchor.scrollTop;
+    },
+
     render(items, freshIds, total) {
       const h = App.config.news.recency_hours;
       const recLbl = h >= 24 && h % 24 === 0 ? `${h / 24}d` : `${h}h`;
@@ -4153,24 +4234,69 @@
           `No ${App.config.news.benzinga_only ? "Benzinga " : ""}news in the last ${recLbl}.`));
         return;
       }
-      const frag = document.createDocumentFragment();
+
+      const anchor = News.captureWireScrollAnchor();
+
+      // Index existing .news-item nodes by data-id so expanded .story-wrap bodies and selections stay mounted in place
+      const existingMap = new Map();
+      News.list.querySelectorAll(":scope > .news-item[data-id]").forEach((node) => {
+        if (node.dataset.id) existingMap.set(node.dataset.id, node);
+      });
+
+      const desired = [];
+      const nowSec = Date.now() / 1000;
       for (const it of items) {
-        const hot = Date.now() / 1000 - it.published < 3600;
-        const prov = it.provider === "benzinga" ? "benzinga" : (it.provider === "finnhub" ? "finnhub" : (it.source || it.provider));
-        const provLabel = it.provider === "finnhub"
-          ? ((it.source && it.source.toLowerCase() !== "finnhub") ? `${it.source} · Finnhub` : "Finnhub")
-          : (it.source || it.provider);
-        const el = U.el("div", { class: "news-item" + (freshIds.has(it.id) ? " fresh" : "") + (News.open.has(it.id) ? " open" : ""), "data-id": it.id, "data-link": it.link },
-          U.el("div", { class: "news-meta" },
-            U.el("span", { class: "prov " + prov }, provLabel),
-            U.el("span", { class: "num" }, U.timeET(it.published, false) + " ET"),
-            U.el("span", { class: "age" + (hot ? " hot" : "") }, U.ago(it.published))),
-          U.el("div", { class: "news-title" }, it.title),
-          it.summary ? U.el("div", { class: "news-summary", style: "font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.4;" }, it.summary) : null);
-        frag.append(el);
-        if (News.open.has(it.id)) News.expand(el, it.id);
+        const hot = nowSec - it.published < 3600;
+        const isOpen = News.open.has(it.id);
+        const isFresh = freshIds.has(it.id);
+        let el = existingMap.get(it.id);
+        if (el) {
+          el.classList.toggle("fresh", isFresh);
+          el.classList.toggle("open", isOpen);
+          el.dataset.link = it.link || "";
+          const ageEl = el.querySelector(":scope > .news-meta > .age");
+          if (ageEl) {
+            ageEl.textContent = U.ago(it.published);
+            ageEl.classList.toggle("hot", hot);
+          }
+          const hasStoryWrap = !!el.querySelector(":scope > .story-wrap");
+          if (isOpen && !hasStoryWrap) {
+            News.expand(el, it.id);
+          } else if (!isOpen && hasStoryWrap) {
+            el.querySelector(":scope > .story-wrap").remove();
+          }
+        } else {
+          const prov = it.provider === "benzinga" ? "benzinga" : (it.provider === "finnhub" ? "finnhub" : (it.source || it.provider));
+          const provLabel = it.provider === "finnhub"
+            ? ((it.source && it.source.toLowerCase() !== "finnhub") ? `${it.source} · Finnhub` : "Finnhub")
+            : (it.source || it.provider);
+          el = U.el("div", { class: "news-item" + (isFresh ? " fresh" : "") + (isOpen ? " open" : ""), "data-id": it.id, "data-link": it.link },
+            U.el("div", { class: "news-meta" },
+              U.el("span", { class: "prov " + prov }, provLabel),
+              U.el("span", { class: "num" }, U.timeET(it.published, false) + " ET"),
+              U.el("span", { class: "age" + (hot ? " hot" : "") }, U.ago(it.published))),
+            U.el("div", { class: "news-title" }, it.title),
+            it.summary ? U.el("div", { class: "news-summary", style: "font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.4;" }, it.summary) : null);
+          if (isOpen) News.expand(el, it.id);
+        }
+        desired.push(el);
       }
-      News.list.replaceChildren(frag);
+
+      // Reconcile children in place without detaching already-ordered nodes
+      const desiredSet = new Set(desired);
+      Array.from(News.list.children).forEach((child) => {
+        if (!desiredSet.has(child)) child.remove();
+      });
+      let cursor = News.list.firstElementChild;
+      for (const node of desired) {
+        if (node === cursor) {
+          cursor = cursor.nextElementSibling;
+        } else {
+          News.list.insertBefore(node, cursor);
+        }
+      }
+
+      News.restoreWireScrollAnchor(anchor);
     },
 
     onClick(e) {
@@ -4188,13 +4314,38 @@
       else { News.open.add(id); item.classList.add("open"); News.expand(item, id); }
     },
 
+    _renderStoryWrap(wrap, story) {
+      wrap.replaceChildren(
+        U.el("div", { class: "story", html: (story && story.html) || "<i>No story text available — open the article.</i>" }),
+        U.el("div", { class: "story-actions" }, U.el("button", { class: "btn sm", "data-act": "open" }, "Open article ↗"))
+      );
+    },
+
     async expand(item, id) {
+      const existing = item.querySelector(":scope > .story-wrap");
+      if (existing) return;
+      const cached = News.storyCache.get(id);
+      if (cached !== undefined) {
+        // Refresh LRU recency on hit
+        News.storyCache.delete(id);
+        News.storyCache.set(id, cached);
+        const wrap = U.el("div", { class: "story-wrap" });
+        News._renderStoryWrap(wrap, cached);
+        item.append(wrap);
+        return;
+      }
       const wrap = U.el("div", { class: "story-wrap" }, U.el("div", { class: "story muted" }, "Loading story…"));
       item.append(wrap);
       const s = await App.api().get_story(id);
-      wrap.replaceChildren(
-        U.el("div", { class: "story", html: (s && s.html) || "<i>No story text available — open the article.</i>" }),
-        U.el("div", { class: "story-actions" }, U.el("button", { class: "btn sm", "data-act": "open" }, "Open article ↗")));
+      if (s && s.html) {
+        if (News.storyCache.size >= 50) {
+          const oldest = News.storyCache.keys().next().value;
+          if (oldest !== undefined) News.storyCache.delete(oldest);
+        }
+        News.storyCache.set(id, s);
+      }
+      if (!News.open.has(id) || !wrap.isConnected) return;
+      News._renderStoryWrap(wrap, s);
     },
 
     closeAllStories() {
