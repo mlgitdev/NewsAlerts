@@ -1,6 +1,6 @@
 # Release Download Metrics — `mlgitdev/NewsAlerts`
 
-> Last snapshot: `2026-12-27T05:45:31Z` (UTC) · Automated via GitHub Releases API (`download_count`).
+> Last snapshot: `2026-12-28T06:34:43Z` (UTC) · Automated via GitHub Releases API (`download_count`).
 > Note: GitHub does not track `Code > Download ZIP` or auto-generated release source archives.
 
 ## Latest Summary
@@ -8,19 +8,19 @@
 | Metric | Value | Change vs. Prior Snapshot |
 |---|---:|---:|
 | Releases | 47 | — |
-| Total Asset Downloads | **320** | +9 |
-| Binary/Installer Downloads (excl. `.md`) | **277** | +8 |
+| Total Asset Downloads | **321** | +1 |
+| Binary/Installer Downloads (excl. `.md`) | **278** | +1 |
 | Stars / Forks | 7 / 0 | — |
-| Cumulative Page Views (since 2026-11-30, 26d) | **171** | — |
-| Cumulative Git Clones (since 2026-11-30, 26d) | **2683** | — |
-| 14-Day Page Views (Total / Unique) | 140 / 62 | — |
-| 14-Day Git Clones (Total / Unique) | 2054 / 518 | — |
+| Cumulative Page Views (since 2026-11-30, 28d) | **239** | — |
+| Cumulative Git Clones (since 2026-11-30, 28d) | **3392** | — |
+| 14-Day Page Views (Total / Unique) | 206 / 71 | — |
+| 14-Day Git Clones (Total / Unique) | 2491 / 615 | — |
 
 ## Downloads by Asset Type
 
 | Asset Category | Cumulative Downloads |
 |---|---:|
-| Windows Setup (.exe) | 56 |
+| Windows Setup (.exe) | 57 |
 | Windows Portable (.zip) | 53 |
 | macOS Installer (.dmg) | 37 |
 | macOS Archive (.tar.gz) | 50 |
@@ -32,6 +32,7 @@
 
 | Date (UTC) | Releases | Total | Delta | Binaries | Binary Delta | Stars |
 |---|---:|---:|---:|---:|---:|---:|
+| 2026-12-28 | 47 | 321 | +1 | 278 | +1 | 7 |
 | 2026-12-27 | 47 | 320 | +9 | 277 | +8 | 7 |
 | 2026-12-26 | 46 | 311 | +42 | 269 | +37 | 6 |
 | 2026-12-25 | 41 | 269 | +10 | 232 | +9 | 6 |
@@ -57,12 +58,12 @@
 | `v3.8.0` | 2026-12-24 | 10 | 0 | 7 |
 | `v3.7.0` | 2026-12-22 | 10 | 0 | 7 |
 | `v2.8.0` | 2026-10-22 | 10 | 0 | 4 |
-| `v3.14.0` | 2026-12-26 | 9 | +1 | 7 |
+| `v3.15.0` | 2026-12-26 | 9 | +1 | 7 |
+| `v3.14.0` | 2026-12-26 | 9 | 0 | 7 |
 | `v3.12.0` | 2026-12-26 | 9 | 0 | 7 |
 | `v3.11.0` | 2026-12-26 | 9 | 0 | 7 |
 | `v3.9.0` | 2026-12-24 | 9 | 0 | 7 |
 | `v3.6.0` | 2026-12-15 | 9 | 0 | 7 |
 | `v3.5.1` | 2026-12-15 | 9 | 0 | 7 |
 | `v3.5.0` | 2026-12-14 | 9 | 0 | 6 |
-| `v3.15.0` | 2026-12-26 | 8 | +8 | 7 |
 | `v3.13.0` | 2026-12-26 | 8 | 0 | 7 |
