@@ -1,22 +1,22 @@
 {
   "repo": "mlgitdev/NewsAlerts",
-  "snapshot_utc": "2026-12-28T06:34:43Z",
-  "date_utc": "2026-12-28",
+  "snapshot_utc": "2026-12-29T07:08:17Z",
+  "date_utc": "2026-12-29",
   "traffic_since": "2026-11-30",
   "summary": {
-    "date_utc": "2026-12-28",
-    "releases_count": 47,
-    "total_downloads": 321,
-    "binary_downloads": 278,
-    "delta_total": 1,
-    "delta_binary": 1,
-    "windows_setup": 57,
-    "windows_portable": 53,
-    "macos_dmg": 37,
-    "macos_tar": 50,
-    "linux_tar": 56,
-    "release_notes": 43,
-    "other": 25,
+    "date_utc": "2026-12-29",
+    "releases_count": 48,
+    "total_downloads": 330,
+    "binary_downloads": 286,
+    "delta_total": 9,
+    "delta_binary": 8,
+    "windows_setup": 59,
+    "windows_portable": 54,
+    "macos_dmg": 38,
+    "macos_tar": 51,
+    "linux_tar": 57,
+    "release_notes": 44,
+    "other": 27,
     "stars": 7,
     "forks": 0,
     "views_14d": 206,
@@ -29,10 +29,60 @@
   },
   "releases": [
     {
+      "tag": "v3.15.1",
+      "published_date": "2026-12-28",
+      "total_downloads": 9,
+      "delta": 9,
+      "assets": [
+        {
+          "name": "NewsAlerts-Linux-x64.tar.gz",
+          "category": "linux_tar",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-Setup-v3.15.1.exe",
+          "category": "windows_setup",
+          "downloads": 2,
+          "delta": 2
+        },
+        {
+          "name": "NewsAlerts-Windows-x64.zip",
+          "category": "windows_portable",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-macOS-arm64.dmg",
+          "category": "macos_dmg",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "NewsAlerts-macOS-arm64.tar.gz",
+          "category": "macos_tar",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "ReleaseNotes-v3.15.1.md",
+          "category": "release_notes",
+          "downloads": 1,
+          "delta": 1
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "category": "other",
+          "downloads": 2,
+          "delta": 2
+        }
+      ]
+    },
+    {
       "tag": "v3.15.0",
       "published_date": "2026-12-26",
       "total_downloads": 9,
-      "delta": 1,
+      "delta": 0,
       "assets": [
         {
           "name": "NewsAlerts-Linux-x64.tar.gz",
@@ -44,7 +94,7 @@
           "name": "NewsAlerts-Setup-v3.15.0.exe",
           "category": "windows_setup",
           "downloads": 2,
-          "delta": 1
+          "delta": 0
         },
         {
           "name": "NewsAlerts-Windows-x64.zip",
