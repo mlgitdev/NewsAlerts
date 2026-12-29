@@ -47,9 +47,9 @@
 
 | Metric | Lifetime Total | Recent / Change |
 |---|---:|---:|
-| **Release Asset Downloads** | **321** | +1 vs prior snapshot |
-| **Binary & Installer Downloads** *(excl. `.md`)* | **278** | +1 vs prior snapshot |
-| Published Releases | 47 | SemVer multi-OS bundles |
+| **Release Asset Downloads** | **330** | +9 vs prior snapshot |
+| **Binary & Installer Downloads** *(excl. `.md`)* | **286** | +8 vs prior snapshot |
+| Published Releases | 48 | SemVer multi-OS bundles |
 | Stars / Forks | 7 / 0 | Live GitHub repo count |
 | Cumulative Page Views *(since 2026-11-30, 28d)* | 239 | 14d: 206 (71 unique) |
 | Cumulative Git Clones *(since 2026-11-30, 28d)* | 3,392 | 14d: 2,491 (615 unique) |
@@ -62,19 +62,19 @@
     <tr><th align="left">Asset Category</th><th align="right">Cumulative Downloads</th></tr>
   </thead>
   <tbody>
-    <tr><td>Windows Setup (.exe)</td><td align="right">57</td></tr>
-    <tr><td>Windows Portable (.zip)</td><td align="right">53</td></tr>
-    <tr><td>macOS Installer (.dmg)</td><td align="right">37</td></tr>
-    <tr><td>macOS Archive (.tar.gz)</td><td align="right">50</td></tr>
-    <tr><td>Linux Archive (.tar.gz)</td><td align="right">56</td></tr>
-    <tr><td>Release Notes (.md)</td><td align="right">43</td></tr>
-    <tr><td>Other Assets</td><td align="right">25</td></tr>
+    <tr><td>Windows Setup (.exe)</td><td align="right">59</td></tr>
+    <tr><td>Windows Portable (.zip)</td><td align="right">54</td></tr>
+    <tr><td>macOS Installer (.dmg)</td><td align="right">38</td></tr>
+    <tr><td>macOS Archive (.tar.gz)</td><td align="right">51</td></tr>
+    <tr><td>Linux Archive (.tar.gz)</td><td align="right">57</td></tr>
+    <tr><td>Release Notes (.md)</td><td align="right">44</td></tr>
+    <tr><td>Other Assets</td><td align="right">27</td></tr>
   </tbody>
 </table>
 
 </details>
 
-<sub>Snapshot updated: `2026-12-28` (UTC) · Full daily CSV time-series & per-release history on the [`metrics` branch](https://github.com/mlgitdev/NewsAlerts/tree/metrics). GitHub does not count `Code > Download ZIP` or auto-generated source archives.</sub>
+<sub>Snapshot updated: `2026-12-29` (UTC) · Full daily CSV time-series & per-release history on the [`metrics` branch](https://github.com/mlgitdev/NewsAlerts/tree/metrics). GitHub does not count `Code > Download ZIP` or auto-generated source archives.</sub>
 
 <!-- DOWNLOAD_ANALYTICS:END -->
 
