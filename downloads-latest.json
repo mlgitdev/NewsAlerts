@@ -1,15 +1,15 @@
 {
   "repo": "mlgitdev/NewsAlerts",
-  "snapshot_utc": "2026-12-29T07:08:17Z",
-  "date_utc": "2026-12-29",
+  "snapshot_utc": "2026-12-30T06:28:01Z",
+  "date_utc": "2026-12-30",
   "traffic_since": "2026-11-30",
   "summary": {
-    "date_utc": "2026-12-29",
+    "date_utc": "2026-12-30",
     "releases_count": 48,
     "total_downloads": 330,
     "binary_downloads": 286,
-    "delta_total": 9,
-    "delta_binary": 8,
+    "delta_total": 0,
+    "delta_binary": 0,
     "windows_setup": 59,
     "windows_portable": 54,
     "macos_dmg": 38,
@@ -19,62 +19,62 @@
     "other": 27,
     "stars": 7,
     "forks": 0,
-    "views_14d": 206,
-    "views_14d_uniques": 71,
-    "clones_14d": 2491,
-    "clones_14d_uniques": 615,
-    "cumulative_views": 239,
-    "cumulative_clones": 3392,
-    "traffic_tracked_days": 28
+    "views_14d": 210,
+    "views_14d_uniques": 69,
+    "clones_14d": 2248,
+    "clones_14d_uniques": 611,
+    "cumulative_views": 248,
+    "cumulative_clones": 3648,
+    "traffic_tracked_days": 30
   },
   "releases": [
     {
       "tag": "v3.15.1",
       "published_date": "2026-12-28",
       "total_downloads": 9,
-      "delta": 9,
+      "delta": 0,
       "assets": [
         {
           "name": "NewsAlerts-Linux-x64.tar.gz",
           "category": "linux_tar",
           "downloads": 1,
-          "delta": 1
+          "delta": 0
         },
         {
           "name": "NewsAlerts-Setup-v3.15.1.exe",
           "category": "windows_setup",
           "downloads": 2,
-          "delta": 2
+          "delta": 0
         },
         {
           "name": "NewsAlerts-Windows-x64.zip",
           "category": "windows_portable",
           "downloads": 1,
-          "delta": 1
+          "delta": 0
         },
         {
           "name": "NewsAlerts-macOS-arm64.dmg",
           "category": "macos_dmg",
           "downloads": 1,
-          "delta": 1
+          "delta": 0
         },
         {
           "name": "NewsAlerts-macOS-arm64.tar.gz",
           "category": "macos_tar",
           "downloads": 1,
-          "delta": 1
+          "delta": 0
         },
         {
           "name": "ReleaseNotes-v3.15.1.md",
           "category": "release_notes",
           "downloads": 1,
-          "delta": 1
+          "delta": 0
         },
         {
           "name": "SHA256SUMS.txt",
           "category": "other",
           "downloads": 2,
-          "delta": 2
+          "delta": 0
         }
       ]
     },

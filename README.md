@@ -1,6 +1,6 @@
 # Release Download Metrics — `mlgitdev/NewsAlerts`
 
-> Last snapshot: `2026-12-29T07:08:17Z` (UTC) · Automated via GitHub Releases API (`download_count`).
+> Last snapshot: `2026-12-30T06:28:01Z` (UTC) · Automated via GitHub Releases API (`download_count`).
 > Note: GitHub does not track `Code > Download ZIP` or auto-generated release source archives.
 
 ## Latest Summary
@@ -8,13 +8,13 @@
 | Metric | Value | Change vs. Prior Snapshot |
 |---|---:|---:|
 | Releases | 48 | — |
-| Total Asset Downloads | **330** | +9 |
-| Binary/Installer Downloads (excl. `.md`) | **286** | +8 |
+| Total Asset Downloads | **330** | 0 |
+| Binary/Installer Downloads (excl. `.md`) | **286** | 0 |
 | Stars / Forks | 7 / 0 | — |
-| Cumulative Page Views (since 2026-11-30, 28d) | **239** | — |
-| Cumulative Git Clones (since 2026-11-30, 28d) | **3392** | — |
-| 14-Day Page Views (Total / Unique) | 206 / 71 | — |
-| 14-Day Git Clones (Total / Unique) | 2491 / 615 | — |
+| Cumulative Page Views (since 2026-11-30, 30d) | **248** | — |
+| Cumulative Git Clones (since 2026-11-30, 30d) | **3648** | — |
+| 14-Day Page Views (Total / Unique) | 210 / 69 | — |
+| 14-Day Git Clones (Total / Unique) | 2248 / 611 | — |
 
 ## Downloads by Asset Type
 
@@ -32,6 +32,7 @@
 
 | Date (UTC) | Releases | Total | Delta | Binaries | Binary Delta | Stars |
 |---|---:|---:|---:|---:|---:|---:|
+| 2026-12-30 | 48 | 330 | 0 | 286 | 0 | 7 |
 | 2026-12-29 | 48 | 330 | +9 | 286 | +8 | 7 |
 | 2026-12-28 | 47 | 321 | +1 | 278 | +1 | 7 |
 | 2026-12-27 | 47 | 320 | +9 | 277 | +8 | 7 |
@@ -59,7 +60,7 @@
 | `v3.8.0` | 2026-12-24 | 10 | 0 | 7 |
 | `v3.7.0` | 2026-12-22 | 10 | 0 | 7 |
 | `v2.8.0` | 2026-10-22 | 10 | 0 | 4 |
-| `v3.15.1` | 2026-12-28 | 9 | +9 | 7 |
+| `v3.15.1` | 2026-12-28 | 9 | 0 | 7 |
 | `v3.15.0` | 2026-12-26 | 9 | 0 | 7 |
 | `v3.14.0` | 2026-12-26 | 9 | 0 | 7 |
 | `v3.12.0` | 2026-12-26 | 9 | 0 | 7 |
