@@ -1,19 +1,19 @@
 {
   "repo": "mlgitdev/NewsAlerts",
-  "snapshot_utc": "2026-12-30T06:28:01Z",
-  "date_utc": "2026-12-30",
+  "snapshot_utc": "2026-12-31T06:22:43Z",
+  "date_utc": "2026-12-31",
   "traffic_since": "2026-11-30",
   "summary": {
-    "date_utc": "2026-12-30",
+    "date_utc": "2026-12-31",
     "releases_count": 48,
-    "total_downloads": 330,
-    "binary_downloads": 286,
-    "delta_total": 0,
-    "delta_binary": 0,
+    "total_downloads": 332,
+    "binary_downloads": 288,
+    "delta_total": 2,
+    "delta_binary": 2,
     "windows_setup": 59,
     "windows_portable": 54,
-    "macos_dmg": 38,
-    "macos_tar": 51,
+    "macos_dmg": 39,
+    "macos_tar": 52,
     "linux_tar": 57,
     "release_notes": 44,
     "other": 27,
@@ -31,8 +31,8 @@
     {
       "tag": "v3.15.1",
       "published_date": "2026-12-28",
-      "total_downloads": 9,
-      "delta": 0,
+      "total_downloads": 11,
+      "delta": 2,
       "assets": [
         {
           "name": "NewsAlerts-Linux-x64.tar.gz",
@@ -55,14 +55,14 @@
         {
           "name": "NewsAlerts-macOS-arm64.dmg",
           "category": "macos_dmg",
-          "downloads": 1,
-          "delta": 0
+          "downloads": 2,
+          "delta": 1
         },
         {
           "name": "NewsAlerts-macOS-arm64.tar.gz",
           "category": "macos_tar",
-          "downloads": 1,
-          "delta": 0
+          "downloads": 2,
+          "delta": 1
         },
         {
           "name": "ReleaseNotes-v3.15.1.md",
