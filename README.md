@@ -47,8 +47,8 @@
 
 | Metric | Lifetime Total | Recent / Change |
 |---|---:|---:|
-| **Release Asset Downloads** | **330** | 0 vs prior snapshot |
-| **Binary & Installer Downloads** *(excl. `.md`)* | **286** | 0 vs prior snapshot |
+| **Release Asset Downloads** | **332** | +2 vs prior snapshot |
+| **Binary & Installer Downloads** *(excl. `.md`)* | **288** | +2 vs prior snapshot |
 | Published Releases | 48 | SemVer multi-OS bundles |
 | Stars / Forks | 7 / 0 | Live GitHub repo count |
 | Cumulative Page Views *(since 2026-11-30, 30d)* | 248 | 14d: 210 (69 unique) |
@@ -64,8 +64,8 @@
   <tbody>
     <tr><td>Windows Setup (.exe)</td><td align="right">59</td></tr>
     <tr><td>Windows Portable (.zip)</td><td align="right">54</td></tr>
-    <tr><td>macOS Installer (.dmg)</td><td align="right">38</td></tr>
-    <tr><td>macOS Archive (.tar.gz)</td><td align="right">51</td></tr>
+    <tr><td>macOS Installer (.dmg)</td><td align="right">39</td></tr>
+    <tr><td>macOS Archive (.tar.gz)</td><td align="right">52</td></tr>
     <tr><td>Linux Archive (.tar.gz)</td><td align="right">57</td></tr>
     <tr><td>Release Notes (.md)</td><td align="right">44</td></tr>
     <tr><td>Other Assets</td><td align="right">27</td></tr>
@@ -74,7 +74,7 @@
 
 </details>
 
-<sub>Snapshot updated: `2026-12-30` (UTC) · Full daily CSV time-series & per-release history on the [`metrics` branch](https://github.com/mlgitdev/NewsAlerts/tree/metrics). GitHub does not count `Code > Download ZIP` or auto-generated source archives.</sub>
+<sub>Snapshot updated: `2026-12-31` (UTC) · Full daily CSV time-series & per-release history on the [`metrics` branch](https://github.com/mlgitdev/NewsAlerts/tree/metrics). GitHub does not count `Code > Download ZIP` or auto-generated source archives.</sub>
 
 <!-- DOWNLOAD_ANALYTICS:END -->
 
