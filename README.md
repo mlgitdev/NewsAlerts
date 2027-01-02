@@ -1,6 +1,6 @@
 # Release Download Metrics — `mlgitdev/NewsAlerts`
 
-> Last snapshot: `2027-01-01T06:55:21Z` (UTC) · Automated via GitHub Releases API (`download_count`).
+> Last snapshot: `2027-01-02T06:16:23Z` (UTC) · Automated via GitHub Releases API (`download_count`).
 > Note: GitHub does not track `Code > Download ZIP` or auto-generated release source archives.
 
 ## Latest Summary
@@ -32,6 +32,7 @@
 
 | Date (UTC) | Releases | Total | Delta | Binaries | Binary Delta | Stars |
 |---|---:|---:|---:|---:|---:|---:|
+| 2027-01-02 | 48 | 332 | 0 | 288 | 0 | 7 |
 | 2027-01-01 | 48 | 332 | 0 | 288 | 0 | 7 |
 | 2026-12-31 | 48 | 332 | +2 | 288 | +2 | 7 |
 | 2026-12-30 | 48 | 330 | 0 | 286 | 0 | 7 |
